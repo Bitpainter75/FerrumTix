@@ -14,7 +14,7 @@ More are planned (Proxmox, Docker, compose stacks, Synology DSM, an own NAS on P
 
 ## Installing the Linux plugin
 
-Add the service to the `docker-compose.yml` of FerrumNix (same network, no port of its own to the outside), see `deploy/docker-compose.plugins.yml`:
+Add the service to the `docker-compose.yml` of FerrumNix (same network, no port of its own to the outside), see `docker-compose.ferrumtix.yml` in the FerrumNix repository (start it together with your compose file) or `deploy/docker-compose.plugins.yml`:
 
 ```yaml
   ferrumtix-linux:
@@ -22,7 +22,7 @@ Add the service to the `docker-compose.yml` of FerrumNix (same network, no port 
     container_name: ferrumtix-linux
     restart: unless-stopped
     volumes:
-      - ./plugins/linux:/data
+      - ferrumtix-linux:/data
     environment:
       FERRUMNIX_URL: "http://ferrumnix:8080"
 ```

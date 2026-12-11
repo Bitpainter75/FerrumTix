@@ -1,4 +1,5 @@
-# Plugins von FerrumTix neben FerrumNix. Den Dienst in die docker-compose.yml von FerrumNix
+# Plugins von FerrumTix neben FerrumNix. Fertige Vorlage zum Ergänzen der Compose-Datei von
+# FerrumNix: docker-compose.ferrumtix.yml im Repository FerrumNix. Den Dienst in die docker-compose.yml von FerrumNix
 # übernehmen (gleiches Netz, kein eigener Port nach außen), dann:
 #   docker compose up -d ferrumtix-linux
 #   docker compose logs ferrumtix-linux      (Kopplungscode, 15 Minuten gültig)
@@ -13,8 +14,12 @@ services:
     container_name: ferrumtix-linux
     restart: unless-stopped
     volumes:
-      - ./plugins/linux:/data
+      # Benanntes Volume: Docker legt es mit den Rechten des Plugins an (läuft als uid 1000).
+      - ferrumtix-linux:/data
     environment:
       TZ: "Europe/Berlin"
       # Adresse von FerrumNix im selben Netz (Name des Dienstes, Port im Container).
       FERRUMNIX_URL: "http://ferrumnix:8080"
+
+volumes:
+  ferrumtix-linux:
