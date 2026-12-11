@@ -16,4 +16,5 @@ USER ferrumtix
 ENV FERRUMTIX_DATA=/data FERRUMTIX_LISTEN=:8080 FERRUMNIX_URL=http://ferrumnix:8080
 VOLUME /data
 EXPOSE 8080
+LABEL org.opencontainers.image.title="FerrumTix Linux plugin" org.opencontainers.image.licenses="AGPL-3.0-or-later" org.opencontainers.image.source="https://github.com/Bitpainter75/FerrumTix"
 ENTRYPOINT ["/usr/local/bin/ferrumtix-linux"]

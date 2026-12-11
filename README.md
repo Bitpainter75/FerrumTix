@@ -32,3 +32,7 @@ Then `docker compose up -d ferrumtix-linux`, read the pairing code with `docker 
 To build the image yourself: `make image-linux`.
 
 To be transparent: yes, I use AI to support my development workflow, as in FerrumPix, FerrumKix and FerrumNix.
+
+## License
+
+AGPL-3.0, see [LICENSE](LICENSE). If you run a changed version of a FerrumTix plugin for others, you have to offer them its source code.
