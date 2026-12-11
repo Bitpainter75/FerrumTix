@@ -1,0 +1,207 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/Bitpainter75/FerrumTix/sdk/ferrumnix"
+	"golang.org/x/crypto/ssh"
+)
+
+// Fehler der Verbindung, als Code für die Oberfläche.
+var (
+	errNoCredential   = errors.New("no_credential")
+	errHostKeyChanged = errors.New("host_key_changed")
+	errHostKeyMissing = errors.New("host_key_unconfirmed")
+	errAuthFailed     = errors.New("auth_failed")
+	errConnect        = errors.New("connect_failed")
+)
+
+const dialTimeout = 15 * time.Second
+
+// secrets liest Zugänge aus dem Kern (im Test ersetzt).
+type secretSource interface {
+	Secret(ctx context.Context, name string) (string, error)
+}
+
+// signerFor liefert den Schlüssel eines Geräts: "ssh:<id>", sonst der gemeinsame "ssh".
+func signerFor(ctx context.Context, sec secretSource, h Host) (ssh.Signer, error) {
+	for _, name := range []string{"ssh:" + h.ID, "ssh"} {
+		pem, err := sec.Secret(ctx, name)
+		if errors.Is(err, ferrumnix.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		signer, err := ssh.ParsePrivateKey([]byte(pem))
+		if err != nil {
+			return nil, fmt.Errorf("ssh key %s: %w", name, err)
+		}
+		return signer, nil
+	}
+	return nil, errNoCredential
+}
+
+// authFor baut die Anmeldung eines Geräts und gibt bei Kennwort-Anmeldung das Kennwort zurück
+// (für sudo -S).
+func authFor(ctx context.Context, sec secretSource, h Host) ([]ssh.AuthMethod, string, error) {
+	if h.Auth == "password" {
+		pw, err := sec.Secret(ctx, "password:"+h.ID)
+		if errors.Is(err, ferrumnix.ErrNotFound) {
+			return nil, "", errNoCredential
+		}
+		if err != nil {
+			return nil, "", err
+		}
+		ki := ssh.KeyboardInteractive(func(_, _ string, qs []string, _ []bool) ([]string, error) {
+			out := make([]string, len(qs))
+			for i := range qs {
+				out[i] = pw
+			}
+			return out, nil
+		})
+		return []ssh.AuthMethod{ssh.Password(pw), ki}, pw, nil
+	}
+	signer, err := signerFor(ctx, sec, h)
+	if err != nil {
+		return nil, "", err
+	}
+	return []ssh.AuthMethod{ssh.PublicKeys(signer)}, "", nil
+}
+
+// scanHostKey verbindet sich ohne Anmeldung und liefert den Host-Schlüssel des Geräts (für die
+// Bestätigung des Fingerabdrucks beim Anlegen).
+func scanHostKey(ctx context.Context, addr string, port int) (string, string, error) {
+	var got ssh.PublicKey
+	cfg := &ssh.ClientConfig{
+		User: "ferrumtix-scan",
+		Auth: []ssh.AuthMethod{ssh.Password("")},
+		HostKeyCallback: func(_ string, _ net.Addr, key ssh.PublicKey) error {
+			got = key
+			return errors.New("scan only")
+		},
+		Timeout: dialTimeout,
+	}
+	conn, err := dialContext(ctx, addr, port)
+	if err != nil {
+		return "", "", errConnect
+	}
+	defer conn.Close()
+	c, _, _, err := ssh.NewClientConn(conn, net.JoinHostPort(addr, strconv.Itoa(port)), cfg)
+	if c != nil {
+		c.Close()
+	}
+	if got == nil {
+		return "", "", errConnect
+	}
+	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(got))), ssh.FingerprintSHA256(got), nil
+}
+
+func dialContext(ctx context.Context, addr string, port int) (net.Conn, error) {
+	d := net.Dialer{Timeout: dialTimeout}
+	return d.DialContext(ctx, "tcp", net.JoinHostPort(addr, strconv.Itoa(port)))
+}
+
+// connect öffnet eine SSH-Verbindung mit dem bestätigten Host-Schlüssel.
+func connect(ctx context.Context, sec secretSource, h Host) (*ssh.Client, string, error) {
+	if h.HostKey == "" {
+		return nil, "", errHostKeyMissing
+	}
+	want, _, _, _, err := ssh.ParseAuthorizedKey([]byte(h.HostKey))
+	if err != nil {
+		return nil, "", errHostKeyMissing
+	}
+	auth, pw, err := authFor(ctx, sec, h)
+	if err != nil {
+		return nil, "", err
+	}
+	changed := false
+	cfg := &ssh.ClientConfig{
+		User: h.User,
+		Auth: auth,
+		HostKeyCallback: func(_ string, _ net.Addr, key ssh.PublicKey) error {
+			if !bytes.Equal(key.Marshal(), want.Marshal()) {
+				changed = true
+				return errHostKeyChanged
+			}
+			return nil
+		},
+		Timeout: dialTimeout,
+	}
+	conn, err := dialContext(ctx, h.Address, h.Port)
+	if err != nil {
+		return nil, "", errConnect
+	}
+	c, chans, reqs, err := ssh.NewClientConn(conn, net.JoinHostPort(h.Address, strconv.Itoa(h.Port)), cfg)
+	if err != nil {
+		conn.Close()
+		if changed {
+			return nil, "", errHostKeyChanged
+		}
+		if strings.Contains(err.Error(), "unable to authenticate") {
+			return nil, "", errAuthFailed
+		}
+		return nil, "", errConnect
+	}
+	return ssh.NewClient(c, chans, reqs), pw, nil
+}
+
+// run führt ein Kommando aus und liefert stdout; stdin wird bei Bedarf geschrieben (sudo -S).
+// Endet ctx, wird die Sitzung geschlossen.
+func run(ctx context.Context, c *ssh.Client, cmd, stdin string, out io.Writer) error {
+	s, err := c.NewSession()
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+	if stdin != "" {
+		s.Stdin = strings.NewReader(stdin)
+	}
+	// stdout und stderr kommen aus zwei Goroutinen; ein gemeinsamer Puffer braucht eine Sperre.
+	w := &lockedWriter{w: out}
+	s.Stdout = w
+	s.Stderr = w
+	done := make(chan error, 1)
+	go func() { done <- s.Run(cmd) }()
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		s.Close()
+		return ctx.Err()
+	}
+}
+
+// sudoWrap setzt sudo vor ein Kommando: mit Kennwort-Anmeldung über -S (Kennwort auf stdin),
+// sonst -n (verlangt eine Regel ohne Kennwort für diesen Benutzer). Für root ohne sudo.
+func sudoWrap(h Host, pw, cmd string) (string, string) {
+	if h.User == "root" {
+		return "sh -c " + shQuote(cmd), ""
+	}
+	if pw != "" {
+		return "sudo -S -p '' sh -c " + shQuote(cmd), pw + "\n"
+	}
+	return "sudo -n sh -c " + shQuote(cmd), ""
+}
+
+func shQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+
+type lockedWriter struct {
+	mu sync.Mutex
+	w  io.Writer
+}
+
+func (l *lockedWriter) Write(b []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.w.Write(b)
+}

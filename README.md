@@ -1,2 +1,34 @@
 # FerrumTix
-Plugin-Extentions for FerrumNix
+
+Plugins for [FerrumNix](https://github.com/Bitpainter75/FerrumNix): look after your servers, NAS and containers from the same place where your files, documents and calendar live, on the desktop and on the phone.
+
+Each plugin is a small program in its own container next to FerrumNix. You only install what you need. FerrumNix signs you in, checks every request and passes it on; a plugin never sees your session. Credentials are stored encrypted in FerrumNix and only the plugin they belong to can read them.
+
+## Plugins
+
+| Plugin | What it does |
+|---|---|
+| **Linux servers** (`linux`) | Checks Linux machines over SSH, at home or on the internet: reachable, system, uptime, load, memory, disks, waiting updates (security updates counted separately), restart needed, failed services. Searches for and installs updates, restarts. Notifies when a server goes down or comes back and when a disk is almost full. Tile for the overview. Nothing is installed on the servers. |
+
+More are planned (Proxmox, Docker, compose stacks, Synology DSM, an own NAS on Proxmox, availability checks), see `KONZEPT.md`.
+
+## Installing the Linux plugin
+
+Add the service to the `docker-compose.yml` of FerrumNix (same network, no port of its own to the outside), see `deploy/docker-compose.plugins.yml`:
+
+```yaml
+  ferrumtix-linux:
+    image: ghcr.io/bitpainter75/ferrumtix-linux:latest
+    container_name: ferrumtix-linux
+    restart: unless-stopped
+    volumes:
+      - ./plugins/linux:/data
+    environment:
+      FERRUMNIX_URL: "http://ferrumnix:8080"
+```
+
+Then `docker compose up -d ferrumtix-linux`, read the pairing code with `docker compose logs ferrumtix-linux` and pair the plugin in FerrumNix under **Settings**, **Plugins** with the address `http://ferrumtix-linux:8080`. The FerrumNix manual has a chapter on the plugin.
+
+To build the image yourself: `make image-linux`.
+
+To be transparent: yes, I use AI to support my development workflow, as in FerrumPix, FerrumKix and FerrumNix.

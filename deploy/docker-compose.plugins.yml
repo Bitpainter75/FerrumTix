@@ -1,0 +1,20 @@
+# Plugins von FerrumTix neben FerrumNix. Den Dienst in die docker-compose.yml von FerrumNix
+# übernehmen (gleiches Netz, kein eigener Port nach außen), dann:
+#   docker compose up -d ferrumtix-linux
+#   docker compose logs ferrumtix-linux      (Kopplungscode, 15 Minuten gültig)
+# und in FerrumNix unter Einstellungen, Plugins mit der Adresse http://ferrumtix-linux:8080
+# koppeln.
+services:
+  ferrumtix-linux:
+    image: ghcr.io/bitpainter75/ferrumtix-linux:latest
+    build:
+      context: ../FerrumTix
+      dockerfile: plugins/linux/Dockerfile
+    container_name: ferrumtix-linux
+    restart: unless-stopped
+    volumes:
+      - ./plugins/linux:/data
+    environment:
+      TZ: "Europe/Berlin"
+      # Adresse von FerrumNix im selben Netz (Name des Dienstes, Port im Container).
+      FERRUMNIX_URL: "http://ferrumnix:8080"
