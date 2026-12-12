@@ -707,13 +707,12 @@ class FerrumTixLinux extends HTMLElement {
           ${apt ? `<button data-act="autoremove" ${canAct ? '' : 'disabled'}>${esc(p.removable?.length ? this.t('autoremoveN', { n: p.removable.length }) : this.t('autoremove'))}</button>` : ''}
           <button data-act="reboot" ${canAct ? '' : 'disabled'}>${esc(this.t('reboot'))}</button>
           <button data-act="shutdown" ${canAct ? '' : 'disabled'}>${esc(this.t('shutdown'))}</button>
-          <span class="ftl-btns ftl-last"><button data-act="edit">${esc(this.t('edit'))}</button>
-          <button data-act="remove">${esc(this.t('remove'))}</button></span>
         </div>`}
         ${canAct && !p.sudo && h.user !== 'root' && (h.auth !== 'password' || st.noSudo) && st.updatesChecked && !['tile', 'alerts', 'history', 'updates', 'terminal'].includes(tab) ? `<p class="dim ftl-small">${esc(this.t(h.auth === 'password' ? 'sudoDenied' : 'noSudo'))}. ${esc(this.t('sudoHint', { user: h.user }))}</p>` : ''}
         ${this.error ? `<p class="error">${esc(this.error)}</p>` : ''}
         ${run ? `<div class="ftl-run"><div class="ftl-small"><strong>${esc(this.runTitle(run))}</strong> · ${esc(run.running ? this.t('running') : run.lost ? this.t(run.own ? 'dk.ownNote' : 'lost') : run.ok ? this.t('done') : this.t('failedRun'))}${run.own && run.running ? ' · ' + esc(this.t('dk.ownNote')) : ''}${run.error ? ' · ' + esc(this.tr.err[run.error] || run.error) : ''}</div><pre class="ftl-out ftl-run-out">${esc(run.output)}</pre></div>` : ''}
         ${tab === 'overview' ? this.overviewHTML(p, h) : tab === 'tile' ? this.tileHTML(h) : tab === 'alerts' ? this.alertsHTML(h) : tab === 'updates' ? this.updatesHTML(h) : tab === 'terminal' ? this.terminalHTML(h) : this.partHTML(tab, h)}
+        ${tab === 'overview' ? `<div class="ftl-actions ftl-last"><button data-act="edit">${esc(this.t('edit'))}</button><button data-act="remove">${esc(this.t('remove'))}</button></div>` : ''}
       </div>`
     ;['.ftl-tabs', '.ftl-views'].forEach((sel, i) => {
       const row = this.querySelector(sel)
@@ -2474,7 +2473,7 @@ class FerrumTixLinux extends HTMLElement {
       @media (pointer: coarse), (max-width: 900px) { ferrumtix-linux .ftl-keys { display: flex; } }
       ferrumtix-linux .ftl-in { margin-left: 26px; }
       ferrumtix-linux .ftl-item + .ftl-actions { margin-top: 10px; }
-      ferrumtix-linux .ftl-last { margin-left: auto; }
+      ferrumtix-linux .ftl-last { justify-content: flex-end; margin-top: 16px; }
       ferrumtix-linux .ftl-box { margin: 0; width: auto; flex: none; }
       ferrumtix-linux .ftl-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 10px 0 6px; overflow-wrap: anywhere; }
       ferrumtix-linux .ftl-link { background: none; border: none; padding: 2px 0; min-height: 0; color: var(--accent); cursor: pointer; text-align: left; font: inherit; overflow-wrap: anywhere; }
