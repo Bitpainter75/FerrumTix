@@ -117,7 +117,11 @@ var nasParts = map[string]string{
 		`{"ID":"2123456789ab","Names":"ferrumnix","Image":"ghcr.io/bitpainter75/ferrumnix:latest","State":"running","Status":"Up 3 days","Ports":"0.0.0.0:8080->8080/tcp","Labels":"com.docker.compose.project=ferrumnix"}` + "\n" +
 		`{"ID":"3123456789ab","Names":"old-test","Image":"alpine:3.19","State":"exited","Status":"Exited (0) 5 weeks ago","Ports":"","Labels":""}` + "\n" +
 		"@@projects\n" + `[{"Name":"ferrumnix","Status":"running(1)","ConfigFiles":"/srv/docker/ferrumnix/docker-compose.yml"},{"Name":"home","Status":"running(2)","ConfigFiles":"/srv/docker/home/docker-compose.yml"}]` + "\n@@df\nImages|9|1.84GB (32%)\n",
-	"logs": "2026-12-12T08:00:01Z starting up\n2026-12-12T08:00:02Z configuration loaded\n2026-12-12T08:00:03Z ready\n",
+	"projects": `[{"Name":"ferrumnix","Status":"running(1)","ConfigFiles":"/srv/docker/ferrumnix/docker-compose.yml"},{"Name":"home","Status":"running(2)","ConfigFiles":"/srv/docker/home/docker-compose.yml"}]` + "\n",
+	"compose":  "ok\nservices:\n  home-assistant:\n    image: ghcr.io/home-assistant/home-assistant:2024.12\n    container_name: home-assistant\n    restart: unless-stopped\n    network_mode: host\n    volumes:\n      - ./config:/config\n\n  mosquitto:\n    image: eclipse-mosquitto:2\n    container_name: mosquitto\n    restart: unless-stopped\n    ports:\n      - \"1883:1883\"\n    volumes:\n      - ./mosquitto:/mosquitto\n",
+	"env":      "none\n",
+	"save":     "saved\n",
+	"logs":     "2026-12-12T08:00:01Z starting up\n2026-12-12T08:00:02Z configuration loaded\n2026-12-12T08:00:03Z ready\n",
 }
 
 const pveGuests = `[{"type":"qemu","vmid":100,"name":"diskstation","node":"pve1","status":"running","cpu":0.062,"maxcpu":4,"mem":5368709120,"maxmem":8589934592,"maxdisk":34359738368,"uptime":2683000},{"type":"lxc","vmid":101,"name":"dns","node":"pve1","status":"running","cpu":0.004,"maxcpu":1,"mem":92274688,"maxmem":536870912,"uptime":2683000},{"type":"lxc","vmid":102,"name":"media","node":"pve1","status":"running","cpu":0.21,"maxcpu":6,"mem":2147483648,"maxmem":4294967296,"uptime":190800},{"type":"qemu","vmid":103,"name":"webserver","node":"pve1","status":"running","maxcpu":2,"maxmem":4294967296},{"type":"qemu","vmid":110,"name":"testing","node":"pve1","status":"stopped","maxcpu":2,"maxmem":4294967296},{"type":"qemu","vmid":9000,"name":"ubuntu-template","node":"pve1","status":"stopped","maxcpu":2,"maxmem":2147483648,"template":1}]` + "\n"
@@ -147,6 +151,17 @@ func partOf(cmd, stdin string) string {
 		return "guests"
 	case strings.Contains(cmd, "smartctl"):
 		return "health"
+	case strings.Contains(cmd, "ferrumtix:images"):
+		return "images"
+	case strings.Contains(cmd, "@@ferrumtix-content"):
+		return "save"
+	case strings.Contains(cmd, "echo denied"):
+		if strings.Contains(cmd, ".env") {
+			return "env"
+		}
+		return "compose"
+	case strings.Contains(cmd, "compose ls") && !strings.Contains(cmd, "docker ps"):
+		return "projects"
 	case strings.Contains(cmd, "docker logs"):
 		return "logs"
 	case strings.Contains(cmd, "docker ps"):

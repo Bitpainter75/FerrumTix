@@ -184,6 +184,9 @@ func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, 
 		// genau dann.
 		if req.Action != "reboot" {
 			m.check(after, h, strings.HasPrefix(req.Action, "guest."))
+			if req.Action == "project.update" || req.Action == "container.remove" {
+				m.imagesNow(after, h)
+			}
 			if req.Action == "refresh" || req.Action == "upgrade" || req.Action == "autoremove" {
 				if err == nil {
 					m.setNoSudo(h.ID, false)

@@ -56,10 +56,12 @@ func fail(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, errHostMissing):
 		ferrumnix.WriteError(w, http.StatusNotFound, err.Error())
-	case errors.Is(err, errHostExists), errors.Is(err, errBusy):
+	case errors.Is(err, errHostExists), errors.Is(err, errBusy), errors.Is(err, errConflict):
 		ferrumnix.WriteError(w, http.StatusConflict, err.Error())
-	case errors.Is(err, errHostInvalid), errors.Is(err, errBadAction):
+	case errors.Is(err, errHostInvalid), errors.Is(err, errBadAction), errors.Is(err, errTooLarge), errors.Is(err, errNotText):
 		ferrumnix.WriteError(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, errFileAccess):
+		ferrumnix.WriteError(w, http.StatusUnprocessableEntity, err.Error())
 	case errors.Is(err, errConnect), errors.Is(err, errAuthFailed), errors.Is(err, errHostKeyChanged),
 		errors.Is(err, errHostKeyMissing), errors.Is(err, errNoCredential), errors.Is(err, errNoSudo), errors.Is(err, context.DeadlineExceeded):
 		ferrumnix.WriteError(w, http.StatusUnprocessableEntity, errCode(err))
@@ -216,6 +218,57 @@ func (a *api) Handler() http.Handler {
 	mux.HandleFunc("POST /api/check", func(w http.ResponseWriter, r *http.Request) {
 		a.mon.refreshAll(r.Context())
 		w.WriteHeader(http.StatusNoContent)
+	})
+	// Neue Images suchen; Dateien eines Projekts lesen und ändern.
+	mux.HandleFunc("POST /api/hosts/{id}/images", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), detailTimeout)
+		defer cancel()
+		if err := a.mon.checkImages(ctx, h); err != nil {
+			fail(w, err)
+			return
+		}
+		a.mon.publishTile(context.WithoutCancel(ctx), h)
+		ferrumnix.WriteJSON(w, http.StatusOK, a.view(h))
+	})
+	mux.HandleFunc("GET /api/hosts/{id}/projects/{name}/files", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		res, err := a.mon.projectFiles(r.Context(), h, r.PathValue("name"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		ferrumnix.WriteJSON(w, http.StatusOK, res)
+	})
+	mux.HandleFunc("PUT /api/hosts/{id}/projects/{name}/files", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		var in struct{ Path, Content, Etag string }
+		if json.NewDecoder(io.LimitReader(r.Body, 2<<20)).Decode(&in) != nil {
+			ferrumnix.WriteError(w, http.StatusBadRequest, "bad_request")
+			return
+		}
+		res, err := a.mon.saveProjectFile(r.Context(), h, r.PathValue("name"), in.Path, in.Content, in.Etag)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		if res.Error == "" {
+			user, _ := ferrumnix.UserFrom(r.Context())
+			a.core.Audit(context.WithoutCancel(r.Context()), user, "project.edit "+r.PathValue("name")+" on "+h.Name+": ok")
+		}
+		ferrumnix.WriteJSON(w, http.StatusOK, res)
 	})
 	// Updates je Gerät (Zeitfenster, Snapshot davor), Gäste zur Auswahl und Reihen über mehrere.
 	mux.HandleFunc("PUT /api/hosts/{id}/updates", func(w http.ResponseWriter, r *http.Request) {

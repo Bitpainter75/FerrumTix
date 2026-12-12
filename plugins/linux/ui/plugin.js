@@ -33,7 +33,7 @@ const T = {
     counted: 'updates counted {when}', raid: 'Arrays', raidOk: 'healthy', raidBad: 'degraded ({s})', notTracked: 'reported only, install it in DSM', noData: 'Nothing found.',
     reload: 'Refresh', loading: 'Loading from the server ...',
     hi: { day: 'Day', week: 'Week', month: 'Month', year: 'Year', cpu: 'CPU', mem: 'Memory', swap: 'Swap', load: 'Load', net: 'Network', rx: 'received', tx: 'sent', disks: 'Disks', empty: 'No measurements for this period yet. The server is measured every minute.', stats: 'now {now}, average {avg}, highest {max}', more: '{n} more disks are not shown.' },
-    al: { hint: 'What this server reports to the administrators in the bell and on their devices. Each state reports once, and again only after it has passed.', down: 'Server not reachable, and back again', services: 'Failed services', health: 'Faults of drives, arrays and pools', disk: 'Disk fuller than', cpu: 'CPU busier than', memory: 'Memory fuller than', minutes: 'CPU and memory only after', min: 'minutes', off: 'never', all: 'Use these settings for all servers', saved: 'Saved' },
+    al: { images: 'New Docker images', hint: 'What this server reports to the administrators in the bell and on their devices. Each state reports once, and again only after it has passed.', down: 'Server not reachable, and back again', services: 'Failed services', health: 'Faults of drives, arrays and pools', disk: 'Disk fuller than', cpu: 'CPU busier than', memory: 'Memory fuller than', minutes: 'CPU and memory only after', min: 'minutes', off: 'never', all: 'Use these settings for all servers', saved: 'Saved' },
     he: { title: 'Health of the drives', check: 'Check drives now', checked: 'Checked {when}', never: 'Not checked yet. The check needs sudo and runs every few hours.', noSmart: 'smartctl is missing on the server (package smartmontools). Without it there are no values of the drives.', noneFound: 'No drive reports health values (usual for virtual disks).', ok: 'healthy', warning: 'errors found', error: 'self-check failed', standby: 'asleep, not woken', unknown: 'unknown', hours: '{n} hours', wear: '{n} % worn', realloc: '{n} replaced sectors', pending: '{n} pending sectors', uncorr: '{n} unreadable sectors', media: '{n} data errors', poolErr: '{n} errors' },
     up: { title: 'Updates on several servers', open: 'Update several', hint: 'The servers are updated one after the other, Proxmox nodes last. Each one follows its own settings under Updates, for example a snapshot first.', none: 'No server has updates waiting.', install: 'Install on {n} servers', search: 'Search on {n} servers', confirm: 'Install all updates on these servers now?', stop: 'Stop after this server', stopping: 'Stops after this server', auto: 'started automatically', all: 'All', count: '{n} updates', sec: '{n} security', dsm: 'only in DSM',
       st: { waiting: 'waiting', running: 'running', ok: 'done', failed: 'failed', skipped: 'skipped' } },
@@ -43,15 +43,18 @@ const T = {
     hw: { product: 'Device', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualization', cpu: 'Processor', cores: '{c} cores, {t} threads', memory: 'Memory', disks: 'Disks', nets: 'Network', pci: 'Cards and controllers', temps: 'Temperatures', hdd: 'Hard disk', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtual', down: 'not connected' },
     proc: { total: '{n} processes, the busiest are shown. 100 % CPU is one full core.', byCpu: 'By CPU', byMem: 'By memory', user: 'User', cpu: 'CPU', mem: 'Memory', age: 'Running for', cmd: 'Command' },
     svc: { versions: 'Programs and versions', hint: 'Programs installed on the server itself. What runs in containers is listed under Docker.', units: 'Running services', active: 'running', inactive: 'stopped', failed: 'failed' },
-    dk: { containers: 'Containers', projects: 'Projects (compose)', none: 'No containers.', start: 'Start', stop: 'Stop', restart: 'Restart', remove: 'Remove', logs: 'Log', update: 'Update', prune: 'Remove unused images', images: '{n} images, {r} reclaimable',
+    dk: { newImage: 'new image', imgCheck: 'Look for new images', imgChecked: 'Compared with the registries {when}', imgNever: 'Not compared with the registries yet', imgAuth: '{n} images need a sign-in at their registry and cannot be compared.', files: 'Edit files', live: 'Live', liveOn: 'Live, stop',
+      fHint: 'Before saving, docker compose checks the new version; the old one stays next to it as a copy (the latest five). Saving alone changes nothing in the running containers, "Apply" does.', fDsm: 'If this is a project of Container Manager, it may keep its own copy of the file. Then change it there.', fNew: 'does not exist yet, created on saving', fSave: 'Check and save', fApply: 'Apply', fSaved: 'Saved', fCopy: 'Saved, the old version is {name}', fClose: 'Close', cApply: 'Recreate the changed containers of {name} now?', cDiscard: 'Discard the unsaved changes?',
+      containers: 'Containers', projects: 'Projects (compose)', none: 'No containers.', start: 'Start', stop: 'Stop', restart: 'Restart', remove: 'Remove', logs: 'Log', update: 'Update', prune: 'Remove unused images', images: '{n} images, {r} reclaimable',
       cStop: 'Stop the container {name}?', cRemove: 'Remove the container {name}? Its volumes stay.', cUpdate: 'Fetch new images for {name} and recreate changed containers?', cPStop: 'Stop all containers of {name}?', cPrune: 'Remove all images that no container uses?' },
     px: { guests: 'Virtual machines and containers', storage: 'Storage', backups: 'Latest backups', none: 'No guests on this node.', start: 'Start', shutdown: 'Shut down', stop: 'Power off', reboot: 'Restart', snapshots: 'Snapshots', backup: 'Back up', running: 'running', stopped: 'off', template: 'template',
       newSnap: 'New snapshot', snapName: 'Name of the snapshot (letters, digits, _ and -)', noSnaps: 'No snapshots.', rollback: 'Roll back', del: 'Delete', chooseStorage: 'Where should the backup of {name} go?', noStorage: 'No storage of this node accepts backups.',
       cShutdown: 'Shut down {name}?', cStop: 'Power off {name} at once? Unsaved data in it is lost.', cReboot: 'Restart {name}?', cRollback: 'Roll {name} back to the snapshot {snap}? Everything since then is lost.', cDel: 'Delete the snapshot {snap} of {name}?' },
     ds: { packages: 'Packages', shares: 'Shared folders', start: 'Start', stop: 'Stop', running: 'running', stopped: 'stopped', update: 'update {v}', newDsm: 'New DSM version: {v}. Install it in DSM itself.', noRoot: 'Shared folders and updates need sudo (a user of the group administrators, signed in with password).', cStop: 'Stop the package {name}?' },
     tl: { hint: 'This server has its own tile in the overview of FerrumNix. Choose what it shows. Where it stands, and whether you see it, you decide under Customize in the overview.', show: 'Show a tile for this server', all: 'Use this selection for all servers', saved: 'Saved',
-      f: { cpu: 'CPU', health: 'Faults of drives', uptime: 'Up since', load: 'Load', memory: 'Memory', swap: 'Swap', disk: 'Fullest disk', disks: 'All disks', raid: 'Arrays (RAID, ZFS)', guests: 'Running guests (Proxmox)', updates: 'Updates', reboot: 'Restart needed', failed: 'Failed services', kernel: 'Kernel', address: 'Address', checked: 'Time of the check' } },
+      f: { images: 'New images (Docker)', cpu: 'CPU', health: 'Faults of drives', uptime: 'Up since', load: 'Load', memory: 'Memory', swap: 'Swap', disk: 'Fullest disk', disks: 'All disks', raid: 'Arrays (RAID, ZFS)', guests: 'Running guests (Proxmox)', updates: 'Updates', reboot: 'Restart needed', failed: 'Failed services', kernel: 'Kernel', address: 'Address', checked: 'Time of the check' } },
     err: {
+      file_changed: 'The file has changed on the server in the meantime. Reload it.', file_too_large: 'The file is larger than 256 KB.', file_not_text: 'This is not a text file.', file_denied: 'The file cannot be read or written at this place.', compose_invalid: 'docker compose rejects this version, nothing was saved:', registry_failed: 'registry does not answer', registry_auth: 'sign-in needed',
       updates_invalid: 'Please check the time window and the guest.', snapshot_failed: 'The snapshot failed, nothing was installed. See the output.',
       alerts_invalid: 'Thresholds go from 50 to 100 percent, the time from 1 to 240 minutes.',
       host_exists: 'A server with this name exists already.', host_invalid: 'Please check name, address, port and user.',
@@ -87,7 +90,7 @@ const T = {
     counted: 'Updates gezählt {when}', raid: 'Verbünde', raidOk: 'in Ordnung', raidBad: 'beeinträchtigt ({s})', notTracked: 'nur gemeldet, bitte in DSM einspielen', noData: 'Nichts gefunden.',
     reload: 'Aktualisieren', loading: 'Wird vom Server geladen ...',
     hi: { day: 'Tag', week: 'Woche', month: 'Monat', year: 'Jahr', cpu: 'CPU', mem: 'Speicher', swap: 'Auslagerung', load: 'Last', net: 'Netzwerk', rx: 'empfangen', tx: 'gesendet', disks: 'Platten', empty: 'Für diesen Zeitraum gibt es noch keine Messwerte. Gemessen wird jede Minute.', stats: 'jetzt {now}, Mittel {avg}, höchstens {max}', more: '{n} weitere Platten sind nicht gezeigt.' },
-    al: { hint: 'Was dieser Server den Administratoren in der Glocke und auf ihren Geräten meldet. Jeder Zustand meldet sich einmal und erst wieder, nachdem er vorbei war.', down: 'Server nicht erreichbar und wieder da', services: 'Fehlgeschlagene Dienste', health: 'Fehler von Laufwerken, Verbünden und Pools', disk: 'Platte voller als', cpu: 'CPU stärker ausgelastet als', memory: 'Speicher voller als', minutes: 'CPU und Speicher erst nach', min: 'Minuten', off: 'nie', all: 'Für alle Server übernehmen', saved: 'Gespeichert' },
+    al: { images: 'Neue Docker-Images', hint: 'Was dieser Server den Administratoren in der Glocke und auf ihren Geräten meldet. Jeder Zustand meldet sich einmal und erst wieder, nachdem er vorbei war.', down: 'Server nicht erreichbar und wieder da', services: 'Fehlgeschlagene Dienste', health: 'Fehler von Laufwerken, Verbünden und Pools', disk: 'Platte voller als', cpu: 'CPU stärker ausgelastet als', memory: 'Speicher voller als', minutes: 'CPU und Speicher erst nach', min: 'Minuten', off: 'nie', all: 'Für alle Server übernehmen', saved: 'Gespeichert' },
     he: { title: 'Gesundheit der Laufwerke', check: 'Laufwerke jetzt prüfen', checked: 'Geprüft {when}', never: 'Noch nicht geprüft. Die Prüfung braucht sudo und läuft alle paar Stunden.', noSmart: 'Auf dem Server fehlt smartctl (Paket smartmontools). Ohne es gibt es keine Werte der Laufwerke.', noneFound: 'Kein Laufwerk liefert Werte (bei virtuellen Platten üblich).', ok: 'in Ordnung', warning: 'Fehler gefunden', error: 'Selbstprüfung fehlgeschlagen', standby: 'schläft, nicht geweckt', unknown: 'unbekannt', hours: '{n} Stunden', wear: '{n} % abgenutzt', realloc: '{n} ersetzte Sektoren', pending: '{n} wartende Sektoren', uncorr: '{n} nicht lesbare Sektoren', media: '{n} Datenfehler', poolErr: '{n} Fehler' },
     up: { title: 'Updates auf mehreren Servern', open: 'Mehrere aktualisieren', hint: 'Die Server kommen nacheinander dran, Proxmox-Knoten zuletzt. Für jeden gelten seine eigenen Einstellungen unter Updates, etwa ein Snapshot davor.', none: 'Auf keinem Server warten Updates.', install: 'Auf {n} Servern einspielen', search: 'Auf {n} Servern suchen', confirm: 'Alle Updates auf diesen Servern jetzt einspielen?', stop: 'Nach diesem Server anhalten', stopping: 'Hält nach diesem Server an', auto: 'automatisch gestartet', all: 'Alle', count: '{n} Updates', sec: '{n} Sicherheit', dsm: 'nur in DSM',
       st: { waiting: 'wartet', running: 'läuft', ok: 'fertig', failed: 'fehlgeschlagen', skipped: 'übersprungen' } },
@@ -97,15 +100,18 @@ const T = {
     hw: { product: 'Gerät', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualisierung', cpu: 'Prozessor', cores: '{c} Kerne, {t} Threads', memory: 'Arbeitsspeicher', disks: 'Laufwerke', nets: 'Netzwerk', pci: 'Karten und Controller', temps: 'Temperaturen', hdd: 'Festplatte', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtuell', down: 'nicht verbunden' },
     proc: { total: '{n} Prozesse, gezeigt sind die mit der meisten Last. 100 % CPU ist ein voller Kern.', byCpu: 'Nach CPU', byMem: 'Nach Speicher', user: 'Benutzer', cpu: 'CPU', mem: 'Speicher', age: 'Läuft seit', cmd: 'Befehl' },
     svc: { versions: 'Programme und Versionen', hint: 'Programme, die auf dem Server selbst installiert sind. Was in Containern läuft, steht unter Docker.', units: 'Laufende Dienste', active: 'läuft', inactive: 'gestoppt', failed: 'fehlgeschlagen' },
-    dk: { containers: 'Container', projects: 'Projekte (compose)', none: 'Keine Container.', start: 'Starten', stop: 'Stoppen', restart: 'Neu starten', remove: 'Entfernen', logs: 'Log', update: 'Aktualisieren', prune: 'Unbenutzte Images entfernen', images: '{n} Images, davon frei zu machen: {r}',
+    dk: { newImage: 'neues Image', imgCheck: 'Nach neuen Images suchen', imgChecked: 'Mit den Registrys verglichen {when}', imgNever: 'Noch nicht mit den Registrys verglichen', imgAuth: '{n} Images brauchen eine Anmeldung bei ihrer Registry und lassen sich nicht vergleichen.', files: 'Dateien bearbeiten', live: 'Live', liveOn: 'Live, anhalten',
+      fHint: 'Vor dem Speichern prüft docker compose die neue Fassung; die alte bleibt als Kopie daneben (die neuesten fünf). Speichern allein ändert nichts an den laufenden Containern, das macht „Anwenden“.', fDsm: 'Gehört das Projekt zum Container Manager, führt der womöglich eine eigene Kopie der Datei. Dann ändere sie dort.', fNew: 'gibt es noch nicht, entsteht beim Speichern', fSave: 'Prüfen und speichern', fApply: 'Anwenden', fSaved: 'Gespeichert', fCopy: 'Gespeichert, die alte Fassung heißt {name}', fClose: 'Schließen', cApply: 'Geänderte Container von {name} jetzt neu erstellen?', cDiscard: 'Nicht gespeicherte Änderungen verwerfen?',
+      containers: 'Container', projects: 'Projekte (compose)', none: 'Keine Container.', start: 'Starten', stop: 'Stoppen', restart: 'Neu starten', remove: 'Entfernen', logs: 'Log', update: 'Aktualisieren', prune: 'Unbenutzte Images entfernen', images: '{n} Images, davon frei zu machen: {r}',
       cStop: 'Container {name} stoppen?', cRemove: 'Container {name} entfernen? Seine Volumes bleiben.', cUpdate: 'Neue Images für {name} holen und geänderte Container neu erstellen?', cPStop: 'Alle Container von {name} stoppen?', cPrune: 'Alle Images entfernen, die kein Container benutzt?' },
     px: { guests: 'Virtuelle Maschinen und Container', storage: 'Speicher', backups: 'Letzte Sicherungen', none: 'Keine Gäste auf diesem Knoten.', start: 'Starten', shutdown: 'Herunterfahren', stop: 'Ausschalten', reboot: 'Neu starten', snapshots: 'Snapshots', backup: 'Sichern', running: 'läuft', stopped: 'aus', template: 'Vorlage',
       newSnap: 'Neuer Snapshot', snapName: 'Name des Snapshots (Buchstaben, Ziffern, _ und -)', noSnaps: 'Keine Snapshots.', rollback: 'Zurückspielen', del: 'Löschen', chooseStorage: 'Wohin soll {name} gesichert werden?', noStorage: 'Kein Speicher dieses Knotens nimmt Sicherungen auf.',
       cShutdown: '{name} herunterfahren?', cStop: '{name} sofort ausschalten? Nicht gespeicherte Daten darin gehen verloren.', cReboot: '{name} neu starten?', cRollback: '{name} auf den Snapshot {snap} zurückspielen? Alles seitdem geht verloren.', cDel: 'Snapshot {snap} von {name} löschen?' },
     ds: { packages: 'Pakete', shares: 'Freigaben', start: 'Starten', stop: 'Stoppen', running: 'läuft', stopped: 'gestoppt', update: 'Update {v}', newDsm: 'Neue DSM-Fassung: {v}. Bitte in DSM selbst einspielen.', noRoot: 'Freigaben und Updates brauchen sudo (ein Benutzer der Gruppe administrators, angemeldet mit Kennwort).', cStop: 'Paket {name} stoppen?' },
     tl: { hint: 'Dieser Server hat in der Übersicht von FerrumNix seine eigene Kachel. Wähle, was sie zeigt. Wo sie steht und ob du sie siehst, legst du in der Übersicht unter Anpassen fest.', show: 'Kachel für diesen Server zeigen', all: 'Auswahl für alle Server übernehmen', saved: 'Gespeichert',
-      f: { cpu: 'CPU', health: 'Fehler der Laufwerke', uptime: 'Läuft seit', load: 'Last', memory: 'Speicher', swap: 'Auslagerung', disk: 'Vollste Platte', disks: 'Alle Platten', raid: 'Verbünde (RAID, ZFS)', guests: 'Laufende Gäste (Proxmox)', updates: 'Updates', reboot: 'Neustart nötig', failed: 'Fehlgeschlagene Dienste', kernel: 'Kernel', address: 'Adresse', checked: 'Zeit der Prüfung' } },
+      f: { images: 'Neue Images (Docker)', cpu: 'CPU', health: 'Fehler der Laufwerke', uptime: 'Läuft seit', load: 'Last', memory: 'Speicher', swap: 'Auslagerung', disk: 'Vollste Platte', disks: 'Alle Platten', raid: 'Verbünde (RAID, ZFS)', guests: 'Laufende Gäste (Proxmox)', updates: 'Updates', reboot: 'Neustart nötig', failed: 'Fehlgeschlagene Dienste', kernel: 'Kernel', address: 'Adresse', checked: 'Zeit der Prüfung' } },
     err: {
+      file_changed: 'Die Datei hat sich auf dem Server inzwischen geändert. Lade sie neu.', file_too_large: 'Die Datei ist größer als 256 KB.', file_not_text: 'Das ist keine Textdatei.', file_denied: 'Die Datei lässt sich an diesem Ort nicht lesen oder schreiben.', compose_invalid: 'docker compose lehnt diese Fassung ab, es wurde nichts gespeichert:', registry_failed: 'Registry antwortet nicht', registry_auth: 'Anmeldung nötig',
       updates_invalid: 'Bitte prüfe Zeitfenster und Gast.', snapshot_failed: 'Der Snapshot ist fehlgeschlagen, es wurde nichts eingespielt. Siehe Ausgabe.',
       alerts_invalid: 'Schwellen gehen von 50 bis 100 Prozent, die Zeit von 1 bis 240 Minuten.',
       host_exists: 'Einen Server mit diesem Namen gibt es schon.', host_invalid: 'Bitte prüfe Name, Adresse, Port und Benutzer.',
@@ -159,6 +165,7 @@ class FerrumTixLinux extends HTMLElement {
     this.tag = '' // Filter der Liste
     this.pick = null // gewählte Server auf der Seite updates, null: die mit Updates
     this.batch = null // laufende oder letzte Reihe
+    this.drafts = new Map() // nicht gespeicherte Dateien: Gerät und Pfad zu Text
     this.guests = null // Gäste aller Proxmox-Knoten
     this.sub = null // aufgeklappt: {key, kind: 'logs' | 'snapshots', name, guest, data, error}
   }
@@ -209,7 +216,7 @@ class FerrumTixLinux extends HTMLElement {
     this.load()
     this.timer = setInterval(() => {
       // Formulare und Kurven nicht unter den Fingern neu zeichnen.
-      if (!this.form && !document.hidden && this._path !== 'updates' && !['tile', 'alerts', 'history', 'updates'].includes(this.tab())) this.load(true)
+      if (!this.form && !document.hidden && this.sub?.kind !== 'files' && this._path !== 'updates' && !['tile', 'alerts', 'history', 'updates'].includes(this.tab())) this.load(true)
     }, 30000)
   }
 
@@ -217,6 +224,7 @@ class FerrumTixLinux extends HTMLElement {
     clearInterval(this.timer)
     clearTimeout(this.runTimer)
     clearTimeout(this.batchTimer)
+    clearTimeout(this.logTimer)
   }
 
   async load(quiet = false) {
@@ -778,7 +786,7 @@ class FerrumTixLinux extends HTMLElement {
     const limit = (k, def) => `<label class="ftl-check"><input type="checkbox" name="${k}On" ${a[k] ? 'checked' : ''}> <span class="ftl-limit">${esc(this.t('al.' + k))}</span> <input type="number" name="${k}" min="50" max="100" value="${a[k] || def}"> %</label>`
     return `<form class="ftl-form ftl-tile" data-alerts>
       <p class="dim ftl-small">${esc(this.t('al.hint'))}</p>
-      ${tick('down')}${tick('services')}${tick('health')}${limit('disk', 90)}${limit('cpu', 90)}${limit('memory', 90)}
+      ${tick('down')}${tick('services')}${tick('health')}${h.status?.probe?.docker ? tick('images') : ''}${limit('disk', 90)}${limit('cpu', 90)}${limit('memory', 90)}
       <label class="ftl-check"><span class="ftl-limit">${esc(this.t('al.minutes'))}</span> <input type="number" name="minutes" min="1" max="240" value="${a.minutes}"> ${esc(this.t('al.min'))}</label>
       <label class="ftl-check"><input type="checkbox" name="all"> ${esc(this.t('al.all'))}</label>
       <div class="ftl-actions"><button type="submit" class="accent">${esc(this.t('save'))}</button><span class="dim ftl-small" data-saved></span></div>
@@ -818,7 +826,101 @@ class FerrumTixLinux extends HTMLElement {
       ${d.units.length ? this.h3(this.t('svc.units') + ' (' + d.units.length + ')') + this.table(null, d.units.map((x) => [this.state(cls[x.state] ?? '', x.name), `<span class="dim">${esc(x.description)}</span>`])) : ''}`
   }
 
-  dockerHTML(d) {
+  // filesHTML ist der Editor für die Dateien eines Projekts. Nicht Gespeichertes steht in
+  // this.drafts und übersteht so das Neuzeichnen und den Wechsel der Reiter.
+  filesHTML(sub, h) {
+    if (sub.error) return `<div class="ftl-sub"><p class="error">${esc(sub.error)}</p></div>`
+    if (!sub.data) return `<div class="ftl-sub"><p class="dim">${esc(this.t('loading'))}</p></div>`
+    const f = sub.data[sub.i] || sub.data[0]
+    if (!f) return ''
+    const draft = this.drafts.get(h.id + f.path)
+    const names = sub.data.map((x, i) => `<button class="ftl-mini ${x === f ? 'ftl-on' : ''}" data-file="${i}">${esc(x.path.split('/').pop())}${this.drafts.has(h.id + x.path) ? ' *' : ''}</button>`).join('')
+    return `<div class="ftl-sub">
+      <div class="ftl-actions">${names}</div>
+      <p class="dim ftl-small"><span class="ftl-mono">${esc(f.path)}</span>${!f.etag && !f.error ? ' · ' + esc(this.t('dk.fNew')) : ''}</p>
+      ${f.error ? `<p class="error">${esc(this.tr.err[f.error] || f.error)}</p>` : `<textarea class="ftl-editor" data-editor spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" rows="18" aria-label="${esc(f.path)}">${'\n' + esc(draft ?? f.content)}</textarea>`}
+      ${sub.saveError ? `<p class="error">${esc(sub.saveError)}</p>${sub.output ? `<pre class="ftl-out">${esc(sub.output)}</pre>` : ''}` : sub.saved ? `<p class="dim ftl-small">${esc(sub.saved)}</p>` : ''}
+      <div class="ftl-actions"><button class="accent" data-act="file-save" ${f.error || sub.saving ? 'disabled' : ''}>${esc(this.t('dk.fSave'))}</button>${this.doBtn(this.t('dk.fApply'), { action: 'project.start', name: sub.name }, 'dk.cApply', { name: sub.name })}<button data-act="file-close" class="ftl-mini">${esc(this.t('dk.fClose'))}</button></div>
+      <p class="dim ftl-small">${esc(this.t('dk.fHint'))}${h.status?.probe?.dsm ? ' ' + esc(this.t('dk.fDsm')) : ''}</p>
+    </div>`
+  }
+
+  wireFiles(h) {
+    const sub = this.sub
+    const file = () => sub.data[sub.i] || sub.data[0]
+    const editor = this.querySelector('[data-editor]')
+    editor?.addEventListener('input', () => {
+      const f = file()
+      if (editor.value === f.content) this.drafts.delete(h.id + f.path)
+      else this.drafts.set(h.id + f.path, editor.value)
+    })
+    this.querySelectorAll('[data-file]').forEach((b) =>
+      b.addEventListener('click', () => {
+        Object.assign(sub, { i: Number(b.dataset.file), saved: '', saveError: '', output: '' })
+        this.render()
+      }),
+    )
+    this.querySelector('[data-act="file-close"]')?.addEventListener('click', async () => {
+      const open = (sub.data || []).filter((f) => this.drafts.has(h.id + f.path))
+      if (open.length && !(await this.ferrumnix.confirm(this.t('dk.cDiscard'), { details: open.map((f) => f.path).join(', ') }))) return
+      open.forEach((f) => this.drafts.delete(h.id + f.path))
+      this.sub = null
+      this.render()
+    })
+    this.querySelector('[data-act="file-save"]')?.addEventListener('click', async () => {
+      const f = file()
+      const content = this.drafts.get(h.id + f.path) ?? f.content
+      Object.assign(sub, { saving: true, saved: '', saveError: '', output: '' })
+      this.render()
+      try {
+        const res = await this.ferrumnix.api('PUT', `/hosts/${encodeURIComponent(h.id)}/projects/${encodeURIComponent(sub.name)}/files`, { path: f.path, content, etag: f.etag })
+        if (res.error) {
+          sub.saveError = this.tr.err[res.error] || res.error
+          sub.output = res.output || ''
+        } else {
+          Object.assign(f, res.file)
+          this.drafts.delete(h.id + f.path)
+          sub.saved = res.copy ? this.t('dk.fCopy', { name: res.copy.split('/').pop() }) : this.t('dk.fSaved')
+        }
+      } catch (err) {
+        sub.saveError = this.errText(err)
+      }
+      sub.saving = false
+      if (this.sub === sub) this.render()
+    })
+  }
+
+  // followLog hält ein offenes Log aktuell, solange "Live" an ist. Nur der Text wird getauscht, und
+  // gerollt wird nur, wenn das Ende zu sehen war.
+  followLog(h) {
+    clearTimeout(this.logTimer)
+    const sub = this.sub
+    if (sub?.kind !== 'logs' || !sub.live) return
+    this.logTimer = setTimeout(async () => {
+      if (this.sub !== sub || !this.isConnected) return
+      if (!document.hidden) {
+        try {
+          sub.data = (await this.ferrumnix.get(`/hosts/${encodeURIComponent(h.id)}/containers/${encodeURIComponent(sub.name)}/logs`)).log || ' '
+          sub.error = ''
+        } catch (err) {
+          sub.error = this.errText(err)
+        }
+        const el = this.sub === sub && this.querySelector('.ftl-log')
+        if (el) {
+          const end = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+          el.textContent = sub.error || sub.data
+          if (end) el.scrollTop = el.scrollHeight
+        }
+      }
+      this.followLog(h)
+    }, 3000)
+  }
+
+  dockerHTML(d, h) {
+    const img = h.status?.images
+    const fresh = new Set((img?.items || []).filter((x) => x.state === 'new').flatMap((x) => x.containers))
+    const auth = (img?.items || []).filter((x) => x.error === 'registry_auth').length
+    const badge = (names) => (names.some((n) => fresh.has(n)) ? `<span class="ftl-badge warn">${esc(this.t('dk.newImage'))}</span>` : '')
     const busy = this.sub?.kind === 'logs' ? this.sub : null
     const rows = d.containers.map((x) => {
       const up = x.state === 'running'
@@ -828,15 +930,16 @@ class FerrumTixLinux extends HTMLElement {
           : this.doBtn(this.t('dk.start'), { action: 'container.start', name: x.name }) + this.doBtn(this.t('dk.remove'), { action: 'container.remove', name: x.name }, 'dk.cRemove', { name: x.name }),
         `<button class="ftl-mini" data-logs="${esc(x.name)}">${esc(this.t('dk.logs'))}</button>`,
       ].join('')
-      return `<div class="ftl-item"><div class="ftl-item-main">${this.state(cls, x.name)}<span class="dim ftl-mono">${esc(x.image)}</span><span class="dim ftl-small">${esc(x.status)}${x.project ? ' · ' + esc(x.project) : ''}${x.ports ? ' · ' + esc(x.ports) : ''}</span></div><div class="ftl-btns">${btns}</div></div>
-        ${busy?.name === x.name ? `<pre class="ftl-out ftl-log">${esc(busy.error || (busy.data ?? this.t('loading')))}</pre>` : ''}`
+      return `<div class="ftl-item"><div class="ftl-item-main">${this.state(cls, x.name)}${badge([x.name])}<span class="dim ftl-mono">${esc(x.image)}</span><span class="dim ftl-small">${esc(x.status)}${x.project ? ' · ' + esc(x.project) : ''}${x.ports ? ' · ' + esc(x.ports) : ''}</span></div><div class="ftl-btns">${btns}</div></div>
+        ${busy?.name === x.name ? `<div class="ftl-actions"><button class="ftl-mini ${busy.live ? 'ftl-on' : ''}" data-act="live" aria-pressed="${!!busy.live}">${esc(this.t(busy.live ? 'dk.liveOn' : 'dk.live'))}</button></div><pre class="ftl-out ftl-log">${esc(busy.error || (busy.data ?? this.t('loading')))}</pre>` : ''}`
     })
     const projects = d.projects.map((x) => {
       const v = { name: x.name }
-      return `<div class="ftl-item"><div class="ftl-item-main">${this.state(/running/.test(x.status) ? 'ok' : '', x.name)}<span class="dim ftl-small">${esc(x.status)}</span><span class="dim ftl-mono">${esc(x.files)}</span></div>
-        <div class="ftl-btns">${this.doBtn(this.t('dk.update'), { action: 'project.update', ...v }, 'dk.cUpdate', v)}${this.doBtn(this.t('dk.start'), { action: 'project.start', ...v })}${this.doBtn(this.t('dk.restart'), { action: 'project.restart', ...v })}${this.doBtn(this.t('dk.stop'), { action: 'project.stop', ...v }, 'dk.cPStop', v)}</div></div>`
+      return `<div class="ftl-item"><div class="ftl-item-main">${this.state(/running/.test(x.status) ? 'ok' : '', x.name)}${badge(d.containers.filter((c) => c.project === x.name).map((c) => c.name))}<span class="dim ftl-small">${esc(x.status)}</span><span class="dim ftl-mono">${esc(x.files)}</span></div>
+        <div class="ftl-btns">${this.doBtn(this.t('dk.update'), { action: 'project.update', ...v }, 'dk.cUpdate', v)}${this.doBtn(this.t('dk.start'), { action: 'project.start', ...v })}${this.doBtn(this.t('dk.restart'), { action: 'project.restart', ...v })}${this.doBtn(this.t('dk.stop'), { action: 'project.stop', ...v }, 'dk.cPStop', v)}<button class="ftl-mini" data-files="${esc(x.name)}">${esc(this.t('dk.files'))}</button></div></div>${this.sub?.kind === 'files' && this.sub.name === x.name ? this.filesHTML(this.sub, h) : ''}`
     })
-    return `${projects.length ? this.h3(this.t('dk.projects')) + projects.join('') : ''}
+    return `<div class="ftl-actions"><button class="ftl-mini" data-act="images" ${this.imagesBusy ? 'disabled' : ''}>${esc(this.t('dk.imgCheck'))}</button><span class="dim ftl-small">${esc(img ? this.t('dk.imgChecked', { when: this.when(img.checked) }) : this.t('dk.imgNever'))}${auth ? ' · ' + esc(this.t('dk.imgAuth', { n: auth })) : ''}</span></div>
+      ${projects.length ? this.h3(this.t('dk.projects')) + projects.join('') : ''}
       ${this.h3(`${this.t('dk.containers')} (${d.containers.length})`)}${rows.join('') || `<p class="dim">${esc(this.t('dk.none'))}</p>`}
       <div class="ftl-actions"><span class="dim ftl-small">Docker ${esc(d.version)} · ${esc(this.t('dk.images', { n: d.images, r: d.reclaim || '0B' }))}</span>${this.doBtn(this.t('dk.prune'), { action: 'images.prune' }, 'dk.cPrune')}</div>`
   }
@@ -938,7 +1041,7 @@ class FerrumTixLinux extends HTMLElement {
       const saved = this.querySelector('[data-saved]')
       const limit = (k) => (on(k + 'On') ? Number(d.get(k)) || 0 : 0)
       try {
-        Object.assign(h, await this.ferrumnix.api('PUT', `/hosts/${id}/alerts`, { down: on('down'), services: on('services'), health: on('health'), disk: limit('disk'), cpu: limit('cpu'), memory: limit('memory'), minutes: Number(d.get('minutes')) || 0, all: on('all') }))
+        Object.assign(h, await this.ferrumnix.api('PUT', `/hosts/${id}/alerts`, { down: on('down'), services: on('services'), health: on('health'), images: h.status?.probe?.docker ? on('images') : h.alertsNow.images, disk: limit('disk'), cpu: limit('cpu'), memory: limit('memory'), minutes: Number(d.get('minutes')) || 0, all: on('all') }))
         saved.textContent = this.t('al.saved')
       } catch (err) {
         saved.textContent = this.errText(err)
@@ -953,6 +1056,28 @@ class FerrumTixLinux extends HTMLElement {
       this.action(h, JSON.parse(b.dataset.do))
     })
     each('[data-logs]', (b) => this.openSub({ kind: 'logs', name: b.dataset.logs }, async () => (await this.ferrumnix.get(`/hosts/${id}/containers/${encodeURIComponent(b.dataset.logs)}/logs`)).log || ' '))
+    this.querySelector('[data-act="live"]')?.addEventListener('click', () => {
+      this.sub.live = !this.sub.live
+      this.render()
+    })
+    this.followLog(h)
+    each('[data-files]', (b) => {
+      if (this.sub?.kind === 'files' && this.sub.name === b.dataset.files) return this.querySelector('[data-act="file-close"]')?.click()
+      this.openSub({ kind: 'files', name: b.dataset.files, i: 0 }, () => this.ferrumnix.get(`/hosts/${id}/projects/${encodeURIComponent(b.dataset.files)}/files`))
+    })
+    if (this.sub?.kind === 'files') this.wireFiles(h)
+    each('[data-act="images"]', async () => {
+      this.imagesBusy = true
+      this.error = ''
+      this.render()
+      try {
+        Object.assign(h, await this.ferrumnix.post(`/hosts/${id}/images`))
+      } catch (err) {
+        this.error = this.errText(err)
+      }
+      this.imagesBusy = false
+      this.render()
+    })
     const guest = (gid) => this.current()?.data?.guests?.find((g) => g.id === Number(gid))
     each('[data-snaps]', (b) => this.openSnaps(h, guest(b.dataset.snaps)))
     each('[data-newsnap]', async (b) => {
@@ -1258,6 +1383,7 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-ul { margin: 0; padding-left: 18px; font-size: 0.88rem; }
       ferrumtix-linux .ftl-tile { padding: 0; }
       ferrumtix-linux .ftl-tile input[type=checkbox] { width: auto; margin: 0; }
+      ferrumtix-linux .ftl-editor { width: 100%; box-sizing: border-box; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.85rem; line-height: 1.5; white-space: pre; overflow: auto; resize: vertical; tab-size: 2; }
       ferrumtix-linux .ftl-in { margin-left: 26px; }
       ferrumtix-linux .ftl-days { gap: 8px 18px; margin-top: 6px; }
       ferrumtix-linux .ftl-tile input[type=time] { width: 130px; }

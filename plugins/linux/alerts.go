@@ -20,10 +20,11 @@ type Alerts struct {
 	Minutes  int  `json:"minutes"` // so lange muss CPU oder Speicher über der Schwelle liegen
 	Services bool `json:"services"`
 	Health   bool `json:"health"` // Verbünde, Pools und Platten
+	Images   bool `json:"images"` // neue Docker-Images
 }
 
 // defaultAlerts gilt, solange am Gerät nichts eingestellt ist.
-var defaultAlerts = Alerts{Down: true, Disk: diskWarnPct, Minutes: 15, Services: true, Health: true}
+var defaultAlerts = Alerts{Down: true, Disk: diskWarnPct, Minutes: 15, Services: true, Health: true, Images: true}
 
 func (h Host) alerts() Alerts {
 	if h.Alerts == nil {

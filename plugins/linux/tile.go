@@ -21,7 +21,7 @@ type TileConfig struct {
 }
 
 // tileFields sind die wählbaren Angaben in der Reihenfolge, in der die Kachel sie zeigt.
-var tileFields = []string{"uptime", "cpu", "load", "memory", "swap", "disk", "disks", "raid", "health", "guests", "updates", "reboot", "failed", "kernel", "address", "checked"}
+var tileFields = []string{"uptime", "cpu", "load", "memory", "swap", "disk", "disks", "raid", "health", "guests", "updates", "images", "reboot", "failed", "kernel", "address", "checked"}
 
 var defaultTileFields = []string{"uptime", "load", "memory", "disk", "raid", "health", "guests", "updates", "reboot", "failed"}
 
@@ -196,6 +196,10 @@ func tileFacts(h Host, st Status) ferrumnix.Facts {
 				v, state = txt(fmt.Sprintf("%d, %d security", p.Updates, p.Security), fmt.Sprintf("%d, davon %d Sicherheit", p.Updates, p.Security)), "warning"
 			}
 			add(plain("Updates"), v, -1, state)
+		case "images":
+			if n := len(st.Images.outdated()); n > 0 {
+				add(txt("New images", "Neue Images"), plain(strconv.Itoa(n)), -1, "")
+			}
 		case "reboot":
 			if p.Reboot {
 				add(txt("Restart", "Neustart"), txt("needed", "nötig"), -1, "warning")

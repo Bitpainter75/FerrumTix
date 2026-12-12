@@ -45,6 +45,8 @@ type Status struct {
 	// Fails: vergebliche Abfragen in Folge; QuietUntil: bis dahin kein Hinweis auf einen Ausfall.
 	Fails      int       `json:"fails,omitempty"`
 	QuietUntil time.Time `json:"quietUntil,omitzero"`
+	// Images: Vergleich mit den Registrys (images.go).
+	Images *ImageState `json:"images,omitempty"`
 	// AutoTried: Beginn der letzten automatischen Updates.
 	AutoTried time.Time `json:"autoTried,omitzero"`
 	// Health: Zustand der Datenträger (health.go).
@@ -107,9 +109,10 @@ type monitor struct {
 	locks  map[string]*sync.Mutex
 	last   map[string]counters // Zählerstände der vorigen Abfrage
 
-	history *historyStore
-	batch   *Batch
-	audit   auditFunc // Protokoll für automatische Updates
+	history  *historyStore
+	batch    *Batch
+	registry *registryClient
+	audit    auditFunc // Protokoll für automatische Updates
 }
 
 // Abstände der selteneren Prüfungen; die Abfrage selbst läuft jede Minute (Job "refresh").
@@ -127,7 +130,7 @@ func newMonitor(dir string, hosts *hostStore, core coreAPI, log *slog.Logger) *m
 	os.MkdirAll(cache, 0o700)
 	m := &monitor{hosts: hosts, core: core, log: log, path: filepath.Join(cache, "status.json"), now: time.Now,
 		status: map[string]Status{}, runs: map[string]*actionRun{}, locks: map[string]*sync.Mutex{},
-		last: map[string]counters{}, history: openHistory(dir)}
+		last: map[string]counters{}, history: openHistory(dir), registry: newRegistryClient()}
 	if b, err := os.ReadFile(m.path); err == nil {
 		json.Unmarshal(b, &m.status)
 	} else if b, err := os.ReadFile(filepath.Join(dir, "status.json")); err == nil {
@@ -342,6 +345,7 @@ func (m *monitor) maybeCountUpdates(h Host) {
 		defer cancel()
 		m.countUpdates(ctx, h, true)
 		m.healthNow(ctx, h)
+		m.imagesNow(ctx, h)
 		if err := m.publishTile(ctx, h); err != nil {
 			m.log.Warn("tile not delivered", "error", err)
 		}

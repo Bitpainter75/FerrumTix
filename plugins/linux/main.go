@@ -61,6 +61,7 @@ func manifest() ferrumnix.Manifest {
 			"host_down":      {"en": "{host} is not reachable", "de": "{host} ist nicht erreichbar"},
 			"host_up":        {"en": "{host} is reachable again", "de": "{host} ist wieder erreichbar"},
 			"disk_full":      {"en": "{host}: {mount} is {pct} % full", "de": "{host}: {mount} ist zu {pct} % voll"},
+			"images_new":     {"en": "{host}: new images for {names}", "de": "{host}: neue Images für {names}"},
 			"auto_updated":   {"en": "{host}: {count} updates installed automatically", "de": "{host}: {count} Updates automatisch eingespielt"},
 			"auto_failed":    {"en": "{host}: automatic updates failed", "de": "{host}: automatische Updates fehlgeschlagen"},
 			"service_failed": {"en": "{host}: failed services: {units}", "de": "{host}: fehlgeschlagene Dienste: {units}"},
