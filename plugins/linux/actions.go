@@ -33,7 +33,8 @@ type actionRequest struct {
 	Project *ProjectNew `json:"project,omitempty"`
 	Proxy   *ProxyRule  `json:"proxy,omitempty"`
 	Text    string      `json:"text,omitempty"`
-	// Paths und Folder gehören zu share.restore: Auswahl im Snapshot und Name des neuen Ordners.
+	// Paths und Folder gehören zu share.restore: Auswahl im Snapshot und Name des neuen Ordners. Bei
+	// share.delsnapshot stehen in Paths die Zeiten der Snapshots.
 	Paths  []string `json:"paths,omitempty"`
 	Folder string   `json:"folder,omitempty"`
 }
@@ -65,7 +66,13 @@ func (r actionRequest) label() string {
 		parts = append(parts, r.Text)
 	}
 	if len(r.Paths) > 0 {
-		parts = append(parts, strconv.Itoa(len(r.Paths))+" items to", r.Folder)
+		if r.Folder != "" {
+			parts = append(parts, strconv.Itoa(len(r.Paths))+" items to", r.Folder)
+		} else if len(r.Paths) > 5 {
+			parts = append(parts, strconv.Itoa(len(r.Paths))+" snapshots")
+		} else {
+			parts = append(parts, strings.Join(r.Paths, ", "))
+		}
 	}
 	return strings.Join(parts, " ")
 }
@@ -191,7 +198,7 @@ func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, 
 		if m.ownProject(h.ID, req.Name) && (req.Action == "project.remove" || req.Action == "project.wipe" || req.Action == "project.stop") {
 			return nil, errOwnProject
 		}
-	} else if strings.HasPrefix(req.Action, "share.") || strings.HasPrefix(req.Action, "proxy.") {
+	} else if strings.HasPrefix(req.Action, "share.") || strings.HasPrefix(req.Action, "proxy.") || strings.HasPrefix(req.Action, "replica.") {
 		if p := m.get(h.ID).Probe; p == nil || p.DSM == "" || !validDSM(req) {
 			return nil, errBadAction
 		}
@@ -295,7 +302,7 @@ func (m *monitor) doAction(ctx context.Context, h Host, req actionRequest, r *ac
 	var cmd string
 	docker := false
 	own := false
-	if strings.HasPrefix(req.Action, "share.") || strings.HasPrefix(req.Action, "proxy.") {
+	if strings.HasPrefix(req.Action, "share.") || strings.HasPrefix(req.Action, "proxy.") || strings.HasPrefix(req.Action, "replica.") {
 		return m.dsmAction(ctx, s, req, r)
 	} else if strings.HasPrefix(req.Action, "project.") {
 		var p Project

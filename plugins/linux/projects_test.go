@@ -337,12 +337,12 @@ func TestWebAPIAnswers(t *testing.T) {
 	if err != nil || len(sn) != 2 || sn[0].Own || !sn[0].Auto || !sn[1].Own {
 		t.Errorf("%v %+v", err, sn)
 	}
-	for _, r := range []actionRequest{{Action: "share.snapshot", Name: "a/b"}, {Action: "share.snapshot", Name: ""}, {Action: "share.delsnapshot", Name: "photo", Text: "x'; rm"}, {Action: "share.snapshot", Name: "photo", Text: "a\nb"}, {Action: "proxy.delete"}, {Action: "proxy.save"}} {
+	for _, r := range []actionRequest{{Action: "share.snapshot", Name: "a/b"}, {Action: "share.snapshot", Name: ""}, {Action: "share.delsnapshot", Name: "photo", Paths: []string{"x'; rm"}}, {Action: "share.delsnapshot", Name: "photo"}, {Action: "replica.sync", Name: "x'; rm -rf"}, {Action: "share.snapshot", Name: "photo", Text: "a\nb"}, {Action: "proxy.delete"}, {Action: "proxy.save"}} {
 		if validDSM(r) {
 			t.Errorf("accepted %+v", r)
 		}
 	}
-	if !validDSM(actionRequest{Action: "share.delsnapshot", Name: "Müllers Fotos", Text: "GMT+01-2026.12.10-09.00.00"}) {
+	if !validDSM(actionRequest{Action: "share.delsnapshot", Name: "Müllers Fotos", Paths: []string{"GMT+01-2026.12.10-09.00.00"}}) {
 		t.Error("rejected a valid snapshot")
 	}
 }

@@ -304,7 +304,7 @@ func contains(list []string, s string) bool {
 }
 
 func errCode(err error) string {
-	for _, e := range []error{errSnapGone, errNoSpace, errProjectExists, errProjectFiles, errProjectNone, errComposeBad, errFileAccess, errOwnProject, errProxyChanged, errProxyTaken, errProxyPort, errProxyHost, errDSM, errGuestChanged, errTooMuch, errSnapshot, errNoCredential, errHostKeyChanged, errHostKeyMissing, errAuthFailed, errConnect, errNoSudo, errBadAction} {
+	for _, e := range []error{errSnapGone, errSnapLocked, errReplicaBusy, errReplicaNot, errNoSpace, errProjectExists, errProjectFiles, errProjectNone, errComposeBad, errFileAccess, errOwnProject, errProxyChanged, errProxyTaken, errProxyPort, errProxyHost, errDSM, errGuestChanged, errTooMuch, errSnapshot, errNoCredential, errHostKeyChanged, errHostKeyMissing, errAuthFailed, errConnect, errNoSudo, errBadAction} {
 		if errors.Is(err, e) {
 			return e.Error()
 		}

@@ -26,9 +26,12 @@ var (
 	errDSM          = errors.New("dsm_refused")
 )
 
+// webAPIProgram ist das Programm auf dem Gerät (im Test ein eigenes).
+var webAPIProgram = "/usr/syno/bin/synowebapi"
+
 // webAPI baut einen Aufruf. Werte sind JSON, also Text in Anführungszeichen.
 func webAPI(api, method string, version int, params ...string) string {
-	cmd := "/usr/syno/bin/synowebapi --exec api=" + api + " method=" + method + " version=" + strconv.Itoa(version)
+	cmd := webAPIProgram + " --exec api=" + api + " method=" + method + " version=" + strconv.Itoa(version)
 	for i := 0; i+1 < len(params); i += 2 {
 		cmd += " " + params[i] + "=" + shQuote(params[i+1])
 	}
@@ -142,14 +145,16 @@ func validShare(s string) bool {
 	return s != "" && len(s) <= 128 && utf8.ValidString(s) && !strings.ContainsFunc(s, func(r rune) bool { return r < ' ' || strings.ContainsRune(`/\"*?<>|:`, r) })
 }
 
-// ShareSnapshot ist ein Snapshot einer Freigabe. Own: von diesem Plugin angelegt, nur solche
-// löscht es auch wieder.
+// ShareSnapshot ist ein Snapshot einer Freigabe. Own: von diesem Plugin angelegt. Replica: die
+// Replikation baut darauf auf. Gesperrte und solche löscht das Plugin nicht.
 type ShareSnapshot struct {
 	Time   string `json:"time"` // GMT+01-2026.12.12-14.03.05, zugleich die Kennung
 	Desc   string `json:"desc,omitempty"`
 	Locked bool   `json:"locked,omitempty"`
 	Auto   bool   `json:"auto,omitempty"`
 	Own    bool   `json:"own,omitempty"`
+
+	Replica bool `json:"replica,omitempty"`
 }
 
 const snapOwner = "FerrumTix"
@@ -203,11 +208,11 @@ func (m *monitor) shareSnapshots(ctx context.Context, h Host, share string) ([]S
 		return nil, err
 	}
 	defer s.Close()
-	out, err := s.root(ctx, snapshotsAPI(share))
+	out, err := s.root(ctx, snapshotsCommand(share))
 	if err != nil {
 		return nil, err
 	}
-	return parseShareSnapshots(out)
+	return parseSnapshotsAndPlans(share, out)
 }
 
 // --- Reverse Proxy ---
@@ -415,18 +420,33 @@ func (m *monitor) dsmAction(ctx context.Context, s *session, req actionRequest, 
 		}
 		cmd = webAPI("SYNO.Core.Share.Snapshot", "create", 1, "name", jsonText(req.Name), "snapinfo", jsonText(map[string]any{"desc": desc, "lock": false}))
 	case "share.delsnapshot":
-		out, err := s.root(ctx, snapshotsAPI(req.Name))
+		// Frisch gelesen: gelöscht wird nur, was noch da und inzwischen nicht gesperrt ist.
+		out, err := s.root(ctx, snapshotsCommand(req.Name))
 		if err != nil {
 			return err
 		}
-		list, err := parseShareSnapshots(out)
+		list, err := parseSnapshotsAndPlans(req.Name, out)
 		if err != nil {
 			return err
 		}
-		if !slices.ContainsFunc(list, func(x ShareSnapshot) bool { return x.Time == req.Text && x.Own && !x.Locked }) {
-			return errBadAction
+		for _, t := range req.Paths {
+			i := slices.IndexFunc(list, func(x ShareSnapshot) bool { return x.Time == t })
+			if i < 0 {
+				return errSnapGone
+			}
+			if list[i].Locked || list[i].Replica {
+				return errSnapLocked
+			}
 		}
-		cmd = webAPI("SYNO.Core.Share.Snapshot", "delete", 1, "name", jsonText(req.Name), "snapshots", jsonText([]string{req.Text}))
+		cmd = webAPI("SYNO.Core.Share.Snapshot", "delete", 1, "name", jsonText(req.Name), "snapshots", jsonText(req.Paths))
+	case "replica.sync":
+		out, err := s.root(ctx, replicasAPI())
+		if err != nil {
+			return err
+		}
+		if cmd, err = replicaSync(out, req.Name); err != nil {
+			return err
+		}
 	case "proxy.save", "proxy.delete":
 		out, err := s.root(ctx, proxyListAPI)
 		if err != nil {
@@ -469,7 +489,9 @@ func validDSM(req actionRequest) bool {
 	case "share.snapshot":
 		return validShare(req.Name) && utf8.ValidString(req.Text) && len(req.Text) <= 200 && !strings.ContainsFunc(req.Text, func(r rune) bool { return r < ' ' })
 	case "share.delsnapshot":
-		return validShare(req.Name) && validSnapTime.MatchString(req.Text)
+		return validShare(req.Name) && len(req.Paths) > 0 && len(req.Paths) <= maxSnapPaths && !slices.ContainsFunc(req.Paths, func(t string) bool { return !validSnapTime.MatchString(t) })
+	case "replica.sync":
+		return validPlan.MatchString(req.Name)
 	case "share.restore":
 		return validRestore(req)
 	case "proxy.save":

@@ -32,7 +32,7 @@ It connects over SSH, to machines at home as well as to a rented server on the i
 
 <p align="center"><img src="https://ferrumpix.app/cloud/en/images/phone-linux.png" alt="Servers on the phone" width="250">&nbsp;&nbsp;<img src="https://ferrumpix.app/cloud/en/images/phone-linux-history.png" alt="History on the phone" width="250">&nbsp;&nbsp;<img src="https://ferrumpix.app/cloud/en/images/phone-linux-terminal.png" alt="Terminal on the phone" width="250"></p>
 
-**Your Synology too.** Packages, shared folders with their snapshots, from which you can bring back single files, and the rules of the reverse proxy, which you can add and change without opening DSM.
+**Your Synology too.** Packages, shared folders with their snapshots, from which you can bring back single files, replication to another NAS at the push of a button, and the rules of the reverse proxy, which you can add and change without opening DSM.
 
 <p align="center"><img src="https://ferrumpix.app/cloud/en/images/linux-proxy.png" alt="A new rule for the reverse proxy of a Synology" width="900"></p>
 

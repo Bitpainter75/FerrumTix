@@ -41,7 +41,7 @@ const T = {
       st: { waiting: 'waiting', running: 'running', ok: 'done', failed: 'failed', skipped: 'skipped' } },
     pl: { autoTitle: 'Automatic updates', auto: 'Install updates automatically', hint: 'In this time window the plugin installs all waiting updates once and then reports the result. Off by default.', dsm: 'Updates of DSM are only reported. Install them in DSM.', from: 'From', to: 'to', days: 'On these days (none ticked: every day)', reboot: 'Restart afterwards if it is needed', snapTitle: 'Snapshot first', snap: 'Take a Proxmox snapshot before every installation of updates', snapHint: 'For servers that are a guest of one of your Proxmox servers. If the snapshot fails, nothing is installed. Applies to updates by hand as well.', guest: 'This server is the guest', choose: 'Please choose', keep: 'Keep the latest', keep2: 'of these snapshots', noNode: 'None of your servers is a Proxmox node.', guess: 'suggested, the name matches', tz: 'Last automatic run: {when}', saved: 'Saved' },
     tags: 'Tags', tagsHint: 'Separated by commas, for example family, production', confirmSnap: 'A snapshot is taken first.',
-    vw: { label: 'Parts of this area', device: 'Device', drives: 'Drives', net: 'Network', cards: 'Cards', programs: 'Programs', units: 'System services', projects: 'Projects', containers: 'Containers', volumes: 'Volumes', images: 'Images', auto: 'Automatic', guests: 'Guests', storage: 'Storage', backups: 'Backups', packages: 'Packages', shares: 'Shared folders', proxy: 'Reverse proxy' },
+    vw: { label: 'Parts of this area', device: 'Device', drives: 'Drives', net: 'Network', cards: 'Cards', programs: 'Programs', units: 'System services', projects: 'Projects', containers: 'Containers', volumes: 'Volumes', images: 'Images', auto: 'Automatic', guests: 'Guests', storage: 'Storage', backups: 'Backups', packages: 'Packages', shares: 'Shared folders', replicas: 'Replication', proxy: 'Reverse proxy' },
     tab: { updates: 'Updates', history: 'History', alerts: 'Alerts', overview: 'Overview', hardware: 'Hardware', processes: 'Processes', services: 'Services', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', terminal: 'Terminal', tile: 'Overview tile' },
     hw: { product: 'Device', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualization', cpu: 'Processor', cores: '{c} cores, {t} threads', memory: 'Memory', disks: 'Disks', nets: 'Network', pci: 'Cards and controllers', temps: 'Temperatures', hdd: 'Hard disk', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtual', down: 'not connected' },
     proc: { total: '{n} processes, the busiest are shown. 100 % CPU is one full core.', byCpu: 'By CPU', byMem: 'By memory', user: 'User', cpu: 'CPU', mem: 'Memory', age: 'Running for', cmd: 'Command' },
@@ -64,12 +64,12 @@ const T = {
       set: 'Change', clone: 'Clone', name: 'Name', cores: 'CPU cores', perSocket: 'CPU cores per socket ({n} sockets)', coresAll: 'all', memMB: 'Memory in MB', swapMB: 'Swap in MB', onboot: 'Start together with the node', order: 'Place in the start order', orderNone: 'none',
       nodeHas: 'The node has {c} cores and {m} memory.', balloon: 'Of its memory the machine gives back down to {m} when the node runs short.', vmLater: 'For a running virtual machine, cores and memory usually count only after Restart here or after switching it off and on. A restart from inside is not enough.', lxcNow: 'For a container, cores and memory count at once, the name after the next start.', pending: 'Waiting for the next start: {list}', cLower: 'Give {name} less memory while it is running? If it needs more than that, programs in it are ended.',
       cloneId: 'New number', cloneStore: 'Storage for the copy', sameStore: 'the same as the original', linked: 'Linked copy: made at once and small, but it needs the template for good', doClone: 'Clone now', cloneHint: 'The copy gets a new network address (MAC) and does not start by itself. Inside it is the same machine: give it its own name and, if the original has a fixed IP address, its own address before both are running.', cloneRunVM: 'The machine is running. The copy is then in the state as after a power cut; it is cleanest when it is switched off.', cloneRunCT: 'The container is running. The plugin takes a snapshot for the copy and removes it afterwards.' },
-    ds: { encrypted: 'encrypted', recycle: 'recycle bin', used: '{used} used', quota: '{used} of {quota}', onVolume: 'Volume', snapshots: 'Snapshots', newSnap: 'Take a snapshot', snapNote: 'Note for the snapshot (optional)', noSnaps: 'No snapshots.', snapAuto: 'by schedule', snapLocked: 'locked', snapOwn: 'by FerrumTix', del: 'Delete', cDelSnap: 'Delete the snapshot of {when}?', snapHint: 'The plugin deletes only snapshots it has taken itself. To bring back single files and folders, choose Browse. To roll back the whole shared folder, use Snapshot Replication in DSM.', browse: 'Browse', allSnaps: 'All snapshots', pickAll: 'Select all', picked: '{n} selected', clear: 'Clear selection', restore: 'Restore', restoreName: 'Restored {date}', cRestore: 'Restore {n} selected items from the snapshot of {when}?', cRestoreMore: 'They go into the new folder "{folder}" in the shared folder {name}. Nothing is overwritten. The files get the permissions of the shared folder, even if they were in a folder that fewer people could see.', emptyDir: 'This folder is empty.', cut: 'Only the first {n} entries are shown.', tooMany: 'Too many single items. Select whole folders or restore in several steps.', link: 'link',
+    ds: { encrypted: 'encrypted', recycle: 'recycle bin', used: '{used} used', quota: '{used} of {quota}', onVolume: 'Volume', snapshots: 'Snapshots', newSnap: 'Take a snapshot', snapNote: 'Note for the snapshot (optional)', noSnaps: 'No snapshots.', snapAuto: 'by schedule', snapLocked: 'locked', snapOwn: 'by FerrumTix', del: 'Delete', cDelSnap: 'Delete the snapshot of {when}? This state cannot be brought back afterwards.', delSel: 'Delete selected', cDelSnaps: 'Delete {n} snapshots of {name}? These states cannot be brought back afterwards.', snapReplica: 'needed for replication', sync: 'Transfer now', cSync: 'Take a snapshot of {name} and transfer it to {peer} now?', noPlans: 'No replication is set up.', replFail: 'DSM does not give out the plans in the expected form.', replTo: 'to {peer}', replFrom: 'from {peer}', replLocal: 'another volume of this device', replLun: 'LUN', replNever: 'nothing transferred yet', replLast: 'last {when}, {size}', replFailed: 'failed {when}', replNext: 'next {when}', replBusy: 'transferring', replStart: 'starting', replHint: 'Plans are created and changed in DSM with Snapshot Replication. A transfer can only be started on the device that sends.', snapHint: 'Locked snapshots and those the replication still needs cannot be deleted here. To bring back single files and folders, choose Browse. To roll back the whole shared folder, use Snapshot Replication in DSM.', browse: 'Browse', allSnaps: 'All snapshots', pickAll: 'Select all', picked: '{n} selected', clear: 'Clear selection', restore: 'Restore', restoreName: 'Restored {date}', cRestore: 'Restore {n} selected items from the snapshot of {when}?', cRestoreMore: 'They go into the new folder "{folder}" in the shared folder {name}. Nothing is overwritten. The files get the permissions of the shared folder, even if they were in a folder that fewer people could see.', emptyDir: 'This folder is empty.', cut: 'Only the first {n} entries are shown.', tooMany: 'Too many single items. Select whole folders or restore in several steps.', link: 'link',
       proxy: 'Reverse proxy', proxyNone: 'No rules.', proxyFail: 'DSM does not give out the rules in the expected form. Nothing can be changed here.', newRule: 'New rule', edit: 'Edit', rule: 'Description', from: 'Reachable at', to: 'Forwards to', proto: 'Protocol', host: 'Host name', anyHost: 'any name', port: 'Port', hsts: 'HSTS: browsers only use HTTPS for this name from then on', ws: 'Pass on websockets (terminal, live updates)', timeout: 'Seconds without an answer until it gives up', headers: 'Own headers of this rule stay: {list}', access: 'access profile', accessNote: 'The access profile of this rule stays.', certHint: 'For a new name with HTTPS, choose the certificate in DSM under Control Panel, Security, Certificate, Settings. Until then DSM uses its default certificate.', cRule: 'Delete the rule {name}? The service is then no longer reachable at {from}.', cSelf: 'You are connected through this rule right now. If the new values are wrong, FerrumNix is no longer reachable at this address and you have to correct the rule in DSM. Save anyway?', cSelfDel: 'You are connected through this rule right now. Without it FerrumNix is no longer reachable at this address. Delete anyway?', packages: 'Packages', shares: 'Shared folders', start: 'Start', stop: 'Stop', running: 'running', stopped: 'stopped', update: 'update {v}', newDsm: 'New DSM version: {v}. Install it in DSM itself.', noRoot: 'Shared folders and updates need sudo (a user of the group administrators, signed in with password).', cStop: 'Stop the package {name}?' },
     tl: { hint: 'This server has its own tile in the overview of FerrumNix. Choose what it shows. Where it stands, and whether you see it, you decide under Customize in the overview.', show: 'Show a tile for this server', all: 'Use this selection for all servers', saved: 'Saved',
       f: { containers: 'Running containers (Docker)', images: 'New images (Docker)', cpu: 'CPU', health: 'Faults of drives', uptime: 'Up since', load: 'Load', memory: 'Memory', swap: 'Swap', disk: 'Fullest disk', disks: 'All disks', raid: 'Arrays (RAID, ZFS)', guests: 'Running guests (Proxmox)', updates: 'Updates', reboot: 'Restart needed', failed: 'Failed services', kernel: 'Kernel', address: 'Address', checked: 'Time of the check' } },
     err: {
-      snapshot_gone: 'The snapshot or this folder in it no longer exists.', not_enough_space: 'There is not enough free space on the volume.',
+      snapshot_locked: 'One of the snapshots is locked or needed for replication. Nothing was deleted.', replica_running: 'A transfer of this plan is already running.', replica_not_possible: 'DSM does not allow a transfer for this plan at the moment. Check the plan in Snapshot Replication.', snapshot_gone: 'The snapshot or this folder in it no longer exists.', not_enough_space: 'There is not enough free space on the volume.',
       project_exists: 'There is already a project with this name.', project_files_exist: 'The folder already has a compose file or a .env. Use the file in this folder or choose another one.', project_no_file: 'There is no compose file in this folder.', own_project: 'FerrumNix or FerrumTix run in this project. Stop or remove it directly on the server.', proxy_changed: 'The rule has changed in DSM in the meantime. Reload and open it again.', proxy_taken: 'Another rule already uses this name and port.', proxy_port_in_use: 'Another service already uses this port.', proxy_bad_host: 'DSM does not accept this host name.', dsm_refused: 'DSM refused this or answered differently than expected.',
       file_changed: 'The file has changed on the server in the meantime. Reload it.', file_too_large: 'The file is larger than 256 KB.', file_not_text: 'This is not a text file.', file_denied: 'The file cannot be read or written at this place.', compose_invalid: 'docker compose rejects this version, nothing was saved:', registry_failed: 'registry does not answer', registry_auth: 'sign-in needed',
       terminal_limit: 'Too many terminals are open. End one of them first.', terminal_failed: 'The server does not open a terminal.',
@@ -115,7 +115,7 @@ const T = {
       st: { waiting: 'wartet', running: 'läuft', ok: 'fertig', failed: 'fehlgeschlagen', skipped: 'übersprungen' } },
     pl: { autoTitle: 'Automatische Updates', auto: 'Updates automatisch einspielen', hint: 'In diesem Zeitfenster spielt das Plugin einmal alle wartenden Updates ein und meldet danach das Ergebnis. Anfangs aus.', dsm: 'Updates von DSM werden nur gemeldet. Bitte in DSM einspielen.', from: 'Von', to: 'bis', days: 'An diesen Tagen (ohne Haken: jeden Tag)', reboot: 'Danach neu starten, wenn es nötig ist', snapTitle: 'Vorher ein Snapshot', snap: 'Vor jedem Einspielen einen Proxmox-Snapshot anlegen', snapHint: 'Für Server, die Gast auf einem deiner Proxmox-Server sind. Scheitert der Snapshot, wird nichts eingespielt. Gilt auch für Updates von Hand.', guest: 'Dieser Server ist der Gast', choose: 'Bitte wählen', keep: 'Die neuesten', keep2: 'dieser Snapshots behalten', noNode: 'Keiner deiner Server ist ein Proxmox-Knoten.', guess: 'Vorschlag, der Name passt', tz: 'Letzter automatischer Lauf: {when}', saved: 'Gespeichert' },
     tags: 'Schlagwörter', tagsHint: 'Mit Komma getrennt, etwa Familie, Produktiv', confirmSnap: 'Vorher wird ein Snapshot angelegt.',
-    vw: { label: 'Teile dieses Bereichs', device: 'Gerät', drives: 'Laufwerke', net: 'Netzwerk', cards: 'Karten', programs: 'Programme', units: 'Systemdienste', projects: 'Projekte', containers: 'Container', volumes: 'Volumes', images: 'Images', auto: 'Automatisch', guests: 'Gäste', storage: 'Speicher', backups: 'Sicherungen', packages: 'Pakete', shares: 'Freigaben', proxy: 'Reverse Proxy' },
+    vw: { label: 'Teile dieses Bereichs', device: 'Gerät', drives: 'Laufwerke', net: 'Netzwerk', cards: 'Karten', programs: 'Programme', units: 'Systemdienste', projects: 'Projekte', containers: 'Container', volumes: 'Volumes', images: 'Images', auto: 'Automatisch', guests: 'Gäste', storage: 'Speicher', backups: 'Sicherungen', packages: 'Pakete', shares: 'Freigaben', replicas: 'Replikation', proxy: 'Reverse Proxy' },
     tab: { updates: 'Updates', history: 'Verlauf', alerts: 'Hinweise', overview: 'Überblick', hardware: 'Hardware', processes: 'Prozesse', services: 'Dienste', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', terminal: 'Terminal', tile: 'Kachel' },
     hw: { product: 'Gerät', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualisierung', cpu: 'Prozessor', cores: '{c} Kerne, {t} Threads', memory: 'Arbeitsspeicher', disks: 'Laufwerke', nets: 'Netzwerk', pci: 'Karten und Controller', temps: 'Temperaturen', hdd: 'Festplatte', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtuell', down: 'nicht verbunden' },
     proc: { total: '{n} Prozesse, gezeigt sind die mit der meisten Last. 100 % CPU ist ein voller Kern.', byCpu: 'Nach CPU', byMem: 'Nach Speicher', user: 'Benutzer', cpu: 'CPU', mem: 'Speicher', age: 'Läuft seit', cmd: 'Befehl' },
@@ -138,12 +138,12 @@ const T = {
       set: 'Ändern', clone: 'Klonen', name: 'Name', cores: 'Prozessorkerne', perSocket: 'Prozessorkerne je Sockel ({n} Sockel)', coresAll: 'alle', memMB: 'Speicher in MB', swapMB: 'Auslagerung in MB', onboot: 'Zusammen mit dem Knoten starten', order: 'Platz in der Startreihenfolge', orderNone: 'keiner',
       nodeHas: 'Der Knoten hat {c} Kerne und {m} Speicher.', balloon: 'Wird es auf dem Knoten knapp, gibt die Maschine Speicher bis auf {m} zurück.', vmLater: 'Bei einer laufenden virtuellen Maschine gelten Kerne und Speicher meist erst nach Neu starten hier im Plugin oder nach Aus- und Einschalten. Ein Neustart von innen genügt nicht.', lxcNow: 'Bei einem Container gelten Kerne und Speicher sofort, der Name nach dem nächsten Start.', pending: 'Wartet auf den nächsten Start: {list}', cLower: '{name} im laufenden Betrieb weniger Speicher geben? Braucht er mehr, werden Programme darin beendet.',
       cloneId: 'Neue Nummer', cloneStore: 'Speicher für die Kopie', sameStore: 'derselbe wie beim Original', linked: 'Verknüpfte Kopie: sofort fertig und klein, braucht aber dauerhaft die Vorlage', doClone: 'Jetzt klonen', cloneHint: 'Die Kopie bekommt eine neue Netzwerkadresse (MAC) und startet nicht von selbst. Innen ist sie derselbe Rechner: Gib ihr einen eigenen Namen und, wenn das Original eine feste IP-Adresse hat, eine eigene Adresse, bevor beide laufen.', cloneRunVM: 'Die Maschine läuft. Die Kopie ist dann in einem Zustand wie nach einem Stromausfall; am saubersten ist sie, wenn die Maschine aus ist.', cloneRunCT: 'Der Container läuft. Das Plugin legt für die Kopie einen Snapshot an und entfernt ihn danach.' },
-    ds: { encrypted: 'verschlüsselt', recycle: 'Papierkorb', used: '{used} belegt', quota: '{used} von {quota}', onVolume: 'Volume', snapshots: 'Snapshots', newSnap: 'Snapshot anlegen', snapNote: 'Notiz zum Snapshot (freiwillig)', noSnaps: 'Keine Snapshots.', snapAuto: 'nach Zeitplan', snapLocked: 'gesperrt', snapOwn: 'von FerrumTix', del: 'Löschen', cDelSnap: 'Snapshot von {when} löschen?', snapHint: 'Das Plugin löscht nur Snapshots, die es selbst angelegt hat. Einzelne Dateien und Ordner holst du über Durchsuchen zurück. Die ganze Freigabe zurückspielen kannst du in DSM mit Snapshot Replication.', browse: 'Durchsuchen', allSnaps: 'Alle Snapshots', pickAll: 'Alle auswählen', picked: '{n} ausgewählt', clear: 'Auswahl aufheben', restore: 'Wiederherstellen', restoreName: 'Wiederhergestellt {date}', cRestore: 'Auswahl ({n}) aus dem Snapshot von {when} wiederherstellen?', cRestoreMore: 'Sie kommt in den neuen Ordner "{folder}" in der Freigabe {name}. Überschrieben wird nichts. Die Dateien bekommen die Rechte der Freigabe, auch wenn sie in einem Ordner lagen, den weniger Leute sehen durften.', emptyDir: 'Dieser Ordner ist leer.', cut: 'Nur die ersten {n} Einträge werden gezeigt.', tooMany: 'Zu viele einzelne Einträge. Wähle ganze Ordner oder stelle in mehreren Schritten wieder her.', link: 'Verknüpfung',
+    ds: { encrypted: 'verschlüsselt', recycle: 'Papierkorb', used: '{used} belegt', quota: '{used} von {quota}', onVolume: 'Volume', snapshots: 'Snapshots', newSnap: 'Snapshot anlegen', snapNote: 'Notiz zum Snapshot (freiwillig)', noSnaps: 'Keine Snapshots.', snapAuto: 'nach Zeitplan', snapLocked: 'gesperrt', snapOwn: 'von FerrumTix', del: 'Löschen', cDelSnap: 'Snapshot von {when} löschen? Dieser Stand lässt sich danach nicht mehr zurückholen.', delSel: 'Auswahl löschen', cDelSnaps: '{n} Snapshots von {name} löschen? Diese Stände lassen sich danach nicht mehr zurückholen.', snapReplica: 'für die Replikation nötig', sync: 'Jetzt übertragen', cSync: 'Von {name} jetzt einen Snapshot machen und auf {peer} übertragen?', noPlans: 'Es ist keine Replikation eingerichtet.', replFail: 'DSM gibt die Pläne nicht in der erwarteten Form heraus.', replTo: 'an {peer}', replFrom: 'von {peer}', replLocal: 'ein anderes Volume dieses Geräts', replLun: 'LUN', replNever: 'noch nichts übertragen', replLast: 'zuletzt {when}, {size}', replFailed: 'fehlgeschlagen {when}', replNext: 'nächste {when}', replBusy: 'überträgt', replStart: 'startet', replHint: 'Pläne legst du in DSM mit Snapshot Replication an und änderst sie auch dort. Starten lässt sich eine Übertragung nur auf dem Gerät, das sendet.', snapHint: 'Gesperrte Snapshots und solche, die die Replikation noch braucht, lassen sich hier nicht löschen. Einzelne Dateien und Ordner holst du über Durchsuchen zurück. Die ganze Freigabe zurückspielen kannst du in DSM mit Snapshot Replication.', browse: 'Durchsuchen', allSnaps: 'Alle Snapshots', pickAll: 'Alle auswählen', picked: '{n} ausgewählt', clear: 'Auswahl aufheben', restore: 'Wiederherstellen', restoreName: 'Wiederhergestellt {date}', cRestore: 'Auswahl ({n}) aus dem Snapshot von {when} wiederherstellen?', cRestoreMore: 'Sie kommt in den neuen Ordner "{folder}" in der Freigabe {name}. Überschrieben wird nichts. Die Dateien bekommen die Rechte der Freigabe, auch wenn sie in einem Ordner lagen, den weniger Leute sehen durften.', emptyDir: 'Dieser Ordner ist leer.', cut: 'Nur die ersten {n} Einträge werden gezeigt.', tooMany: 'Zu viele einzelne Einträge. Wähle ganze Ordner oder stelle in mehreren Schritten wieder her.', link: 'Verknüpfung',
       proxy: 'Reverse Proxy', proxyNone: 'Keine Regeln.', proxyFail: 'DSM gibt die Regeln nicht in der erwarteten Form heraus. Hier lässt sich deshalb nichts ändern.', newRule: 'Neue Regel', edit: 'Bearbeiten', rule: 'Beschreibung', from: 'Erreichbar unter', to: 'Leitet weiter an', proto: 'Protokoll', host: 'Hostname', anyHost: 'jeder Name', port: 'Port', hsts: 'HSTS: Browser benutzen für diesen Namen fortan nur noch HTTPS', ws: 'Websockets weiterreichen (Terminal, Live-Anzeigen)', timeout: 'Sekunden ohne Antwort, bis er aufgibt', headers: 'Eigene Kopfzeilen dieser Regel bleiben: {list}', access: 'Zugriffsprofil', accessNote: 'Das Zugriffsprofil dieser Regel bleibt.', certHint: 'Für einen neuen Namen mit HTTPS wählst du das Zertifikat in DSM unter Systemsteuerung, Sicherheit, Zertifikat, Einstellungen. Bis dahin nimmt DSM sein Standardzertifikat.', cRule: 'Regel {name} löschen? Der Dienst ist dann unter {from} nicht mehr erreichbar.', cSelf: 'Über diese Regel bist du gerade verbunden. Stimmen die neuen Angaben nicht, ist FerrumNix unter dieser Adresse nicht mehr erreichbar, und du musst die Regel in DSM richtigstellen. Trotzdem speichern?', cSelfDel: 'Über diese Regel bist du gerade verbunden. Ohne sie ist FerrumNix unter dieser Adresse nicht mehr erreichbar. Trotzdem löschen?', packages: 'Pakete', shares: 'Freigaben', start: 'Starten', stop: 'Stoppen', running: 'läuft', stopped: 'gestoppt', update: 'Update {v}', newDsm: 'Neue DSM-Fassung: {v}. Bitte in DSM selbst einspielen.', noRoot: 'Freigaben und Updates brauchen sudo (ein Benutzer der Gruppe administrators, angemeldet mit Kennwort).', cStop: 'Paket {name} stoppen?' },
     tl: { hint: 'Dieser Server hat in der Übersicht von FerrumNix seine eigene Kachel. Wähle, was sie zeigt. Wo sie steht und ob du sie siehst, legst du in der Übersicht unter Anpassen fest.', show: 'Kachel für diesen Server zeigen', all: 'Auswahl für alle Server übernehmen', saved: 'Gespeichert',
       f: { containers: 'Laufende Container (Docker)', images: 'Neue Images (Docker)', cpu: 'CPU', health: 'Fehler der Laufwerke', uptime: 'Läuft seit', load: 'Last', memory: 'Speicher', swap: 'Auslagerung', disk: 'Vollste Platte', disks: 'Alle Platten', raid: 'Verbünde (RAID, ZFS)', guests: 'Laufende Gäste (Proxmox)', updates: 'Updates', reboot: 'Neustart nötig', failed: 'Fehlgeschlagene Dienste', kernel: 'Kernel', address: 'Adresse', checked: 'Zeit der Prüfung' } },
     err: {
-      snapshot_gone: 'Den Snapshot oder diesen Ordner darin gibt es nicht mehr.', not_enough_space: 'Auf dem Volume ist nicht genug Platz frei.',
+      snapshot_locked: 'Einer der Snapshots ist gesperrt oder wird für die Replikation gebraucht. Gelöscht wurde nichts.', replica_running: 'Eine Übertragung dieses Plans läuft schon.', replica_not_possible: 'DSM lässt für diesen Plan gerade keine Übertragung zu. Sieh in Snapshot Replication nach dem Plan.', snapshot_gone: 'Den Snapshot oder diesen Ordner darin gibt es nicht mehr.', not_enough_space: 'Auf dem Volume ist nicht genug Platz frei.',
       project_exists: 'Ein Projekt mit diesem Namen gibt es schon.', project_files_exist: 'Im Ordner liegt schon eine compose-Datei oder eine .env. Übernimm die Datei im Ordner oder wähle einen anderen.', project_no_file: 'In diesem Ordner liegt keine compose-Datei.', own_project: 'In diesem Projekt laufen FerrumNix oder FerrumTix. Stoppe oder entferne es direkt auf dem Server.', proxy_changed: 'Die Regel hat sich in DSM inzwischen geändert. Lade neu und öffne sie noch einmal.', proxy_taken: 'Eine andere Regel benutzt diesen Namen und Port schon.', proxy_port_in_use: 'Ein anderer Dienst benutzt diesen Port schon.', proxy_bad_host: 'DSM nimmt diesen Hostnamen nicht an.', dsm_refused: 'DSM hat das abgelehnt oder anders geantwortet als erwartet.',
       file_changed: 'Die Datei hat sich auf dem Server inzwischen geändert. Lade sie neu.', file_too_large: 'Die Datei ist größer als 256 KB.', file_not_text: 'Das ist keine Textdatei.', file_denied: 'Die Datei lässt sich an diesem Ort nicht lesen oder schreiben.', compose_invalid: 'docker compose lehnt diese Fassung ab, es wurde nichts gespeichert:', registry_failed: 'Registry antwortet nicht', registry_auth: 'Anmeldung nötig',
       terminal_limit: 'Es sind zu viele Terminals offen. Beende erst eines.', terminal_failed: 'Der Server öffnet kein Terminal.',
@@ -290,12 +290,13 @@ class FerrumTixLinux extends HTMLElement {
     clearTimeout(this.batchTimer)
     clearTimeout(this.logTimer)
     clearTimeout(this.lagTimer)
+    clearTimeout(this.replTimer)
     this.leaveTerminal()
   }
 
   // editing: gerade füllt jemand ein Formular aus oder liest eine Kurve oder ein Log; dann nicht neu zeichnen.
   editing() {
-    return this.form || this.sub?.browse || ['files', 'set', 'clone', 'new', 'proxy', 'unit', 'logs', 'info'].includes(this.sub?.kind) || ['tile', 'alerts', 'history', 'updates'].includes(this.tab()) || this._path.endsWith('/docker/auto')
+    return this.form || this.sub?.browse || this.sub?.del?.size || ['files', 'set', 'clone', 'new', 'proxy', 'unit', 'logs', 'info'].includes(this.sub?.kind) || ['tile', 'alerts', 'history', 'updates'].includes(this.tab()) || this._path.endsWith('/docker/auto')
   }
 
   async load(quiet = false, tick = false) {
@@ -334,7 +335,7 @@ class FerrumTixLinux extends HTMLElement {
     if (tab === 'services') return [['programs'], ...n('units', d.units)]
     if (tab === 'docker') return [['projects', d.projects.length], ['containers', d.containers.length], ['volumes'], ['images', new Set((h.status?.images?.items || []).filter((x) => x.state === 'new').flatMap((x) => x.containers)).size, 'new'], ['auto']]
     if (tab === 'proxmox') return [['guests', d.guests.length], ...n('storage', d.storage), ...n('backups', d.backups)]
-    if (tab === 'dsm') return [['packages', d.packages.length], ...(d.noRoot ? [] : [['shares', d.shares.length], ['proxy', d.proxy?.length]])]
+    if (tab === 'dsm') return [['packages', d.packages.length], ...(d.noRoot ? [] : [['shares', d.shares.length], ...(d.packages.some((x) => x.id === 'SnapshotReplication') ? [['replicas']] : []), ['proxy', d.proxy?.length]])]
     return []
   }
 
@@ -354,6 +355,7 @@ class FerrumTixLinux extends HTMLElement {
       this.wantUnit = ''
       return this.openUnit({ id }, unit).then(() => this.querySelector(`[data-unit="${CSS.escape(unit)}"]`)?.scrollIntoView({ block: 'center' }))
     }
+    if (this.tab() === 'dsm' && d && this.view('dsm', d) === 'replicas') return this.openReplicas(id)
     if (this.tab() !== 'docker' || !d) return
     const view = this.view('docker', d, this.hostById(id) || {})
     if (view === 'volumes') this.openSub({ kind: 'volumes' }, () => this.ferrumnix.get(`/hosts/${encodeURIComponent(id)}/volumes`))
@@ -1400,6 +1402,7 @@ class FerrumTixLinux extends HTMLElement {
 
   dsmHTML(d, h, view) {
     if (view === 'proxy') return this.proxyHTML(d)
+    if (view === 'replicas') return this.replicasHTML(this.sub?.kind === 'replicas' ? this.sub : {})
     if (view === 'shares') return this.volumeBars(d, h) + (d.shares.map((x) => this.shareHTML(x)).join('') || `<p class="dim">${esc(this.t('noData'))}</p>`)
     return `${d.update ? `<p><span class="ftl-badge warn">${esc(this.t('ds.newDsm', { v: d.update }))}</span></p>` : ''}
       ${d.noRoot ? `<p class="dim ftl-small">${esc(this.t('ds.noRoot'))}</p>` : ''}
@@ -1432,10 +1435,71 @@ class FerrumTixLinux extends HTMLElement {
     if (sub.browse) return this.browseHTML(sub)
     const wait = this.subState(sub)
     if (wait) return wait
-    return `<div class="ftl-sub">${sub.data.map((x) => `<div class="ftl-item"><div class="ftl-item-main"><strong>${esc(this.snapWhen(x.time))}</strong>${x.own ? `<span class="ftl-badge">${esc(this.t('ds.snapOwn'))}</span>` : ''}${x.auto ? `<span class="ftl-badge">${esc(this.t('ds.snapAuto'))}</span>` : ''}${x.locked ? `<span class="ftl-badge">${esc(this.t('ds.snapLocked'))}</span>` : ''}<span class="dim ftl-small">${esc((x.desc || '').replace(/^FerrumTix(: )?/, ''))}</span></div>
-      <div class="ftl-btns"><button class="ftl-mini" data-browse="${esc(x.time)}">${esc(this.t('ds.browse'))}</button>${x.own && !x.locked ? this.doBtn(this.t('ds.del'), { action: 'share.delsnapshot', name: sub.name, text: x.time }, 'ds.cDelSnap', { when: this.snapWhen(x.time) }) : ''}</div></div>`).join('') || `<p class="dim">${esc(this.t('ds.noSnaps'))}</p>`}
-      <div class="ftl-actions"><button class="ftl-mini" data-snapshare="${esc(sub.name)}" ${this.run?.running ? 'disabled' : ''}>${esc(this.t('ds.newSnap'))}</button></div>
+    const free = (x) => !x.locked && !x.replica
+    return `<div class="ftl-sub">${sub.data.map((x) => `<div class="ftl-item"><div class="ftl-item-main"><input type="checkbox" class="ftl-box" data-delsnap="${esc(x.time)}" aria-label="${esc(this.snapWhen(x.time))}" ${sub.del?.has(x.time) ? 'checked' : ''} ${free(x) ? '' : 'disabled'}><strong>${esc(this.snapWhen(x.time))}</strong>${x.own ? `<span class="ftl-badge">${esc(this.t('ds.snapOwn'))}</span>` : ''}${x.auto ? `<span class="ftl-badge">${esc(this.t('ds.snapAuto'))}</span>` : ''}${x.locked ? `<span class="ftl-badge">${esc(this.t('ds.snapLocked'))}</span>` : ''}${x.replica ? `<span class="ftl-badge">${esc(this.t('ds.snapReplica'))}</span>` : ''}<span class="dim ftl-small">${esc((x.desc || '').replace(/^FerrumTix(: )?/, ''))}</span></div>
+      <div class="ftl-btns"><button class="ftl-mini" data-browse="${esc(x.time)}">${esc(this.t('ds.browse'))}</button>${free(x) ? this.doBtn(this.t('ds.del'), { action: 'share.delsnapshot', name: sub.name, paths: [x.time] }, 'ds.cDelSnap', { when: this.snapWhen(x.time) }) : ''}</div></div>`).join('') || `<p class="dim">${esc(this.t('ds.noSnaps'))}</p>`}
+      <div class="ftl-actions"><button class="ftl-mini" data-snapshare="${esc(sub.name)}" ${this.run?.running ? 'disabled' : ''}>${esc(this.t('ds.newSnap'))}</button><button class="ftl-mini" data-delsnaps hidden>${esc(this.t('ds.delSel'))}</button><span class="dim ftl-small" data-delcount></span></div>
       <p class="dim ftl-small">${esc(this.t('ds.snapHint'))}</p></div>`
+  }
+
+  wireDelSnaps(h) {
+    const sub = this.sub
+    const button = this.querySelector('[data-delsnaps]')
+    if (!button || sub?.kind !== 'sharesnaps') return
+    sub.del ||= new Set()
+    const show = () => {
+      button.hidden = !sub.del.size
+      button.disabled = !!this.run?.running
+      this.querySelector('[data-delcount]').textContent = sub.del.size ? this.t('ds.picked', { n: sub.del.size }) : ''
+    }
+    this.querySelectorAll('[data-delsnap]').forEach((x) =>
+      x.addEventListener('change', () => {
+        if (x.checked) sub.del.add(x.dataset.delsnap)
+        else sub.del.delete(x.dataset.delsnap)
+        show()
+      }),
+    )
+    button.addEventListener('click', async () => {
+      const paths = [...sub.del]
+      const ask = paths.length === 1 ? this.t('ds.cDelSnap', { when: this.snapWhen(paths[0]) }) : this.t('ds.cDelSnaps', { n: paths.length, name: sub.name })
+      if (await this.ferrumnix.confirm(ask, { danger: true, details: paths.slice(0, 20).map((x) => this.snapWhen(x)).join(', ') + (paths.length > 20 ? ' ...' : '') })) this.action(h, { action: 'share.delsnapshot', name: sub.name, paths })
+    })
+    show()
+  }
+
+  peerName(p) {
+    return p.local ? this.t('ds.replLocal') : p.peer || '?'
+  }
+
+  replicasHTML(sub) {
+    if (sub.error) return `<p class="error">${esc(sub.error)}</p>`
+    if (!sub.data) return `<p class="dim">${esc(this.t('loading'))}</p>`
+    const when = (s) => this.when(s * 1000)
+    return `${sub.data.map((p) => {
+      const starting = !p.running && this.synced?.id === p.id && Date.now() - this.synced.at < 60000 && !((p.last?.begin || 0) * 1000 > this.synced.at - 60000)
+      const busy = p.running ? this.t('ds.replBusy') + (p.percent >= 0 ? ` ${p.percent} %` : '') + (p.running.size ? `, ${bytes(p.running.size)}` : '') : starting ? this.t('ds.replStart') : ''
+      const last = p.last ? this.t(p.last.ok ? 'ds.replLast' : 'ds.replFailed', { when: when(p.last.finish || p.last.begin), size: bytes(p.last.size || 0) }) : this.t('ds.replNever')
+      return `<div class="ftl-item"><div class="ftl-item-main">${this.state(busy || p.last?.ok ? 'ok' : p.last ? 'error' : '', p.name)}${p.lun ? `<span class="ftl-badge">${esc(this.t('ds.replLun'))}</span>` : ''}<span class="dim">${esc(this.t(p.sends ? 'ds.replTo' : 'ds.replFrom', { peer: this.peerName(p) }))}</span>${busy ? `<span class="ftl-badge">${esc(busy)}</span>` : ''}<span class="${p.last && !p.last.ok ? 'error' : 'dim'} ftl-small">${esc(last)}</span>${p.sends && p.next ? `<span class="dim ftl-small">${esc(this.t('ds.replNext', { when: when(p.next) }))}</span>` : ''}</div>
+        ${p.sends ? `<div class="ftl-btns"><button class="ftl-mini" data-sync="${esc(p.id)}" ${!p.canSync || busy || this.run?.running ? 'disabled' : ''}>${esc(this.t('ds.sync'))}</button></div>` : ''}</div>`
+    }).join('') || `<p class="dim">${esc(this.t('ds.noPlans'))}</p>`}
+      <p class="dim ftl-small">${esc(this.t('ds.replHint'))}</p>`
+  }
+
+  // openReplicas holt die Pläne; solange etwas überträgt, alle 5 Sekunden neu.
+  async openReplicas(id) {
+    clearTimeout(this.replTimer)
+    const old = this.sub?.kind === 'replicas' && this.sub.host === id ? this.sub : null
+    const sub = { kind: 'replicas', host: id, data: old?.data }
+    await this.openSub(sub, () => this.ferrumnix.get(`/hosts/${encodeURIComponent(id)}/replicas`))
+    const again = () => {
+      clearTimeout(this.replTimer)
+      this.replTimer = setTimeout(() => {
+        if (!this.isConnected || this.sub !== sub) return
+        if (document.hidden || this.run?.running) return again()
+        this.openReplicas(id)
+      }, 5000)
+    }
+    if (this.sub === sub && !sub.error && (sub.data?.some((p) => p.running) || Date.now() - (this.synced?.at || 0) < 60000)) again()
   }
 
   // covered: der Eintrag gehört zu einem schon gewählten Ordner darüber.
@@ -1588,6 +1652,13 @@ class FerrumTixLinux extends HTMLElement {
       this.openDir(h, this.sub, '')
     })
     this.wireBrowse(h)
+    this.wireDelSnaps(h)
+    each('[data-sync]', async (b) => {
+      const p = this.sub?.data?.find((x) => x.id === b.dataset.sync)
+      if (!p || !(await this.ferrumnix.confirm(this.t('ds.cSync', { name: p.name, peer: this.peerName(p) })))) return
+      this.synced = { id: p.id, at: Date.now() }
+      this.action(h, { action: 'replica.sync', name: p.id })
+    })
     each('[data-snapshare]', async (b) => {
       const note = await this.ferrumnix.ask(this.t('ds.snapNote'), '')
       if (note !== null && note !== undefined) this.action(h, { action: 'share.snapshot', name: b.dataset.snapshare, text: note.trim() })
@@ -1649,7 +1720,7 @@ class FerrumTixLinux extends HTMLElement {
   runTitle(run) {
     const [group, verb] = run.action.split('.')
     if (!verb) return this.t(run.action)
-    const ns = { container: 'dk', project: 'dk', images: 'dk', volume: 'dk', guest: 'px', package: 'ds', share: 'ds', proxy: 'ds' }[group]
+    const ns = { container: 'dk', project: 'dk', images: 'dk', volume: 'dk', guest: 'px', package: 'ds', share: 'ds', replica: 'ds', proxy: 'ds' }[group]
     const key = { snapshot: 'newSnap', delsnapshot: 'del', create: 'newProject', wipe: 'removeProject', save: 'proxy', delete: 'del' }[verb] || verb
     return this.t(ns + '.' + key) + (run.target ? ': ' + run.target : '')
   }
@@ -2367,6 +2438,7 @@ class FerrumTixLinux extends HTMLElement {
       @media (pointer: coarse), (max-width: 900px) { ferrumtix-linux .ftl-keys { display: flex; } }
       ferrumtix-linux .ftl-in { margin-left: 26px; }
       ferrumtix-linux .ftl-item + .ftl-actions { margin-top: 10px; }
+      ferrumtix-linux .ftl-box { margin: 0; width: auto; flex: none; }
       ferrumtix-linux .ftl-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 10px 0 6px; overflow-wrap: anywhere; }
       ferrumtix-linux .ftl-link { background: none; border: none; padding: 2px 0; min-height: 0; color: var(--accent); cursor: pointer; text-align: left; font: inherit; overflow-wrap: anywhere; }
       ferrumtix-linux .ftl-link:hover { text-decoration: underline; }

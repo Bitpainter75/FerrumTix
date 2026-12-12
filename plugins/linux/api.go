@@ -349,6 +349,19 @@ func (a *api) Handler() http.Handler {
 		}
 		ferrumnix.WriteJSON(w, http.StatusOK, res)
 	})
+	mux.HandleFunc("GET /api/hosts/{id}/replicas", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		res, err := a.mon.replicas(r.Context(), h)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		ferrumnix.WriteJSON(w, http.StatusOK, res)
+	})
 	mux.HandleFunc("GET /api/hosts/{id}/shares/{name}/snapshots", func(w http.ResponseWriter, r *http.Request) {
 		h, ok := a.hosts.get(r.PathValue("id"))
 		if !ok {
