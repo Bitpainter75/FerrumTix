@@ -147,7 +147,7 @@ class FerrumTixLinux extends HTMLElement {
 
   set path(p) {
     const next = String(p || '').split('?')[0]
-    if (next === this._path && this.hosts) return
+    if (next === this._path) return
     const hostOf = (x) => x.split('/').slice(0, 2).join('/')
     // Beim Wechsel zwischen den Bereichen eines Geräts bleibt die laufende Aktion sichtbar.
     if (hostOf(next) !== hostOf(this._path)) this.run = null
@@ -155,7 +155,14 @@ class FerrumTixLinux extends HTMLElement {
     this.sub = null
     this.form = null
     this.error = ''
-    this.load()
+    if (!this.isConnected) return // connectedCallback lädt
+    // Bekannte Geräte gleich zeigen und den Bereich sofort holen, ohne auf die Geräteliste zu warten.
+    const parts = next.split('/')
+    if (next === '' ? this.hosts : parts[2] !== 'edit' && this.hostById(parts[1])) {
+      this.render()
+      this.loadPart()
+      this.load(true)
+    } else this.load()
   }
 
   get path() {
@@ -187,6 +194,12 @@ class FerrumTixLinux extends HTMLElement {
     if ((this._path === 'add' || parts[2] === 'edit') && !this.form) this.openForm(parts[0] === 'hosts' ? this.hostById(parts[1]) : null)
     this.render()
     if (!quiet) this.loadPart()
+  }
+
+  // current ist der geladene Bereich, wenn er zur offenen Seite gehört, sonst null: die Daten eines
+  // anderen Bereichs oder Geräts dürfen nie gezeichnet werden.
+  current() {
+    return this.area?.key === this._path.split('/')[1] + '/' + this.tab() ? this.area : null
   }
 
   // tab ist der offene Bereich eines Geräts, '' sonst.
@@ -411,7 +424,7 @@ class FerrumTixLinux extends HTMLElement {
   }
 
   partHTML(tab) {
-    const part = this.area
+    const part = this.current()
     const head = `<div class="ftl-actions"><button data-act="reload" ${part?.loading ? 'disabled' : ''}>${esc(this.t('reload'))}</button>${part?.loading ? `<span class="dim ftl-small">${esc(this.t('loading'))}</span>` : ''}</div>`
     if (part?.error) return head + `<p class="error">${esc(part.error)}</p>`
     const d = part?.data
@@ -558,7 +571,7 @@ class FerrumTixLinux extends HTMLElement {
       this.action(h, JSON.parse(b.dataset.do))
     })
     each('[data-logs]', (b) => this.openSub({ kind: 'logs', name: b.dataset.logs }, async () => (await this.ferrumnix.get(`/hosts/${id}/containers/${encodeURIComponent(b.dataset.logs)}/logs`)).log || ' '))
-    const guest = (gid) => this.area?.data?.guests?.find((g) => g.id === Number(gid))
+    const guest = (gid) => this.current()?.data?.guests?.find((g) => g.id === Number(gid))
     each('[data-snaps]', (b) => this.openSnaps(h, guest(b.dataset.snaps)))
     each('[data-newsnap]', async (b) => {
       const g = guest(b.dataset.newsnap)
@@ -658,9 +671,9 @@ class FerrumTixLinux extends HTMLElement {
       if (!this.run.running) {
         await this.load(true)
         // Was die Aktion geändert hat, im offenen Bereich gleich zeigen.
-        if (this.area && this.area.key.endsWith('/' + this.tab())) await this.loadPart()
+        if (this.current()) await this.loadPart()
         if (this.sub?.kind === 'snapshots') {
-          const g = this.area?.data?.guests?.find((x) => x.id === this.sub.guest)
+          const g = this.current()?.data?.guests?.find((x) => x.id === this.sub.guest)
           this.openSnaps(this.hostById(this._path.split('/')[1]), g, true)
         }
       } else this.render()
