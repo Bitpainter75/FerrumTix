@@ -128,7 +128,7 @@ func watchContainers(h Host, st *Status, list []containerProbe, now time.Time) [
 	var notes []ferrumnix.Note
 	for _, kind := range []string{"container_stopped", "container_unhealthy", "container_loop", "container_ok"} {
 		if names := byKind[kind]; len(names) > 0 {
-			notes = append(notes, ferrumnix.Note{Kind: kind, Vars: map[string]string{"host": h.Name, "names": shortList(names)}, Link: "hosts/" + h.ID + "/docker", Admins: true})
+			notes = append(notes, ferrumnix.Note{Kind: kind, Vars: map[string]string{"host": h.Name, "names": shortList(names)}, Link: "hosts/" + h.ID + "/docker/containers", Admins: true})
 		}
 	}
 	return notes

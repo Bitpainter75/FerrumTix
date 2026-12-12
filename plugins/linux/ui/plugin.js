@@ -3,6 +3,7 @@
 //   el.ferrumnix  Bausteine des Kerns (get, post, api, confirm, ask, navigate, errorText, lang)
 //   el.path       Unterpfad: "" Liste, "add" neues Gerät, "updates" mehrere aktualisieren, "hosts/<id>" Gerät, "hosts/<id>/edit",
 //                 "hosts/<id>/<bereich>" (updates, history, alerts, hardware, processes, services, docker, proxmox, dsm, terminal, tile),
+//                 "hosts/<id>/<bereich>/<unterbereich>" (views), der erste ohne Unterpfad,
 //                 "hosts/<id>/terminal/docker/<name>" und "hosts/<id>/terminal/lxc/<nummer>"
 // Die Bereiche docker, proxmox und dsm erscheinen nur, wenn die Abfrage sie auf dem Gerät findet.
 // Ohne Shadow DOM, damit Farben und Knöpfe von FerrumNix gelten; eigene Regeln tragen den
@@ -40,11 +41,12 @@ const T = {
       st: { waiting: 'waiting', running: 'running', ok: 'done', failed: 'failed', skipped: 'skipped' } },
     pl: { autoTitle: 'Automatic updates', auto: 'Install updates automatically', hint: 'In this time window the plugin installs all waiting updates once and then reports the result. Off by default.', dsm: 'Updates of DSM are only reported. Install them in DSM.', from: 'From', to: 'to', days: 'On these days (none ticked: every day)', reboot: 'Restart afterwards if it is needed', snapTitle: 'Snapshot first', snap: 'Take a Proxmox snapshot before every installation of updates', snapHint: 'For servers that are a guest of one of your Proxmox servers. If the snapshot fails, nothing is installed. Applies to updates by hand as well.', guest: 'This server is the guest', choose: 'Please choose', keep: 'Keep the latest', keep2: 'of these snapshots', noNode: 'None of your servers is a Proxmox node.', guess: 'suggested, the name matches', tz: 'Last automatic run: {when}', saved: 'Saved' },
     tags: 'Tags', tagsHint: 'Separated by commas, for example family, production', confirmSnap: 'A snapshot is taken first.',
+    vw: { label: 'Parts of this area', device: 'Device', drives: 'Drives', net: 'Network', cards: 'Cards', programs: 'Programs', units: 'Running services', projects: 'Projects', containers: 'Containers', volumes: 'Volumes', images: 'Images', auto: 'Automatic', guests: 'Guests', storage: 'Storage', backups: 'Backups', packages: 'Packages', shares: 'Shared folders', proxy: 'Reverse proxy' },
     tab: { updates: 'Updates', history: 'History', alerts: 'Alerts', overview: 'Overview', hardware: 'Hardware', processes: 'Processes', services: 'Services', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', terminal: 'Terminal', tile: 'Overview tile' },
     hw: { product: 'Device', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualization', cpu: 'Processor', cores: '{c} cores, {t} threads', memory: 'Memory', disks: 'Disks', nets: 'Network', pci: 'Cards and controllers', temps: 'Temperatures', hdd: 'Hard disk', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtual', down: 'not connected' },
     proc: { total: '{n} processes, the busiest are shown. 100 % CPU is one full core.', byCpu: 'By CPU', byMem: 'By memory', user: 'User', cpu: 'CPU', mem: 'Memory', age: 'Running for', cmd: 'Command' },
     svc: { versions: 'Programs and versions', hint: 'Programs installed on the server itself. What runs in containers is listed under Docker.', units: 'Running services', active: 'running', inactive: 'stopped', failed: 'failed' },
-    dk: { newImage: 'new image', imgCheck: 'Look for new images', imgChecked: 'Compared with the registries {when}', imgNever: 'Not compared with the registries yet', imgAuth: '{n} images need a sign-in at their registry and cannot be compared.', files: 'Edit files', live: 'Live', liveOn: 'Live, stop',
+    dk: { newImage: 'new image', imgCurrent: 'up to date', imgLocal: 'built here', imgUnknown: 'not compared', noProjects: 'No projects yet.', imgCheck: 'Look for new images', imgChecked: 'Compared with the registries {when}', imgNever: 'Not compared with the registries yet', imgAuth: '{n} images need a sign-in at their registry and cannot be compared.', files: 'Edit files', live: 'Live', liveOn: 'Live, stop',
       fHint: 'Before saving, docker compose checks the new version; the old one stays next to it as a copy (the latest five). Saving alone changes nothing in the running containers, "Apply" does.', fDsm: 'If this is a project of Container Manager, it may keep its own copy of the file. Then change it there.', fNew: 'does not exist yet, created on saving', fSave: 'Check and save', fApply: 'Apply', fSaved: 'Saved', fCopy: 'Saved, the old version is {name}', fClose: 'Close', cApply: 'Recreate the changed containers of {name} now?', cDiscard: 'Discard the unsaved changes?',
       bad: { stopped: 'stopped unexpectedly', unhealthy: 'not healthy', loop: 'keeps restarting' }, own: 'FerrumNix itself', auto: 'automatic', notStarted: 'not started', info: 'Details', sort: 'Sort', byName: 'By name', byCpu: 'By CPU', byMem: 'By memory',
       newProject: 'New project', nHint: 'Creates a folder on the server with a compose.yaml and starts the project. docker compose checks the file first; if it is faulty, nothing is created.', nDsm: 'On Synology DSM the project then appears in Container Manager under Container, but not under Project.', nName: 'Name (lower case letters, digits, - and _)', nDir: 'Folder on the server', nFile: 'compose.yaml', nEnv: 'Variables and passwords (.env, optional)', nCreate: 'Create and start', nAdopt: 'Use the file in this folder', nAdoptHint: 'If the folder already has a compose file, "Use the file in this folder" adds the project to the list without starting it.',
@@ -112,11 +114,12 @@ const T = {
       st: { waiting: 'wartet', running: 'läuft', ok: 'fertig', failed: 'fehlgeschlagen', skipped: 'übersprungen' } },
     pl: { autoTitle: 'Automatische Updates', auto: 'Updates automatisch einspielen', hint: 'In diesem Zeitfenster spielt das Plugin einmal alle wartenden Updates ein und meldet danach das Ergebnis. Anfangs aus.', dsm: 'Updates von DSM werden nur gemeldet. Bitte in DSM einspielen.', from: 'Von', to: 'bis', days: 'An diesen Tagen (ohne Haken: jeden Tag)', reboot: 'Danach neu starten, wenn es nötig ist', snapTitle: 'Vorher ein Snapshot', snap: 'Vor jedem Einspielen einen Proxmox-Snapshot anlegen', snapHint: 'Für Server, die Gast auf einem deiner Proxmox-Server sind. Scheitert der Snapshot, wird nichts eingespielt. Gilt auch für Updates von Hand.', guest: 'Dieser Server ist der Gast', choose: 'Bitte wählen', keep: 'Die neuesten', keep2: 'dieser Snapshots behalten', noNode: 'Keiner deiner Server ist ein Proxmox-Knoten.', guess: 'Vorschlag, der Name passt', tz: 'Letzter automatischer Lauf: {when}', saved: 'Gespeichert' },
     tags: 'Schlagwörter', tagsHint: 'Mit Komma getrennt, etwa Familie, Produktiv', confirmSnap: 'Vorher wird ein Snapshot angelegt.',
+    vw: { label: 'Teile dieses Bereichs', device: 'Gerät', drives: 'Laufwerke', net: 'Netzwerk', cards: 'Karten', programs: 'Programme', units: 'Laufende Dienste', projects: 'Projekte', containers: 'Container', volumes: 'Volumes', images: 'Images', auto: 'Automatisch', guests: 'Gäste', storage: 'Speicher', backups: 'Sicherungen', packages: 'Pakete', shares: 'Freigaben', proxy: 'Reverse Proxy' },
     tab: { updates: 'Updates', history: 'Verlauf', alerts: 'Hinweise', overview: 'Überblick', hardware: 'Hardware', processes: 'Prozesse', services: 'Dienste', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', terminal: 'Terminal', tile: 'Kachel' },
     hw: { product: 'Gerät', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualisierung', cpu: 'Prozessor', cores: '{c} Kerne, {t} Threads', memory: 'Arbeitsspeicher', disks: 'Laufwerke', nets: 'Netzwerk', pci: 'Karten und Controller', temps: 'Temperaturen', hdd: 'Festplatte', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtuell', down: 'nicht verbunden' },
     proc: { total: '{n} Prozesse, gezeigt sind die mit der meisten Last. 100 % CPU ist ein voller Kern.', byCpu: 'Nach CPU', byMem: 'Nach Speicher', user: 'Benutzer', cpu: 'CPU', mem: 'Speicher', age: 'Läuft seit', cmd: 'Befehl' },
     svc: { versions: 'Programme und Versionen', hint: 'Programme, die auf dem Server selbst installiert sind. Was in Containern läuft, steht unter Docker.', units: 'Laufende Dienste', active: 'läuft', inactive: 'gestoppt', failed: 'fehlgeschlagen' },
-    dk: { newImage: 'neues Image', imgCheck: 'Nach neuen Images suchen', imgChecked: 'Mit den Registrys verglichen {when}', imgNever: 'Noch nicht mit den Registrys verglichen', imgAuth: '{n} Images brauchen eine Anmeldung bei ihrer Registry und lassen sich nicht vergleichen.', files: 'Dateien bearbeiten', live: 'Live', liveOn: 'Live, anhalten',
+    dk: { newImage: 'neues Image', imgCurrent: 'aktuell', imgLocal: 'hier gebaut', imgUnknown: 'nicht verglichen', noProjects: 'Noch keine Projekte.', imgCheck: 'Nach neuen Images suchen', imgChecked: 'Mit den Registrys verglichen {when}', imgNever: 'Noch nicht mit den Registrys verglichen', imgAuth: '{n} Images brauchen eine Anmeldung bei ihrer Registry und lassen sich nicht vergleichen.', files: 'Dateien bearbeiten', live: 'Live', liveOn: 'Live, anhalten',
       fHint: 'Vor dem Speichern prüft docker compose die neue Fassung; die alte bleibt als Kopie daneben (die neuesten fünf). Speichern allein ändert nichts an den laufenden Containern, das macht „Anwenden“.', fDsm: 'Gehört das Projekt zum Container Manager, führt der womöglich eine eigene Kopie der Datei. Dann ändere sie dort.', fNew: 'gibt es noch nicht, entsteht beim Speichern', fSave: 'Prüfen und speichern', fApply: 'Anwenden', fSaved: 'Gespeichert', fCopy: 'Gespeichert, die alte Fassung heißt {name}', fClose: 'Schließen', cApply: 'Geänderte Container von {name} jetzt neu erstellen?', cDiscard: 'Nicht gespeicherte Änderungen verwerfen?',
       bad: { stopped: 'ausgefallen', unhealthy: 'nicht gesund', loop: 'startet ständig neu' }, own: 'FerrumNix selbst', auto: 'automatisch', notStarted: 'nicht gestartet', info: 'Einzelheiten', sort: 'Sortieren', byName: 'Nach Name', byCpu: 'Nach CPU', byMem: 'Nach Speicher',
       newProject: 'Neues Projekt', nHint: 'Legt auf dem Server einen Ordner mit einer compose.yaml an und startet das Projekt. Vorher prüft docker compose die Datei; ist sie fehlerhaft, entsteht nichts.', nDsm: 'Auf Synology DSM erscheint das Projekt danach im Container Manager unter Container, aber nicht unter Projekt.', nName: 'Name (Kleinbuchstaben, Ziffern, - und _)', nDir: 'Ordner auf dem Server', nFile: 'compose.yaml', nEnv: 'Variablen und Kennwörter (.env, freiwillig)', nCreate: 'Anlegen und starten', nAdopt: 'Datei im Ordner übernehmen', nAdoptHint: 'Liegt im Ordner schon eine compose-Datei, nimmt „Datei im Ordner übernehmen“ das Projekt in die Liste auf, ohne es zu starten.',
@@ -242,12 +245,19 @@ class FerrumTixLinux extends HTMLElement {
     const hostOf = (x) => x.split('/').slice(0, 2).join('/')
     // Beim Wechsel zwischen den Bereichen eines Geräts bleibt die laufende Aktion sichtbar.
     if (hostOf(next) !== hostOf(this._path)) this.run = null
+    const areaOf = (x) => x.split('/').slice(0, 3).join('/')
+    const sameArea = this.tab() !== 'terminal' && areaOf(next) === areaOf(this._path) && !!this.current()?.data
     this._path = next
     this.sub = null
     this.form = null
     this.error = ''
     this.healthError = ''
     if (!this.isConnected) return // connectedCallback lädt
+    // Nur der Unterbereich wechselt: seine Angaben sind schon da.
+    if (sameArea) {
+      this.render()
+      return this.loadView()
+    }
     // Bekannte Geräte gleich zeigen und den Bereich sofort holen, ohne auf die Geräteliste zu warten.
     const parts = next.split('/')
     if (next === '' ? this.hosts : parts[2] !== 'edit' && this.hostById(parts[1])) {
@@ -283,7 +293,7 @@ class FerrumTixLinux extends HTMLElement {
 
   // editing: gerade füllt jemand ein Formular aus oder liest eine Kurve; dann nicht neu zeichnen.
   editing() {
-    return this.form || ['files', 'set', 'clone', 'new', 'auto', 'proxy'].includes(this.sub?.kind) || ['tile', 'alerts', 'history', 'updates'].includes(this.tab())
+    return this.form || ['files', 'set', 'clone', 'new', 'proxy'].includes(this.sub?.kind) || ['tile', 'alerts', 'history', 'updates'].includes(this.tab()) || this._path.endsWith('/docker/auto')
   }
 
   async load(quiet = false, tick = false) {
@@ -314,6 +324,35 @@ class FerrumTixLinux extends HTMLElement {
     return p[0] === 'hosts' && p[1] ? p[2] || 'overview' : ''
   }
 
+  // views sind die Unterbereiche des offenen Bereichs mit ihrer Zahl; leere fehlen. Der erste steht
+  // ohne Unterpfad in der Adresse.
+  views(tab, d, h) {
+    const n = (key, list) => (list?.length ? [[key, list.length]] : [])
+    if (tab === 'hardware') return [['device'], ['drives'], ...n('net', d.nets), ...n('cards', d.pci)]
+    if (tab === 'services') return [['programs'], ...n('units', d.units)]
+    if (tab === 'docker') return [['projects', d.projects.length], ['containers', d.containers.length], ['volumes'], ['images', new Set((h.status?.images?.items || []).filter((x) => x.state === 'new').flatMap((x) => x.containers)).size, 'new'], ['auto']]
+    if (tab === 'proxmox') return [['guests', d.guests.length], ...n('storage', d.storage), ...n('backups', d.backups)]
+    if (tab === 'dsm') return [['packages', d.packages.length], ...(d.noRoot ? [] : [['shares', d.shares.length], ['proxy', d.proxy?.length]])]
+    return []
+  }
+
+  // view ist der offene Unterbereich.
+  view(tab, d, h) {
+    const list = this.views(tab, d, h).map((x) => x[0])
+    const want = this._path.split('/')[3] || ''
+    return list.includes(want) ? want : list[0] || ''
+  }
+
+  // loadView holt, was nur ein Unterbereich braucht.
+  loadView() {
+    const id = this._path.split('/')[1]
+    const d = this.current()?.data
+    if (this.tab() !== 'docker' || !d) return
+    const view = this.view('docker', d, this.hostById(id) || {})
+    if (view === 'volumes') this.openSub({ kind: 'volumes' }, () => this.ferrumnix.get(`/hosts/${encodeURIComponent(id)}/volumes`))
+    if (view === 'containers') this.loadStats()
+  }
+
   // loadPart holt den offenen Bereich frisch vom Gerät. Antworten eines inzwischen verlassenen
   // Bereichs werden verworfen.
   async loadPart() {
@@ -334,7 +373,7 @@ class FerrumTixLinux extends HTMLElement {
     }
     part.loading = false
     if (this.area === part) this.render()
-    if (tab === 'docker') this.loadStats()
+    if (this.area === part && !part.error) this.loadView()
   }
 
   // loadStats holt den Verbrauch der Container, solange der Bereich Docker offen ist. Getauscht wird
@@ -644,7 +683,7 @@ class FerrumTixLinux extends HTMLElement {
     const apt = p?.pkg === 'apt'
     const dsm = p?.pkg === 'dsm'
     const tabs = ['overview', 'updates', 'history', 'hardware', 'processes', 'services', ...(p?.docker ? ['docker'] : []), ...(p?.pve ? ['proxmox'] : []), ...(p?.dsm ? ['dsm'] : []), 'terminal', 'alerts', 'tile']
-    const scroll = this.querySelector('.ftl-tabs')?.scrollLeft || 0
+    const scroll = ['.ftl-tabs', '.ftl-views'].map((x) => this.querySelector(x)?.scrollLeft || 0)
     this.innerHTML = `${this.styles()}
       <p class="ftl-back"><a href="/x/linux" data-act="back">${esc(this.t('back'))}</a></p>
       <div class="card ftl-detail">
@@ -666,7 +705,15 @@ class FerrumTixLinux extends HTMLElement {
         ${run ? `<div class="ftl-run"><div class="ftl-small"><strong>${esc(this.runTitle(run))}</strong> · ${esc(run.running ? this.t('running') : run.lost ? this.t(run.own ? 'dk.ownNote' : 'lost') : run.ok ? this.t('done') : this.t('failedRun'))}${run.own && run.running ? ' · ' + esc(this.t('dk.ownNote')) : ''}${run.error ? ' · ' + esc(this.tr.err[run.error] || run.error) : ''}</div><pre class="ftl-out ftl-run-out">${esc(run.output)}</pre></div>` : ''}
         ${tab === 'overview' ? this.overviewHTML(p, h) : tab === 'tile' ? this.tileHTML(h) : tab === 'alerts' ? this.alertsHTML(h) : tab === 'updates' ? this.updatesHTML(h) : tab === 'terminal' ? this.terminalHTML(h) : this.partHTML(tab, h)}
       </div>`
-    this.querySelector('.ftl-tabs').scrollLeft = scroll
+    ;['.ftl-tabs', '.ftl-views'].forEach((sel, i) => {
+      const row = this.querySelector(sel)
+      if (!row) return
+      row.scrollLeft = scroll[i]
+      const on = row.querySelector('.on')?.getBoundingClientRect()
+      const box = row.getBoundingClientRect()
+      if (on && on.right > box.right) row.scrollLeft += on.right - box.right + 24
+      else if (on && on.left < box.left) row.scrollLeft -= box.left - on.left + 24
+    })
     this.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => this.go('hosts/' + h.id + (b.dataset.tab === 'overview' ? '' : '/' + b.dataset.tab))))
     this.wirePart(h)
     this.wireTerminal(h)
@@ -727,11 +774,15 @@ class FerrumTixLinux extends HTMLElement {
   partHTML(tab, h) {
     const part = this.current()
     const ranges = tab === 'history' ? ['day', 'week', 'month', 'year'].map((r) => `<button class="${r === this.range ? 'ftl-on' : ''}" data-range="${r}">${esc(this.t('hi.' + r))}</button>`).join('') : ''
-    const head = `<div class="ftl-actions">${ranges}<button data-act="reload" ${part?.loading ? 'disabled' : ''}>${esc(this.t('reload'))}</button>${part?.loading ? `<span class="dim ftl-small">${esc(this.t('loading'))}</span>` : ''}</div>`
-    if (part?.error) return head + `<p class="error">${esc(part.error)}</p>`
     const d = part?.data
+    const views = d ? this.views(tab, d, h) : []
+    const view = d ? this.view(tab, d, h) : ''
+    const base = `/x/linux/hosts/${encodeURIComponent(h.id)}/${tab}`
+    const nav = views.length < 2 ? '' : `<nav class="ftl-views" aria-label="${esc(this.t('vw.label'))}">${views.map(([k, n, kind], i) => `<a href="${base}${i ? '/' + k : ''}" data-view="${i ? k : ''}" ${k === view ? 'class="on" aria-current="page"' : ''}>${esc(this.t('vw.' + k))}${n ? ` <span class="ftl-count ${kind || ''}">${n}</span>` : ''}</a>`).join('')}</nav>`
+    const head = `<div class="ftl-actions ftl-sec">${ranges}${nav}${part?.loading && !nav ? `<span class="dim ftl-small">${esc(this.t('loading'))}</span>` : ''}<button class="${nav ? 'ftl-mini' : ''}" data-act="reload" ${part?.loading ? 'disabled' : ''}>${esc(this.t('reload'))}</button></div>`
+    if (part?.error) return head + `<p class="error">${esc(part.error)}</p>`
     if (!d) return head
-    return head + this[tab + 'HTML'](d, h)
+    return head + this[tab + 'HTML'](d, h, view)
   }
 
   h3(text) {
@@ -880,7 +931,7 @@ class FerrumTixLinux extends HTMLElement {
     </form>`
   }
 
-  hardwareHTML(d, h) {
+  hardwareHTML(d, h, view) {
     const f = []
     const add = (k, v) => v && f.push([this.t('hw.' + k), v])
     add('product', esc([d.vendor, d.product].filter(Boolean).join(' ')))
@@ -889,12 +940,11 @@ class FerrumTixLinux extends HTMLElement {
     add('virt', d.virt && d.virt !== 'none' ? esc(d.virt) : '')
     add('cpu', esc(d.cpu) + `<span class="dim">${d.sockets > 1 ? d.sockets + ' x, ' : ''}${esc(this.t('hw.cores', { c: d.cores, t: d.threads }))}${d.maxMhz ? ', ' + (d.maxMhz / 1000).toFixed(1) + ' GHz' : ''}</span>`)
     add('memory', d.memory ? esc(bytes(d.memory)) : '')
+    if (view === 'drives') return (d.disks.length ? this.table(null, d.disks.map((x) => [`<span class="ftl-mono">${esc(x.name)}</span>`, esc(x.model), esc(this.t('hw.' + x.kind)), esc(bytes(x.size))])) : '') + this.healthHTML(h)
+    if (view === 'net') return this.table(null, d.nets.map((x) => [this.state(x.up ? 'ok' : '', x.name), x.addrs.length ? x.addrs.map(esc).join('<br>') : `<span class="dim">${x.up ? '' : esc(this.t('hw.down'))}</span>`, x.speed ? (x.speed >= 1000 ? x.speed / 1000 + ' Gbit/s' : x.speed + ' Mbit/s') : '', `<span class="ftl-mono dim">${esc(x.mac)}</span>`]))
+    if (view === 'cards') return `<ul class="ftl-ul">${d.pci.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
     return `<dl class="ftl-facts">${f.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>
-      ${d.disks.length ? this.h3(this.t('hw.disks')) + this.table(null, d.disks.map((x) => [`<span class="ftl-mono">${esc(x.name)}</span>`, esc(x.model), esc(this.t('hw.' + x.kind)), esc(bytes(x.size))])) : ''}
-      ${this.healthHTML(h)}
-      ${d.nets.length ? this.h3(this.t('hw.nets')) + this.table(null, d.nets.map((x) => [this.state(x.up ? 'ok' : '', x.name), x.addrs.length ? x.addrs.map(esc).join('<br>') : `<span class="dim">${x.up ? '' : esc(this.t('hw.down'))}</span>`, x.speed ? (x.speed >= 1000 ? x.speed / 1000 + ' Gbit/s' : x.speed + ' Mbit/s') : '', `<span class="ftl-mono dim">${esc(x.mac)}</span>`])) : ''}
-      ${d.temps.length ? this.h3(this.t('hw.temps')) + this.table(null, d.temps.map((x) => [esc(x.name), esc(x.value.toFixed(0)) + ' °C'])) : ''}
-      ${d.pci.length ? this.h3(this.t('hw.pci')) + `<ul class="ftl-ul">${d.pci.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`
+      ${d.temps.length ? this.h3(this.t('hw.temps')) + this.table(null, d.temps.map((x) => [esc(x.name), esc(x.value.toFixed(0)) + ' °C'])) : ''}`
   }
 
   processesHTML(d) {
@@ -906,11 +956,11 @@ class FerrumTixLinux extends HTMLElement {
         list.map((x) => [x.pid, esc(x.user), x.cpu.toFixed(1) + ' %', esc(bytes(x.memory)), esc(this.uptime(x.ageSec)), `<span class="ftl-mono ftl-cmd" title="${esc(x.command)}">${esc(x.command)}</span>`]))}`
   }
 
-  servicesHTML(d) {
+  servicesHTML(d, h, view) {
     const cls = { active: 'ok', failed: 'error', inactive: '', running: 'ok' }
-    return `${this.h3(this.t('svc.versions'))}<p class="dim ftl-small">${esc(this.t('svc.hint'))}</p>
-      ${this.table(null, d.versions.map((x) => [`<strong>${esc(x.name)}</strong>`, `<span class="ftl-mono">${esc(x.version)}</span>`, x.state ? this.state(cls[x.state] || '', this.t('svc.' + x.state)) : '']))}
-      ${d.units.length ? this.h3(this.t('svc.units') + ' (' + d.units.length + ')') + this.table(null, d.units.map((x) => [this.state(cls[x.state] ?? '', x.name), `<span class="dim">${esc(x.description)}</span>`])) : ''}`
+    if (view === 'units') return this.table(null, d.units.map((x) => [this.state(cls[x.state] ?? '', x.name), `<span class="dim">${esc(x.description)}</span>`]))
+    return `<p class="dim ftl-small ftl-note">${esc(this.t('svc.hint'))}</p>
+      ${this.table(null, d.versions.map((x) => [`<strong>${esc(x.name)}</strong>`, `<span class="ftl-mono">${esc(x.version)}</span>`, x.state ? this.state(cls[x.state] || '', this.t('svc.' + x.state)) : '']))}`
   }
 
   // filesHTML ist der Editor für die Dateien eines Projekts. Nicht Gespeichertes steht in
@@ -1003,7 +1053,7 @@ class FerrumTixLinux extends HTMLElement {
     }, 3000)
   }
 
-  dockerHTML(d, h) {
+  dockerHTML(d, h, view) {
     const img = h.status?.images
     const fresh = new Set((img?.items || []).filter((x) => x.state === 'new').flatMap((x) => x.containers))
     const auth = (img?.items || []).filter((x) => x.error === 'registry_auth').length
@@ -1036,15 +1086,23 @@ class FerrumTixLinux extends HTMLElement {
       return `<div class="ftl-item"><div class="ftl-item-main">${this.state(on ? 'ok' : '', x.name)}${mine ? `<span class="ftl-badge">${esc(this.t('dk.own'))}</span>` : ''}${h.projects?.[x.name]?.auto ? `<span class="ftl-badge">${esc(this.t('dk.auto'))}</span>` : ''}${badge(d.containers.filter((c) => c.project === x.name).map((c) => c.name))}<span class="dim ftl-small">${esc(x.status || this.t('dk.notStarted'))}</span><span class="dim ftl-mono">${esc(x.files)}</span></div>
         <div class="ftl-btns">${this.doBtn(this.t('dk.update'), { action: 'project.update', ...v }, 'dk.cUpdate', v)}${on ? '' : this.doBtn(this.t('dk.start'), { action: 'project.start', ...v })}${x.status ? this.doBtn(this.t('dk.restart'), { action: 'project.restart', ...v }) : ''}${mine || !x.status ? '' : this.doBtn(this.t('dk.stop'), { action: 'project.stop', ...v }, 'dk.cPStop', v)}<button class="ftl-mini ${is('files', x.name) ? 'ftl-on' : ''}" data-files="${esc(x.name)}">${esc(this.t('dk.files'))}</button>${mine ? '' : `<button class="ftl-mini" data-drop="${esc(x.name)}" ${this.run?.running ? 'disabled' : ''}>${esc(this.t('dk.removeProject'))}</button>`}</div></div>${is('files', x.name) ? this.filesHTML(this.sub, h) : ''}`
     })
-    const top = (kind, label) => `<button class="ftl-mini ${this.sub?.kind === kind ? 'ftl-on' : ''}" data-open="${kind}">${esc(this.t(label))}</button>`
-    const sorts = { name: 'dk.byName', cpu: 'dk.byCpu', mem: 'dk.byMem' }
-    return `<div class="ftl-actions">${top('new', 'dk.newProject')}${top('auto', 'dk.autoTitle')}${top('volumes', 'dk.volumes')}<button class="ftl-mini" data-act="images" ${this.imagesBusy ? 'disabled' : ''}>${esc(this.t('dk.imgCheck'))}</button></div>
-      <p class="dim ftl-small ftl-note">${esc(img ? this.t('dk.imgChecked', { when: this.when(img.checked) }) : this.t('dk.imgNever'))}${auth ? ' · ' + esc(this.t('dk.imgAuth', { n: auth })) : ''}</p>
-      ${this.sub?.kind === 'new' ? this.newProjectHTML(h) : this.sub?.kind === 'auto' ? this.autoHTML(d, h) : this.sub?.kind === 'volumes' ? this.volumesHTML(this.sub) : ''}
-      ${projects.length ? this.h3(this.t('dk.projects')) + projects.join('') : ''}
-      <div class="ftl-actions ftl-heads">${this.h3(`${this.t('dk.containers')} (${d.containers.length})`)}<span class="ftl-grow"></span>${Object.entries(sorts).map(([k, l]) => `<button class="ftl-mini ${this.dockSort === k ? 'ftl-on' : ''}" data-dsort="${k}" aria-pressed="${this.dockSort === k}">${esc(this.t(l))}</button>`).join('')}</div>
-      ${rows.join('') || `<p class="dim">${esc(this.t('dk.none'))}</p>`}
-      <div class="ftl-actions"><span class="dim ftl-small">Docker ${esc(d.version)} · ${esc(this.t('dk.images', { n: d.images, r: d.reclaim || '0B' }))}</span>${this.doBtn(this.t('dk.prune'), { action: 'images.prune' }, 'dk.cPrune')}</div>`
+    if (view === 'volumes') return this.volumesHTML(this.sub?.kind === 'volumes' ? this.sub : {})
+    if (view === 'auto') return this.autoHTML(d, h)
+    if (view === 'images') {
+      const word = { new: 'dk.newImage', current: 'dk.imgCurrent', local: 'dk.imgLocal', unknown: 'dk.imgUnknown' }
+      const items = (img?.items || []).slice().sort((a, b) => (b.state === 'new') - (a.state === 'new'))
+      return `<div class="ftl-actions"><button class="ftl-mini" data-act="images" ${this.imagesBusy ? 'disabled' : ''}>${esc(this.t('dk.imgCheck'))}</button>${this.doBtn(this.t('dk.prune'), { action: 'images.prune' }, 'dk.cPrune')}</div>
+        <p class="dim ftl-small ftl-note">${esc(img ? this.t('dk.imgChecked', { when: this.when(img.checked) }) : this.t('dk.imgNever'))} · ${esc(this.t('dk.images', { n: d.images, r: d.reclaim || '0B' }))}${auth ? ' · ' + esc(this.t('dk.imgAuth', { n: auth })) : ''}</p>
+        ${items.length ? this.table(null, items.map((x) => [`<span class="ftl-mono">${esc(x.ref)}</span>`, `<span class="ftl-badge ${x.state === 'new' ? 'warn' : ''}">${esc(this.t(word[x.state] || word.unknown))}</span>`, `<span class="dim">${esc((x.containers || []).join(', '))}</span>`])) : ''}`
+    }
+    if (view === 'containers') {
+      const sorts = { name: 'dk.byName', cpu: 'dk.byCpu', mem: 'dk.byMem' }
+      return `<div class="ftl-actions">${Object.entries(sorts).map(([k, l]) => `<button class="ftl-mini ${this.dockSort === k ? 'ftl-on' : ''}" data-dsort="${k}" aria-pressed="${this.dockSort === k}">${esc(this.t(l))}</button>`).join('')}<span class="ftl-grow"></span><span class="dim ftl-small">Docker ${esc(d.version)}</span></div>
+        ${rows.join('') || `<p class="dim">${esc(this.t('dk.none'))}</p>`}`
+    }
+    return `<div class="ftl-actions"><button class="ftl-mini ${this.sub?.kind === 'new' ? 'ftl-on' : ''}" data-newproject>${esc(this.t('dk.newProject'))}</button></div>
+      ${this.sub?.kind === 'new' ? this.newProjectHTML(h) : ''}
+      ${projects.join('') || `<p class="dim">${esc(this.t('dk.noProjects'))}</p>`}`
   }
 
   subState(sub) {
@@ -1075,7 +1133,7 @@ class FerrumTixLinux extends HTMLElement {
   volumesHTML(sub) {
     const wait = this.subState(sub)
     if (wait) return wait
-    return `<div class="ftl-sub"><p class="dim ftl-small">${esc(this.t('dk.vHint'))}</p>
+    return `<div><p class="dim ftl-small ftl-note">${esc(this.t('dk.vHint'))}</p>
       ${sub.data.map((v) => `<div class="ftl-item"><div class="ftl-item-main"><span class="ftl-mono">${esc(v.name)}</span>${v.size >= 0 ? `<span class="ftl-small">${esc(bytes(v.size))}</span>` : ''}${v.usedBy.length ? `<span class="dim ftl-small">${esc(this.t('dk.vUsed', { names: v.usedBy.join(', ') }))}</span>` : `<span class="ftl-badge warn">${esc(this.t('dk.vUnused'))}</span>`}</div>${v.usedBy.length ? '' : `<div class="ftl-btns">${this.doBtn(this.t('dk.remove'), { action: 'volume.remove', name: v.name }, 'dk.cVolume', { name: v.name })}</div>`}</div>`).join('') || `<p class="dim">${esc(this.t('dk.vNone'))}</p>`}</div>`
   }
 
@@ -1112,14 +1170,14 @@ class FerrumTixLinux extends HTMLElement {
   autoHTML(d, h) {
     const w = h.docker || {}
     const own = new Set(h.status?.probe?.ownProjects || [])
-    if (!d.projects.length) return `<div class="ftl-sub"><p class="dim">${esc(this.t('dk.aNone'))}</p></div>`
-    return `<form class="ftl-sub ftl-form" data-auto>
+    if (!d.projects.length) return `<p class="dim">${esc(this.t('dk.aNone'))}</p>`
+    return `<form class="ftl-form ftl-tile" data-auto>
       <p class="dim ftl-small">${esc(this.t('dk.aHint'))}${h.status?.projectsTried ? ' ' + esc(this.t('dk.aLast', { when: this.when(h.status.projectsTried) })) + '.' : ''}</p>
       <div class="ftl-fields ftl-flush">${d.projects.map((p) => `<label class="ftl-check"><input type="checkbox" name="p" value="${esc(p.name)}" ${h.projects?.[p.name]?.auto ? 'checked' : ''}> ${esc(p.name)}${own.has(p.name) ? ` <span class="ftl-badge">${esc(this.t('dk.own'))}</span>` : ''}</label>`).join('')}</div>
       ${own.size ? `<p class="dim ftl-small">${esc(this.t('dk.own'))}: ${esc(this.t('dk.aOwn'))}</p>` : ''}
       <div class="ftl-actions"><label class="ftl-check">${esc(this.t('pl.from'))} <input type="time" name="from" required value="${esc(w.from || '04:00')}"></label><label class="ftl-check">${esc(this.t('pl.to'))} <input type="time" name="to" required value="${esc(w.to || '06:00')}"></label></div>
       <div><span class="dim ftl-small">${esc(this.t('pl.days'))}</span>${this.dayBoxes(w.days)}</div>
-      <div class="ftl-actions"><button type="submit" class="accent">${esc(this.t('save'))}</button><button type="button" class="ftl-mini" data-act="sub-close">${esc(this.t('cancel'))}</button><span class="dim ftl-small" data-saved></span></div>
+      <div class="ftl-actions"><button type="submit" class="accent">${esc(this.t('save'))}</button><span class="dim ftl-small" data-saved></span></div>
     </form>`
   }
 
@@ -1141,12 +1199,10 @@ class FerrumTixLinux extends HTMLElement {
       if (this.sub?.kind === 'info' && this.sub.name === name) return close()
       this.openSub({ kind: 'info', name }, () => this.ferrumnix.get(`/hosts/${id}/containers/${encodeURIComponent(name)}/info`))
     })
-    each('[data-open]', (b) => {
-      const kind = b.dataset.open
-      if (this.sub?.kind === kind) return close()
-      if (kind === 'volumes') return this.openSub({ kind }, () => this.ferrumnix.get(`/hosts/${id}/volumes`))
+    each('[data-newproject]', () => {
+      if (this.sub?.kind === 'new') return close()
       const base = this.projectBase(this.current().data, h)
-      this.sub = { kind, draft: { name: '', dir: base + '/', base, content: 'services:\n  app:\n    image: \n    restart: unless-stopped\n', env: '' } }
+      this.sub = { kind: 'new', draft: { name: '', dir: base + '/', base, content: 'services:\n  app:\n    image: \n    restart: unless-stopped\n', env: '' } }
       this.render()
     })
     each('[data-drop]', async (b) => {
@@ -1191,7 +1247,7 @@ class FerrumTixLinux extends HTMLElement {
     })
   }
 
-  proxmoxHTML(d) {
+  proxmoxHTML(d, h, view) {
     const guests = d.guests.map((g) => {
       const v = { name: g.name || String(g.id) }
       const r = { type: g.type, id: g.id }
@@ -1211,9 +1267,9 @@ class FerrumTixLinux extends HTMLElement {
           <div><button class="ftl-mini" data-newsnap="${g.id}" ${this.run?.running ? 'disabled' : ''}>${esc(this.t('px.newSnap'))}</button></div>`}</div>`
       return `<div class="ftl-item"><div class="ftl-item-main">${this.state(up ? 'ok' : '', `${g.id} ${g.name}`)}<span class="ftl-badge">${g.type === 'lxc' ? 'LXC' : 'VM'}</span>${g.template ? `<span class="ftl-badge">${esc(this.t('px.template'))}</span>` : ''}${g.lock ? `<span class="ftl-badge warn">${esc(g.lock)}</span>` : ''}<span class="dim ftl-small">${usage}</span></div><div class="ftl-btns">${btns}</div></div>${snaps}${form ? this.guestForm(form, g, d) : ''}`
     })
-    return `${this.h3(`${this.t('px.guests')} (${d.guests.length})`)}${guests.join('') || `<p class="dim">${esc(this.t('px.none'))}</p>`}
-      ${d.storage.length ? this.h3(this.t('px.storage')) + d.storage.map((x) => `<div class="ftl-row"><span class="ftl-dot ${x.active ? 'ok' : 'error'}"></span><span class="ftl-lbl">${esc(x.name)}</span>${x.total ? this.bar(x.used, x.total) : ''}<span class="dim">${esc(x.type)}${x.total ? ', ' + esc(this.t('freeOf', { free: bytes(x.total - x.used), total: bytes(x.total) })) : ''}</span></div>`).join('') : ''}
-      ${d.backups.length ? this.h3(this.t('px.backups')) + this.table(null, d.backups.map((x) => [esc(this.when(x.start)), esc(x.id || ''), x.end ? this.state(x.status === 'OK' ? 'ok' : 'error', x.status) : esc(this.t('running'))])) : ''}`
+    if (view === 'storage') return d.storage.map((x) => `<div class="ftl-row"><span class="ftl-dot ${x.active ? 'ok' : 'error'}"></span><span class="ftl-lbl">${esc(x.name)}</span>${x.total ? this.bar(x.used, x.total) : ''}<span class="dim">${esc(x.type)}${x.total ? ', ' + esc(this.t('freeOf', { free: bytes(x.total - x.used), total: bytes(x.total) })) : ''}</span></div>`).join('')
+    if (view === 'backups') return this.table(null, d.backups.map((x) => [esc(this.when(x.start)), esc(x.id || ''), x.end ? this.state(x.status === 'OK' ? 'ok' : 'error', x.status) : esc(this.t('running'))]))
+    return guests.join('') || `<p class="dim">${esc(this.t('px.none'))}</p>`
   }
 
   // guestForm ist das Formular zum Ändern oder Klonen eines Gasts. Eingaben stehen in sub.draft und
@@ -1310,14 +1366,13 @@ class FerrumTixLinux extends HTMLElement {
     })
   }
 
-  dsmHTML(d, h) {
+  dsmHTML(d, h, view) {
+    if (view === 'proxy') return this.proxyHTML(d)
+    if (view === 'shares') return this.volumeBars(d, h) + (d.shares.map((x) => this.shareHTML(x)).join('') || `<p class="dim">${esc(this.t('noData'))}</p>`)
     return `${d.update ? `<p><span class="ftl-badge warn">${esc(this.t('ds.newDsm', { v: d.update }))}</span></p>` : ''}
       ${d.noRoot ? `<p class="dim ftl-small">${esc(this.t('ds.noRoot'))}</p>` : ''}
-      ${this.h3(`${this.t('ds.packages')} (${d.packages.length})`)}
       ${d.packages.map((x) => `<div class="ftl-item"><div class="ftl-item-main">${this.state(x.running ? 'ok' : '', x.name)}<span class="dim ftl-mono">${esc(x.version)}</span>${x.update ? `<span class="ftl-badge warn">${esc(this.t('ds.update', { v: x.update }))}</span>` : ''}</div>
-        <div class="ftl-btns">${x.running ? this.doBtn(this.t('ds.stop'), { action: 'package.stop', name: x.id }, 'ds.cStop', { name: x.name }) : this.doBtn(this.t('ds.start'), { action: 'package.start', name: x.id })}</div></div>`).join('')}
-      ${d.shares.length ? this.h3(`${this.t('ds.shares')} (${d.shares.length})`) + this.volumeBars(d, h) + d.shares.map((x) => this.shareHTML(x)).join('') : ''}
-      ${d.noRoot ? '' : this.proxyHTML(d)}`
+        <div class="ftl-btns">${x.running ? this.doBtn(this.t('ds.stop'), { action: 'package.stop', name: x.id }, 'ds.cStop', { name: x.name }) : this.doBtn(this.t('ds.start'), { action: 'package.start', name: x.id })}</div></div>`).join('')}`
   }
 
   // volumeBars zeigt, wie voll die Volumes sind, auf denen Freigaben liegen.
@@ -1363,8 +1418,8 @@ class FerrumTixLinux extends HTMLElement {
 
   proxyHTML(d) {
     const sub = this.sub?.kind === 'proxy' ? this.sub : null
-    if (!d.proxy) return this.h3(this.t('ds.proxy')) + `<p class="dim ftl-small">${esc(this.t('ds.proxyFail'))}</p>`
-    return `<div class="ftl-actions ftl-heads">${this.h3(`${this.t('ds.proxy')} (${d.proxy.length})`)}<span class="ftl-grow"></span><button class="ftl-mini ${sub && !sub.draft.uuid ? 'ftl-on' : ''}" data-rule="">${esc(this.t('ds.newRule'))}</button></div>
+    if (!d.proxy) return `<p class="dim ftl-small">${esc(this.t('ds.proxyFail'))}</p>`
+    return `<div class="ftl-actions"><button class="ftl-mini ${sub && !sub.draft.uuid ? 'ftl-on' : ''}" data-rule="">${esc(this.t('ds.newRule'))}</button></div>
       ${sub && !sub.draft.uuid ? this.ruleForm(sub) : ''}
       ${d.proxy.map((x) => `<div class="ftl-item"><div class="ftl-item-main"><strong>${esc(x.name || x.fromHost)}</strong><span class="ftl-mono">${esc(this.ruleURL(x, 'from'))}</span><span class="dim ftl-small">${esc(this.t('ds.to'))} <span class="ftl-mono">${esc(this.ruleURL(x, 'to'))}</span></span>${x.access ? `<span class="ftl-badge">${esc(this.t('ds.access'))}</span>` : ''}</div>
         <div class="ftl-btns"><button class="ftl-mini ${sub?.draft.uuid === x.uuid ? 'ftl-on' : ''}" data-rule="${esc(x.uuid)}">${esc(this.t('ds.edit'))}</button><button class="ftl-mini" data-ruledel="${esc(x.uuid)}" ${this.run?.running ? 'disabled' : ''}>${esc(this.t('ds.del'))}</button></div></div>${sub?.draft.uuid === x.uuid ? this.ruleForm(sub) : ''}`).join('') || `<p class="dim">${esc(this.t('ds.proxyNone'))}</p>`}`
@@ -1463,6 +1518,13 @@ class FerrumTixLinux extends HTMLElement {
     const id = encodeURIComponent(h.id)
     const each = (sel, fn) => this.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => fn(b)))
     each('[data-act="reload"]', () => this.loadPart())
+    this.querySelectorAll('[data-view]').forEach((a) =>
+      a.addEventListener('click', (e) => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return // neuer Tab
+        e.preventDefault()
+        this.go(`hosts/${h.id}/${this.tab()}${a.dataset.view ? '/' + a.dataset.view : ''}`)
+      }),
+    )
     each('[data-range]', (b) => {
       this.range = b.dataset.range
       this.loadPart()
@@ -1664,7 +1726,6 @@ class FerrumTixLinux extends HTMLElement {
         }
         const here = this.hostById(this._path.split('/')[1])
         if (this.sub?.kind === 'sharesnaps' && here) this.openShareSnaps(here, this.sub.name, true)
-        if (this.sub?.kind === 'volumes' && here) this.openSub({ kind: 'volumes' }, () => this.ferrumnix.get(`/hosts/${encodeURIComponent(here.id)}/volumes`))
         if (this.sub?.kind === 'snapshots') {
           const g = this.current()?.data?.guests?.find((x) => x.id === this.sub.guest)
           this.openSnaps(this.hostById(this._path.split('/')[1]), g, true)
@@ -2152,7 +2213,14 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-keys button { min-width: 42px; min-height: 38px; flex: none; touch-action: manipulation; }
       @media (pointer: coarse), (max-width: 900px) { ferrumtix-linux .ftl-keys { display: flex; } }
       ferrumtix-linux .ftl-in { margin-left: 26px; }
-      ferrumtix-linux .ftl-heads { gap: 6px; align-items: flex-end; }
+      ferrumtix-linux .ftl-sec { flex-wrap: nowrap; }
+      ferrumtix-linux .ftl-sec > button { flex: none; }
+      ferrumtix-linux .ftl-views { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+      ferrumtix-linux .ftl-views a { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; color: var(--text-dim); text-decoration: none; font-size: 0.88rem; white-space: nowrap; }
+      ferrumtix-linux .ftl-views a:hover { color: var(--text); }
+      ferrumtix-linux .ftl-views a.on { background: var(--surface-2); color: var(--text); }
+      ferrumtix-linux .ftl-count { font-size: 0.75rem; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+      ferrumtix-linux .ftl-count.new { color: var(--warn, #d29922); }
       ferrumtix-linux .ftl-note { margin: 0; }
       ferrumtix-linux .ftl-stat { font-variant-numeric: tabular-nums; }
       ferrumtix-linux .ftl-fields.ftl-flush { padding: 0; }

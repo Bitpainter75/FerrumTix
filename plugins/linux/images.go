@@ -320,7 +320,7 @@ func (m *monitor) checkImages(ctx context.Context, h Host) error {
 			more = fmt.Sprintf(" +%d", len(fresh)-5)
 			fresh = fresh[:5]
 		}
-		m.send(ctx, []ferrumnix.Note{{Kind: "images_new", Vars: map[string]string{"host": h.Name, "names": strings.Join(fresh, ", ") + more}, Link: "hosts/" + h.ID + "/docker", Admins: true}})
+		m.send(ctx, []ferrumnix.Note{{Kind: "images_new", Vars: map[string]string{"host": h.Name, "names": strings.Join(fresh, ", ") + more}, Link: "hosts/" + h.ID + "/docker/images", Admins: true}})
 	}
 	return nil
 }
