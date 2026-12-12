@@ -61,6 +61,8 @@ func manifest() ferrumnix.Manifest {
 			"host_down":      {"en": "{host} is not reachable", "de": "{host} ist nicht erreichbar"},
 			"host_up":        {"en": "{host} is reachable again", "de": "{host} ist wieder erreichbar"},
 			"disk_full":      {"en": "{host}: {mount} is {pct} % full", "de": "{host}: {mount} ist zu {pct} % voll"},
+			"auto_updated":   {"en": "{host}: {count} updates installed automatically", "de": "{host}: {count} Updates automatisch eingespielt"},
+			"auto_failed":    {"en": "{host}: automatic updates failed", "de": "{host}: automatische Updates fehlgeschlagen"},
 			"service_failed": {"en": "{host}: failed services: {units}", "de": "{host}: fehlgeschlagene Dienste: {units}"},
 			"cpu_high":       {"en": "{host}: CPU at {pct} % for {minutes} minutes", "de": "{host}: CPU seit {minutes} Minuten bei {pct} %"},
 			"memory_high":    {"en": "{host}: memory at {pct} % for {minutes} minutes", "de": "{host}: Speicher seit {minutes} Minuten zu {pct} % belegt"},
@@ -106,6 +108,7 @@ func runPlugin(log *slog.Logger) error {
 		return err
 	}
 	mon = newMonitor(dir, hosts, p.Core, log)
+	mon.audit = p.Core.Audit
 	a = &api{hosts: hosts, mon: mon, core: p.Core}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

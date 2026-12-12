@@ -45,6 +45,8 @@ type Status struct {
 	// Fails: vergebliche Abfragen in Folge; QuietUntil: bis dahin kein Hinweis auf einen Ausfall.
 	Fails      int       `json:"fails,omitempty"`
 	QuietUntil time.Time `json:"quietUntil,omitzero"`
+	// AutoTried: Beginn der letzten automatischen Updates.
+	AutoTried time.Time `json:"autoTried,omitzero"`
 	// Health: Zustand der Datenträger (health.go).
 	Health *Health `json:"health,omitempty"`
 }
@@ -106,6 +108,8 @@ type monitor struct {
 	last   map[string]counters // Zählerstände der vorigen Abfrage
 
 	history *historyStore
+	batch   *Batch
+	audit   auditFunc // Protokoll für automatische Updates
 }
 
 // Abstände der selteneren Prüfungen; die Abfrage selbst läuft jede Minute (Job "refresh").
@@ -269,7 +273,7 @@ func contains(list []string, s string) bool {
 }
 
 func errCode(err error) string {
-	for _, e := range []error{errNoCredential, errHostKeyChanged, errHostKeyMissing, errAuthFailed, errConnect, errNoSudo, errBadAction} {
+	for _, e := range []error{errSnapshot, errNoCredential, errHostKeyChanged, errHostKeyMissing, errAuthFailed, errConnect, errNoSudo, errBadAction} {
 		if errors.Is(err, e) {
 			return e.Error()
 		}
@@ -438,5 +442,6 @@ func (m *monitor) refreshAll(ctx context.Context) (string, error) {
 		}()
 	}
 	wg.Wait()
+	m.autoUpdates()
 	return fmt.Sprintf("%d/%d online", online.Load(), total.Load()), nil
 }

@@ -1,8 +1,8 @@
 // Oberfläche des Plugins "linux" als Web Component <ferrumtix-linux>. FerrumNix hängt das
 // Element in seine Seite /x/linux/... und setzt:
 //   el.ferrumnix  Bausteine des Kerns (get, post, api, confirm, ask, navigate, errorText, lang)
-//   el.path       Unterpfad: "" Liste, "add" neues Gerät, "hosts/<id>" Gerät, "hosts/<id>/edit",
-//                 "hosts/<id>/<bereich>" (history, alerts, hardware, processes, services, docker, proxmox, dsm, tile)
+//   el.path       Unterpfad: "" Liste, "add" neues Gerät, "updates" mehrere aktualisieren, "hosts/<id>" Gerät, "hosts/<id>/edit",
+//                 "hosts/<id>/<bereich>" (updates, history, alerts, hardware, processes, services, docker, proxmox, dsm, tile)
 // Die Bereiche docker, proxmox und dsm erscheinen nur, wenn die Abfrage sie auf dem Gerät findet.
 // Ohne Shadow DOM, damit Farben und Knöpfe von FerrumNix gelten; eigene Regeln tragen den
 // Elementnamen als Präfix.
@@ -35,7 +35,11 @@ const T = {
     hi: { day: 'Day', week: 'Week', month: 'Month', year: 'Year', cpu: 'CPU', mem: 'Memory', swap: 'Swap', load: 'Load', net: 'Network', rx: 'received', tx: 'sent', disks: 'Disks', empty: 'No measurements for this period yet. The server is measured every minute.', stats: 'now {now}, average {avg}, highest {max}', more: '{n} more disks are not shown.' },
     al: { hint: 'What this server reports to the administrators in the bell and on their devices. Each state reports once, and again only after it has passed.', down: 'Server not reachable, and back again', services: 'Failed services', health: 'Faults of drives, arrays and pools', disk: 'Disk fuller than', cpu: 'CPU busier than', memory: 'Memory fuller than', minutes: 'CPU and memory only after', min: 'minutes', off: 'never', all: 'Use these settings for all servers', saved: 'Saved' },
     he: { title: 'Health of the drives', check: 'Check drives now', checked: 'Checked {when}', never: 'Not checked yet. The check needs sudo and runs every few hours.', noSmart: 'smartctl is missing on the server (package smartmontools). Without it there are no values of the drives.', noneFound: 'No drive reports health values (usual for virtual disks).', ok: 'healthy', warning: 'errors found', error: 'self-check failed', standby: 'asleep, not woken', unknown: 'unknown', hours: '{n} hours', wear: '{n} % worn', realloc: '{n} replaced sectors', pending: '{n} pending sectors', uncorr: '{n} unreadable sectors', media: '{n} data errors', poolErr: '{n} errors' },
-    tab: { history: 'History', alerts: 'Alerts', overview: 'Overview', hardware: 'Hardware', processes: 'Processes', services: 'Services', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', tile: 'Overview tile' },
+    up: { title: 'Updates on several servers', open: 'Update several', hint: 'The servers are updated one after the other, Proxmox nodes last. Each one follows its own settings under Updates, for example a snapshot first.', none: 'No server has updates waiting.', install: 'Install on {n} servers', search: 'Search on {n} servers', confirm: 'Install all updates on these servers now?', stop: 'Stop after this server', stopping: 'Stops after this server', auto: 'started automatically', all: 'All', count: '{n} updates', sec: '{n} security', dsm: 'only in DSM',
+      st: { waiting: 'waiting', running: 'running', ok: 'done', failed: 'failed', skipped: 'skipped' } },
+    pl: { autoTitle: 'Automatic updates', auto: 'Install updates automatically', hint: 'In this time window the plugin installs all waiting updates once and then reports the result. Off by default.', dsm: 'Updates of DSM are only reported. Install them in DSM.', from: 'From', to: 'to', days: 'On these days (none ticked: every day)', reboot: 'Restart afterwards if it is needed', snapTitle: 'Snapshot first', snap: 'Take a Proxmox snapshot before every installation of updates', snapHint: 'For servers that are a guest of one of your Proxmox servers. If the snapshot fails, nothing is installed. Applies to updates by hand as well.', guest: 'This server is the guest', choose: 'Please choose', keep: 'Keep the latest', keep2: 'of these snapshots', noNode: 'None of your servers is a Proxmox node.', guess: 'suggested, the name matches', tz: 'Last automatic run: {when}', saved: 'Saved' },
+    tags: 'Tags', tagsHint: 'Separated by commas, for example family, production', confirmSnap: 'A snapshot is taken first.',
+    tab: { updates: 'Updates', history: 'History', alerts: 'Alerts', overview: 'Overview', hardware: 'Hardware', processes: 'Processes', services: 'Services', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', tile: 'Overview tile' },
     hw: { product: 'Device', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualization', cpu: 'Processor', cores: '{c} cores, {t} threads', memory: 'Memory', disks: 'Disks', nets: 'Network', pci: 'Cards and controllers', temps: 'Temperatures', hdd: 'Hard disk', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtual', down: 'not connected' },
     proc: { total: '{n} processes, the busiest are shown. 100 % CPU is one full core.', byCpu: 'By CPU', byMem: 'By memory', user: 'User', cpu: 'CPU', mem: 'Memory', age: 'Running for', cmd: 'Command' },
     svc: { versions: 'Programs and versions', hint: 'Programs installed on the server itself. What runs in containers is listed under Docker.', units: 'Running services', active: 'running', inactive: 'stopped', failed: 'failed' },
@@ -48,6 +52,7 @@ const T = {
     tl: { hint: 'This server has its own tile in the overview of FerrumNix. Choose what it shows. Where it stands, and whether you see it, you decide under Customize in the overview.', show: 'Show a tile for this server', all: 'Use this selection for all servers', saved: 'Saved',
       f: { cpu: 'CPU', health: 'Faults of drives', uptime: 'Up since', load: 'Load', memory: 'Memory', swap: 'Swap', disk: 'Fullest disk', disks: 'All disks', raid: 'Arrays (RAID, ZFS)', guests: 'Running guests (Proxmox)', updates: 'Updates', reboot: 'Restart needed', failed: 'Failed services', kernel: 'Kernel', address: 'Address', checked: 'Time of the check' } },
     err: {
+      updates_invalid: 'Please check the time window and the guest.', snapshot_failed: 'The snapshot failed, nothing was installed. See the output.',
       alerts_invalid: 'Thresholds go from 50 to 100 percent, the time from 1 to 240 minutes.',
       host_exists: 'A server with this name exists already.', host_invalid: 'Please check name, address, port and user.',
       host_not_found: 'The server was not found.', connect_failed: 'No connection to the server.', auth_failed: 'Sign-in failed.',
@@ -84,7 +89,11 @@ const T = {
     hi: { day: 'Tag', week: 'Woche', month: 'Monat', year: 'Jahr', cpu: 'CPU', mem: 'Speicher', swap: 'Auslagerung', load: 'Last', net: 'Netzwerk', rx: 'empfangen', tx: 'gesendet', disks: 'Platten', empty: 'Für diesen Zeitraum gibt es noch keine Messwerte. Gemessen wird jede Minute.', stats: 'jetzt {now}, Mittel {avg}, höchstens {max}', more: '{n} weitere Platten sind nicht gezeigt.' },
     al: { hint: 'Was dieser Server den Administratoren in der Glocke und auf ihren Geräten meldet. Jeder Zustand meldet sich einmal und erst wieder, nachdem er vorbei war.', down: 'Server nicht erreichbar und wieder da', services: 'Fehlgeschlagene Dienste', health: 'Fehler von Laufwerken, Verbünden und Pools', disk: 'Platte voller als', cpu: 'CPU stärker ausgelastet als', memory: 'Speicher voller als', minutes: 'CPU und Speicher erst nach', min: 'Minuten', off: 'nie', all: 'Für alle Server übernehmen', saved: 'Gespeichert' },
     he: { title: 'Gesundheit der Laufwerke', check: 'Laufwerke jetzt prüfen', checked: 'Geprüft {when}', never: 'Noch nicht geprüft. Die Prüfung braucht sudo und läuft alle paar Stunden.', noSmart: 'Auf dem Server fehlt smartctl (Paket smartmontools). Ohne es gibt es keine Werte der Laufwerke.', noneFound: 'Kein Laufwerk liefert Werte (bei virtuellen Platten üblich).', ok: 'in Ordnung', warning: 'Fehler gefunden', error: 'Selbstprüfung fehlgeschlagen', standby: 'schläft, nicht geweckt', unknown: 'unbekannt', hours: '{n} Stunden', wear: '{n} % abgenutzt', realloc: '{n} ersetzte Sektoren', pending: '{n} wartende Sektoren', uncorr: '{n} nicht lesbare Sektoren', media: '{n} Datenfehler', poolErr: '{n} Fehler' },
-    tab: { history: 'Verlauf', alerts: 'Hinweise', overview: 'Überblick', hardware: 'Hardware', processes: 'Prozesse', services: 'Dienste', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', tile: 'Kachel' },
+    up: { title: 'Updates auf mehreren Servern', open: 'Mehrere aktualisieren', hint: 'Die Server kommen nacheinander dran, Proxmox-Knoten zuletzt. Für jeden gelten seine eigenen Einstellungen unter Updates, etwa ein Snapshot davor.', none: 'Auf keinem Server warten Updates.', install: 'Auf {n} Servern einspielen', search: 'Auf {n} Servern suchen', confirm: 'Alle Updates auf diesen Servern jetzt einspielen?', stop: 'Nach diesem Server anhalten', stopping: 'Hält nach diesem Server an', auto: 'automatisch gestartet', all: 'Alle', count: '{n} Updates', sec: '{n} Sicherheit', dsm: 'nur in DSM',
+      st: { waiting: 'wartet', running: 'läuft', ok: 'fertig', failed: 'fehlgeschlagen', skipped: 'übersprungen' } },
+    pl: { autoTitle: 'Automatische Updates', auto: 'Updates automatisch einspielen', hint: 'In diesem Zeitfenster spielt das Plugin einmal alle wartenden Updates ein und meldet danach das Ergebnis. Anfangs aus.', dsm: 'Updates von DSM werden nur gemeldet. Bitte in DSM einspielen.', from: 'Von', to: 'bis', days: 'An diesen Tagen (ohne Haken: jeden Tag)', reboot: 'Danach neu starten, wenn es nötig ist', snapTitle: 'Vorher ein Snapshot', snap: 'Vor jedem Einspielen einen Proxmox-Snapshot anlegen', snapHint: 'Für Server, die Gast auf einem deiner Proxmox-Server sind. Scheitert der Snapshot, wird nichts eingespielt. Gilt auch für Updates von Hand.', guest: 'Dieser Server ist der Gast', choose: 'Bitte wählen', keep: 'Die neuesten', keep2: 'dieser Snapshots behalten', noNode: 'Keiner deiner Server ist ein Proxmox-Knoten.', guess: 'Vorschlag, der Name passt', tz: 'Letzter automatischer Lauf: {when}', saved: 'Gespeichert' },
+    tags: 'Schlagwörter', tagsHint: 'Mit Komma getrennt, etwa Familie, Produktiv', confirmSnap: 'Vorher wird ein Snapshot angelegt.',
+    tab: { updates: 'Updates', history: 'Verlauf', alerts: 'Hinweise', overview: 'Überblick', hardware: 'Hardware', processes: 'Prozesse', services: 'Dienste', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', tile: 'Kachel' },
     hw: { product: 'Gerät', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualisierung', cpu: 'Prozessor', cores: '{c} Kerne, {t} Threads', memory: 'Arbeitsspeicher', disks: 'Laufwerke', nets: 'Netzwerk', pci: 'Karten und Controller', temps: 'Temperaturen', hdd: 'Festplatte', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtuell', down: 'nicht verbunden' },
     proc: { total: '{n} Prozesse, gezeigt sind die mit der meisten Last. 100 % CPU ist ein voller Kern.', byCpu: 'Nach CPU', byMem: 'Nach Speicher', user: 'Benutzer', cpu: 'CPU', mem: 'Speicher', age: 'Läuft seit', cmd: 'Befehl' },
     svc: { versions: 'Programme und Versionen', hint: 'Programme, die auf dem Server selbst installiert sind. Was in Containern läuft, steht unter Docker.', units: 'Laufende Dienste', active: 'läuft', inactive: 'gestoppt', failed: 'fehlgeschlagen' },
@@ -97,6 +106,7 @@ const T = {
     tl: { hint: 'Dieser Server hat in der Übersicht von FerrumNix seine eigene Kachel. Wähle, was sie zeigt. Wo sie steht und ob du sie siehst, legst du in der Übersicht unter Anpassen fest.', show: 'Kachel für diesen Server zeigen', all: 'Auswahl für alle Server übernehmen', saved: 'Gespeichert',
       f: { cpu: 'CPU', health: 'Fehler der Laufwerke', uptime: 'Läuft seit', load: 'Last', memory: 'Speicher', swap: 'Auslagerung', disk: 'Vollste Platte', disks: 'Alle Platten', raid: 'Verbünde (RAID, ZFS)', guests: 'Laufende Gäste (Proxmox)', updates: 'Updates', reboot: 'Neustart nötig', failed: 'Fehlgeschlagene Dienste', kernel: 'Kernel', address: 'Adresse', checked: 'Zeit der Prüfung' } },
     err: {
+      updates_invalid: 'Bitte prüfe Zeitfenster und Gast.', snapshot_failed: 'Der Snapshot ist fehlgeschlagen, es wurde nichts eingespielt. Siehe Ausgabe.',
       alerts_invalid: 'Schwellen gehen von 50 bis 100 Prozent, die Zeit von 1 bis 240 Minuten.',
       host_exists: 'Einen Server mit diesem Namen gibt es schon.', host_invalid: 'Bitte prüfe Name, Adresse, Port und Benutzer.',
       host_not_found: 'Der Server wurde nicht gefunden.', connect_failed: 'Keine Verbindung zum Server.', auth_failed: 'Anmeldung fehlgeschlagen.',
@@ -146,6 +156,10 @@ class FerrumTixLinux extends HTMLElement {
     this.area = null // geladener Bereich {key, data, error, loading}
     this.procSort = 'cpu'
     this.range = 'day' // Zeitraum des Verlaufs
+    this.tag = '' // Filter der Liste
+    this.pick = null // gewählte Server auf der Seite updates, null: die mit Updates
+    this.batch = null // laufende oder letzte Reihe
+    this.guests = null // Gäste aller Proxmox-Knoten
     this.sub = null // aufgeklappt: {key, kind: 'logs' | 'snapshots', name, guest, data, error}
   }
 
@@ -195,13 +209,14 @@ class FerrumTixLinux extends HTMLElement {
     this.load()
     this.timer = setInterval(() => {
       // Formulare und Kurven nicht unter den Fingern neu zeichnen.
-      if (!this.form && !document.hidden && !['tile', 'alerts', 'history'].includes(this.tab())) this.load(true)
+      if (!this.form && !document.hidden && this._path !== 'updates' && !['tile', 'alerts', 'history', 'updates'].includes(this.tab())) this.load(true)
     }, 30000)
   }
 
   disconnectedCallback() {
     clearInterval(this.timer)
     clearTimeout(this.runTimer)
+    clearTimeout(this.batchTimer)
   }
 
   async load(quiet = false) {
@@ -234,6 +249,8 @@ class FerrumTixLinux extends HTMLElement {
   // Bereichs werden verworfen.
   async loadPart() {
     const tab = this.tab()
+    if (this._path === 'updates') return this.loadBatch()
+    if (tab === 'updates') return this.loadGuests()
     if (!['history', 'hardware', 'processes', 'services', 'docker', 'proxmox', 'dsm'].includes(tab)) return
     const id = this._path.split('/')[1]
     const key = id + '/' + tab
@@ -265,6 +282,7 @@ class FerrumTixLinux extends HTMLElement {
     if (this.form) return this.renderForm()
     const parts = this._path.split('/')
     if (parts[0] === 'hosts' && parts[1]) return this.renderHost(this.hostById(parts[1]))
+    if (parts[0] === 'updates') return this.renderUpdates()
     return this.renderList()
   }
 
@@ -310,15 +328,176 @@ class FerrumTixLinux extends HTMLElement {
     return `<span class="dim">${bits.join(' · ')}</span>${badges.length ? '<span class="ftl-badges">' + badges.join('') + '</span>' : ''}`
   }
 
+  // --- Schlagwörter und Updates auf mehreren Servern ---
+
+  tagBar() {
+    const all = [...new Set((this.hosts || []).flatMap((h) => h.tags || []))].sort((a, b) => a.localeCompare(b))
+    if (!all.includes(this.tag)) this.tag = ''
+    if (!all.length) return ''
+    return `<div class="ftl-actions ftl-tags">${['', ...all].map((x) => `<button class="ftl-mini ${x === this.tag ? 'ftl-on' : ''}" aria-pressed="${x === this.tag}" data-tag="${esc(x)}">${esc(x || this.t('up.all'))}</button>`).join('')}</div>`
+  }
+
+  wireTags() {
+    this.querySelectorAll('[data-tag]').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.tag = b.dataset.tag
+        this.pick = null
+        this.render()
+      }),
+    )
+  }
+
+  tagged() {
+    return (this.hosts || []).filter((h) => !this.tag || (h.tags || []).includes(this.tag))
+  }
+
+  async loadBatch() {
+    clearTimeout(this.batchTimer)
+    const before = this.batch
+    try {
+      this.batch = await this.ferrumnix.get('/batch')
+    } catch (err) {
+      this.error = this.errText(err)
+    }
+    if (this._path !== 'updates') return
+    if (before?.running && !this.batch?.running) {
+      this.pick = null
+      await this.load(true)
+    } else this.render()
+    if (this.batch?.running && this.isConnected) this.batchTimer = setTimeout(() => this.loadBatch(), 2000)
+  }
+
+  renderUpdates() {
+    const list = this.tagged().filter((h) => h.status?.probe?.pkg)
+    const can = (h) => h.status.online && h.status.probe.pkg !== 'dsm'
+    const picked = (h) => can(h) && (this.pick ? this.pick.has(h.id) : h.status.probe.updates > 0)
+    const chosen = list.filter(picked)
+    const b = this.batch
+    const cls = { ok: 'ok', failed: 'error', running: 'warning' }
+    this.innerHTML = `${this.styles()}
+      <p class="ftl-back"><a href="/x/linux" data-act="back">${esc(this.t('back'))}</a></p>
+      <div class="card ftl-detail">
+        <strong class="ftl-big">${esc(this.t('up.title'))}</strong>
+        <p class="dim ftl-small">${esc(this.t('up.hint'))}</p>
+        ${this.error ? `<p class="error">${esc(this.error)}</p>` : ''}
+        ${b ? `<div class="ftl-batch"><div class="ftl-actions"><strong>${esc(this.t(b.action))}</strong><span class="dim ftl-small">${esc(this.when(b.started))}${b.auto ? ' · ' + esc(this.t('up.auto')) : ''}</span>${b.running ? `<button class="ftl-mini" data-act="stop" ${b.stop ? 'disabled' : ''}>${esc(this.t(b.stop ? 'up.stopping' : 'up.stop'))}</button>` : ''}</div>
+          ${this.table(null, b.items.map((x) => [`<a href="/x/linux/hosts/${encodeURIComponent(x.host)}" data-open="${esc(x.host)}" data-run="${esc(x.run || '')}">${esc(this.hostById(x.host)?.name || x.host)}</a>`, this.state(cls[x.state] || '', this.t('up.st.' + x.state)), x.error ? `<span class="ftl-err">${esc(this.tr.err[x.error] || x.error)}</span>` : '']))}</div>` : ''}
+        ${this.tagBar()}
+        ${list.some((h) => h.status.probe.updates > 0 || h.status.probe.dsmUpdate) ? '' : `<p class="dim">${esc(this.t('up.none'))}</p>`}
+        <div class="ftl-form ftl-tile">${list
+          .map((h) => {
+            const p = h.status.probe
+            return `<label class="ftl-check"><input type="checkbox" data-pick="${esc(h.id)}" ${picked(h) ? 'checked' : ''} ${can(h) && !b?.running ? '' : 'disabled'}> <span class="ftl-dot ${esc(h.level)}"></span><span class="ftl-limit">${esc(h.name)}</span><span class="dim ftl-small">${esc(!h.status.online ? this.t('offline') : p.pkg === 'dsm' ? (p.updates || p.dsmUpdate ? this.t('up.dsm') : this.t('noUpdates')) : p.updates ? this.t('up.count', { n: p.updates }) + (p.security ? ', ' + this.t('up.sec', { n: p.security }) : '') : this.t('noUpdates'))}${h.updates?.snapshot && can(h) ? ' · ' + esc(this.t('pl.snapTitle')) : ''}</span></label>`
+          })
+          .join('')}</div>
+        <div class="ftl-actions">
+          <button class="accent" data-batch="upgrade" ${chosen.length && !b?.running ? '' : 'disabled'}>${esc(this.t('up.install', { n: chosen.length }))}</button>
+          <button data-batch="refresh" ${chosen.length && !b?.running ? '' : 'disabled'}>${esc(this.t('up.search', { n: chosen.length }))}</button>
+        </div>
+      </div>`
+    this.wireTags()
+    this.querySelector('[data-act="back"]').addEventListener('click', (e) => (e.preventDefault(), this.go('')))
+    this.querySelector('[data-act="stop"]')?.addEventListener('click', async () => {
+      try {
+        await this.ferrumnix.api('DELETE', '/batch')
+      } catch (err) {
+        this.error = this.errText(err)
+      }
+      this.loadBatch()
+    })
+    this.querySelectorAll('[data-open]').forEach((a) => a.addEventListener('click', (e) => (e.preventDefault(), this.openRun(a.dataset.open, a.dataset.run))))
+    this.querySelectorAll('[data-pick]').forEach((c) =>
+      c.addEventListener('change', () => {
+        this.pick = new Set([...this.querySelectorAll('[data-pick]:checked')].map((x) => x.dataset.pick))
+        this.render()
+      }),
+    )
+    this.querySelectorAll('[data-batch]').forEach((x) =>
+      x.addEventListener('click', async () => {
+        const action = x.dataset.batch
+        if (action === 'upgrade' && !(await this.ferrumnix.confirm(this.t('up.confirm'), { details: chosen.map((h) => h.name).join(', ') }))) return
+        this.error = ''
+        try {
+          this.batch = await this.ferrumnix.post('/batch', { hosts: chosen.map((h) => h.id), action })
+        } catch (err) {
+          this.error = this.errText(err)
+        }
+        this.render()
+        this.loadBatch()
+      }),
+    )
+  }
+
+  // openRun öffnet einen Server und zeigt dort die Ausgabe seines Laufs aus der Reihe.
+  async openRun(host, id) {
+    this.go('hosts/' + host)
+    if (!id) return
+    try {
+      const run = await this.ferrumnix.get('/runs/' + id)
+      if (this._path !== 'hosts/' + host) return
+      this.run = run
+      this.render()
+      this.pollRun()
+    } catch {
+      // Die Ausgabe gibt es nach einem Neustart des Plugins nicht mehr.
+    }
+  }
+
+  async loadGuests() {
+    try {
+      this.guests = await this.ferrumnix.get('/guests')
+    } catch {
+      this.guests = []
+    }
+    // Eine begonnene Eingabe nicht überschreiben.
+    if (this.tab() === 'updates' && !this.querySelector('[data-plan]')?.dataset.touched) this.render()
+  }
+
+  updatesHTML(h) {
+    const u = h.updates || {}
+    const p = h.status?.probe
+    if (p?.pkg === 'dsm') return `<p class="dim">${esc(this.t('pl.dsm'))}</p>`
+    const lang = this.ferrumnix?.lang || undefined
+    // 2024-01-07 war ein Sonntag; die Woche beginnt in der Anzeige mit Montag.
+    const day = (d) => new Date(Date.UTC(2024, 0, 7 + d)).toLocaleDateString(lang, { weekday: 'long', timeZone: 'UTC' })
+    const value = (n, g) => `${n.host}|${g.type}|${g.id}`
+    const now = u.guestId ? `${u.node}|${u.guestType}|${u.guestId}` : ''
+    const short = String(p?.hostname || h.name).split('.')[0].toLowerCase()
+    const nodes = (this.guests || []).filter((n) => n.host !== h.id)
+    let guess = ''
+    if (!now) for (const n of nodes) for (const g of n.guests) if (!guess && g.name?.split('.')[0].toLowerCase() === short) guess = value(n, g)
+    const known = nodes.some((n) => n.guests.some((g) => value(n, g) === now))
+    return `<form class="ftl-form ftl-tile" data-plan>
+      ${this.h3(this.t('pl.autoTitle'))}
+      <p class="dim ftl-small">${esc(this.t('pl.hint'))}</p>
+      <label class="ftl-check"><input type="checkbox" name="auto" ${u.auto ? 'checked' : ''}> ${esc(this.t('pl.auto'))}</label>
+      <div class="ftl-actions ftl-in"><label class="ftl-check">${esc(this.t('pl.from'))} <input type="time" name="from" value="${esc(u.from || '02:00')}"></label><label class="ftl-check">${esc(this.t('pl.to'))} <input type="time" name="to" value="${esc(u.to || '05:00')}"></label></div>
+      <div class="ftl-in"><span class="dim ftl-small">${esc(this.t('pl.days'))}</span><div class="ftl-actions ftl-days">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<label class="ftl-check"><input type="checkbox" name="day" value="${d}" ${(u.days || []).includes(d) ? 'checked' : ''}> ${esc(day(d))}</label>`).join('')}</div></div>
+      <label class="ftl-check ftl-in"><input type="checkbox" name="reboot" ${u.reboot ? 'checked' : ''}> ${esc(this.t('pl.reboot'))}</label>
+      ${h.status?.autoTried ? `<p class="dim ftl-small ftl-in">${esc(this.t('pl.tz', { when: this.when(h.status.autoTried) }))}</p>` : ''}
+      ${this.h3(this.t('pl.snapTitle'))}
+      <p class="dim ftl-small">${esc(this.t('pl.snapHint'))}</p>
+      ${this.guests === null ? `<p class="dim ftl-small">${esc(this.t('loading'))}</p>` : !nodes.length && !now ? `<p class="dim ftl-small">${esc(this.t('pl.noNode'))}</p>` : `
+      <label class="ftl-check"><input type="checkbox" name="snapshot" ${u.snapshot ? 'checked' : ''}> ${esc(this.t('pl.snap'))}</label>
+      <label class="ftl-in">${esc(this.t('pl.guest'))}<select name="guest"><option value="">${esc(this.t('pl.choose'))}</option>
+        ${now && !known ? `<option value="${esc(now)}" selected>${esc(u.node + ': ' + u.guestId)}</option>` : ''}
+        ${nodes.map((n) => `<optgroup label="${esc(n.name)}${n.error ? ' (' + esc(this.tr.err[n.error] || n.error) + ')' : ''}">${n.guests.map((g) => `<option value="${esc(value(n, g))}" ${value(n, g) === (now || guess) ? 'selected' : ''}>${esc(g.id + ' ' + g.name)}${value(n, g) === guess ? ' (' + esc(this.t('pl.guess')) + ')' : ''}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <label class="ftl-check ftl-in">${esc(this.t('pl.keep'))} <input type="number" name="keep" min="1" max="10" value="${u.keep || 3}"> ${esc(this.t('pl.keep2'))}</label>`}
+      <div class="ftl-actions"><button type="submit" class="accent" ${this.guests === null ? 'disabled' : ''}>${esc(this.t('save'))}</button><span class="dim ftl-small" data-saved></span></div>
+    </form>`
+  }
+
   renderList() {
-    const list = this.hosts || []
+    const list = this.tagged()
+    const any = (this.hosts || []).length > 0
     this.innerHTML = `${this.styles()}
       <div class="ftl-bar-top">
         <button class="accent" data-act="add">${esc(this.t('add'))}</button>
-        ${list.length ? `<button data-act="all" ${this.checking ? 'disabled' : ''}>${esc(this.t('refreshAll'))}</button>` : ''}
+        ${any ? `<button data-act="all" ${this.checking ? 'disabled' : ''}>${esc(this.t('refreshAll'))}</button><button data-act="updates">${esc(this.t('up.open'))}</button>` : ''}
       </div>
+      ${this.tagBar()}
       ${this.error ? `<p class="error">${esc(this.error)}</p>` : ''}
-      ${this.hosts === null ? '' : list.length === 0 ? `<div class="card ftl-empty dim">${esc(this.t('none'))}</div>` : ''}
+      ${this.hosts === null ? '' : !any ? `<div class="card ftl-empty dim">${esc(this.t('none'))}</div>` : ''}
       <div class="ftl-list">
         ${list
           .map((h) => {
@@ -329,12 +508,15 @@ class FerrumTixLinux extends HTMLElement {
             return `<a class="card ftl-host" href="/x/linux/hosts/${encodeURIComponent(h.id)}" data-host="${esc(h.id)}">
               <div class="ftl-head"><span class="ftl-dot ${esc(h.level)}"></span><strong>${esc(h.name)}</strong><span class="dim ftl-mono">${esc(h.user)}@${esc(h.address)}${h.port !== 22 ? ':' + h.port : ''}</span></div>
               <div class="ftl-sum">${this.summary(h)}</div>
+              ${h.tags?.length ? `<span class="ftl-badges">${h.tags.map((x) => `<span class="ftl-badge">${esc(x)}</span>`).join('')}</span>` : ''}
               ${h.status?.online ? mem + disk : ''}
             </a>`
           })
           .join('')}
       </div>`
     this.querySelector('[data-act="add"]')?.addEventListener('click', () => this.go('add'))
+    this.wireTags()
+    this.querySelector('[data-act="updates"]')?.addEventListener('click', () => this.go('updates'))
     this.querySelector('[data-act="all"]')?.addEventListener('click', async () => {
       this.error = ''
       this.checking = true
@@ -368,7 +550,7 @@ class FerrumTixLinux extends HTMLElement {
     const run = this.run
     const apt = p?.pkg === 'apt'
     const dsm = p?.pkg === 'dsm'
-    const tabs = ['overview', 'history', 'hardware', 'processes', 'services', ...(p?.docker ? ['docker'] : []), ...(p?.pve ? ['proxmox'] : []), ...(p?.dsm ? ['dsm'] : []), 'alerts', 'tile']
+    const tabs = ['overview', 'updates', 'history', 'hardware', 'processes', 'services', ...(p?.docker ? ['docker'] : []), ...(p?.pve ? ['proxmox'] : []), ...(p?.dsm ? ['dsm'] : []), 'alerts', 'tile']
     const scroll = this.querySelector('.ftl-tabs')?.scrollLeft || 0
     this.innerHTML = `${this.styles()}
       <p class="ftl-back"><a href="/x/linux" data-act="back">${esc(this.t('back'))}</a></p>
@@ -386,10 +568,10 @@ class FerrumTixLinux extends HTMLElement {
           <button data-act="edit">${esc(this.t('edit'))}</button>
           <button data-act="remove">${esc(this.t('remove'))}</button>
         </div>`}
-        ${canAct && !p.sudo && h.user !== 'root' && (h.auth !== 'password' || st.noSudo) && st.updatesChecked && !['tile', 'alerts', 'history'].includes(tab) ? `<p class="dim ftl-small">${esc(this.t(h.auth === 'password' ? 'sudoDenied' : 'noSudo'))}. ${esc(this.t('sudoHint', { user: h.user }))}</p>` : ''}
+        ${canAct && !p.sudo && h.user !== 'root' && (h.auth !== 'password' || st.noSudo) && st.updatesChecked && !['tile', 'alerts', 'history', 'updates'].includes(tab) ? `<p class="dim ftl-small">${esc(this.t(h.auth === 'password' ? 'sudoDenied' : 'noSudo'))}. ${esc(this.t('sudoHint', { user: h.user }))}</p>` : ''}
         ${this.error ? `<p class="error">${esc(this.error)}</p>` : ''}
         ${run ? `<div class="ftl-run"><div class="ftl-small"><strong>${esc(this.runTitle(run))}</strong> · ${esc(run.running ? this.t('running') : run.ok ? this.t('done') : this.t('failedRun'))}${run.error ? ' · ' + esc(this.tr.err[run.error] || run.error) : ''}</div><pre class="ftl-out ftl-run-out">${esc(run.output)}</pre></div>` : ''}
-        ${tab === 'overview' ? this.overviewHTML(p) : tab === 'tile' ? this.tileHTML(h) : tab === 'alerts' ? this.alertsHTML(h) : this.partHTML(tab, h)}
+        ${tab === 'overview' ? this.overviewHTML(p) : tab === 'tile' ? this.tileHTML(h) : tab === 'alerts' ? this.alertsHTML(h) : tab === 'updates' ? this.updatesHTML(h) : this.partHTML(tab, h)}
       </div>`
     this.querySelector('.ftl-tabs').scrollLeft = scroll
     this.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => this.go('hosts/' + h.id + (b.dataset.tab === 'overview' ? '' : '/' + b.dataset.tab))))
@@ -399,7 +581,7 @@ class FerrumTixLinux extends HTMLElement {
     on('check', () => this.check(h))
     on('refresh', () => this.action(h, 'refresh'))
     on('upgrade', async () => {
-      if (await this.ferrumnix.confirm(this.t('confirmUpgrade', { name: h.name }))) this.action(h, 'upgrade')
+      if (await this.ferrumnix.confirm(this.t('confirmUpgrade', { name: h.name }) + (h.updates?.snapshot ? ' ' + this.t('confirmSnap') : ''))) this.action(h, 'upgrade')
     })
     on('autoremove', async () => {
       const list = p.removable || []
@@ -732,6 +914,23 @@ class FerrumTixLinux extends HTMLElement {
       this.healthBusy = false
       this.render()
     })
+    const plan = this.querySelector('[data-plan]')
+    plan?.addEventListener('input', () => (plan.dataset.touched = '1'))
+    plan?.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      const d = new FormData(plan)
+      const [node, guestType, guestId] = String(d.get('guest') || '').split('|')
+      const saved = this.querySelector('[data-saved]')
+      const body = { auto: d.get('auto') === 'on', from: d.get('from') || '', to: d.get('to') || '', days: d.getAll('day').map(Number), reboot: d.get('reboot') === 'on', snapshot: d.get('snapshot') === 'on', keep: Number(d.get('keep')) || 3 }
+      // Ein Gast wird nur gemerkt, wenn er gebraucht wird: ein Vorschlag allein ist keine Wahl.
+      if (body.snapshot) Object.assign(body, { node: node || '', guestType: guestType || '', guestId: Number(guestId) || 0 })
+      try {
+        Object.assign(h, await this.ferrumnix.api('PUT', `/hosts/${id}/updates`, body))
+        saved.textContent = this.t('pl.saved')
+      } catch (err) {
+        saved.textContent = this.errText(err)
+      }
+    })
     this.querySelector('[data-alerts]')?.addEventListener('submit', async (e) => {
       e.preventDefault()
       const d = new FormData(e.target)
@@ -868,8 +1067,8 @@ class FerrumTixLinux extends HTMLElement {
 
   async openForm(h) {
     this.form = h
-      ? { id: h.id, name: h.name, address: h.address, port: h.port, user: h.user, auth: h.auth, password: '', hostKey: '', fingerprint: '', confirmed: false, keep: true }
-      : { name: '', address: '', port: 22, user: '', auth: 'key', password: '', hostKey: '', fingerprint: '', confirmed: false }
+      ? { id: h.id, name: h.name, address: h.address, port: h.port, user: h.user, auth: h.auth, password: '', hostKey: '', fingerprint: '', confirmed: false, keep: true, tags: (h.tags || []).join(', ') }
+      : { name: '', address: '', port: 22, user: '', auth: 'key', password: '', hostKey: '', fingerprint: '', confirmed: false, tags: '' }
     this.render()
     try {
       this.key = await this.ferrumnix.get('/key')
@@ -900,6 +1099,7 @@ class FerrumTixLinux extends HTMLElement {
           <label>${esc(this.t('port'))}<input name="port" type="number" min="1" max="65535" value="${esc(f.port)}"></label>
         </div>
         <label>${esc(this.t('user'))}<input name="user" class="ftl-mono" value="${esc(f.user)}" autocomplete="off"></label>
+        <label>${esc(this.t('tags'))}<input name="tags" value="${esc(f.tags)}" placeholder="${esc(this.t('tagsHint'))}" autocomplete="off"></label>
         <fieldset class="ftl-auth"><legend>${esc(this.t('auth'))}</legend>
           <label><input type="radio" name="auth" value="key" ${f.auth === 'key' ? 'checked' : ''}> ${esc(this.t('authKey'))}</label>
           <label><input type="radio" name="auth" value="password" ${f.auth === 'password' ? 'checked' : ''}> ${esc(this.t('authPassword'))}</label>
@@ -925,6 +1125,7 @@ class FerrumTixLinux extends HTMLElement {
       f.address = d.get('address') || ''
       f.port = Number(d.get('port')) || 22
       f.user = d.get('user') || ''
+      f.tags = d.get('tags') || ''
       f.password = d.get('password') ?? f.password
       f.confirmed = d.get('confirmed') === 'on'
       const auth = d.get('auth') || 'key'
@@ -981,7 +1182,7 @@ class FerrumTixLinux extends HTMLElement {
       this.error = this.t('confirmFirst')
       return this.render()
     }
-    const body = { name: f.name, address: f.address, port: f.port, user: f.user, auth: f.auth, hostKey: f.keep ? '' : f.hostKey, password: f.auth === 'password' ? f.password : '' }
+    const body = { name: f.name, address: f.address, port: f.port, user: f.user, auth: f.auth, tags: f.tags.split(','), hostKey: f.keep ? '' : f.hostKey, password: f.auth === 'password' ? f.password : '' }
     try {
       const res = f.id ? await this.ferrumnix.api('PUT', '/hosts/' + encodeURIComponent(f.id), body) : await this.ferrumnix.post('/hosts', body)
       this.form = null
@@ -1057,6 +1258,12 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-ul { margin: 0; padding-left: 18px; font-size: 0.88rem; }
       ferrumtix-linux .ftl-tile { padding: 0; }
       ferrumtix-linux .ftl-tile input[type=checkbox] { width: auto; margin: 0; }
+      ferrumtix-linux .ftl-in { margin-left: 26px; }
+      ferrumtix-linux .ftl-days { gap: 8px 18px; margin-top: 6px; }
+      ferrumtix-linux .ftl-tile input[type=time] { width: 130px; }
+      ferrumtix-linux .ftl-tile select { max-width: 420px; }
+      ferrumtix-linux .ftl-tags { margin: 0 0 12px; }
+      ferrumtix-linux .ftl-batch { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
       ferrumtix-linux .ftl-limit { min-width: 230px; }
       ferrumtix-linux .ftl-tile input[type=number] { width: 84px; }
       ferrumtix-linux .ftl-actions > .ftl-on { border-color: var(--accent); color: var(--accent); }

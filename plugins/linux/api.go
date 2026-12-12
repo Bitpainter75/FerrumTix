@@ -127,7 +127,7 @@ func (a *api) Handler() http.Handler {
 			return
 		}
 		h := in.Host
-		h.ID, h.Tile, h.Alerts = "", TileConfig{}, nil
+		h.ID, h.Tile, h.Alerts, h.Updates = "", TileConfig{}, nil, UpdatePlan{}
 		if err := h.normalize(); err != nil {
 			fail(w, err)
 			return
@@ -162,7 +162,7 @@ func (a *api) Handler() http.Handler {
 			return
 		}
 		h := in.Host
-		h.ID, h.Tile, h.Alerts, h.Disabled = old.ID, old.Tile, old.Alerts, old.Disabled
+		h.ID, h.Tile, h.Alerts, h.Updates, h.Disabled = old.ID, old.Tile, old.Alerts, old.Updates, old.Disabled
 		if h.HostKey == "" || (h.Address == old.Address && h.Port == old.Port && strings.TrimSpace(in.HostKey) == "") {
 			h.HostKey = old.HostKey
 		}
@@ -215,6 +215,55 @@ func (a *api) Handler() http.Handler {
 	})
 	mux.HandleFunc("POST /api/check", func(w http.ResponseWriter, r *http.Request) {
 		a.mon.refreshAll(r.Context())
+		w.WriteHeader(http.StatusNoContent)
+	})
+	// Updates je Gerät (Zeitfenster, Snapshot davor), Gäste zur Auswahl und Reihen über mehrere.
+	mux.HandleFunc("PUT /api/hosts/{id}/updates", func(w http.ResponseWriter, r *http.Request) {
+		var in UpdatePlan
+		if !decode(w, r, &in) {
+			return
+		}
+		if !in.normalize() {
+			ferrumnix.WriteError(w, http.StatusBadRequest, "updates_invalid")
+			return
+		}
+		if in.Snapshot {
+			if _, ok := a.hosts.get(in.Node); !ok || in.Node == r.PathValue("id") {
+				ferrumnix.WriteError(w, http.StatusBadRequest, "updates_invalid")
+				return
+			}
+		}
+		if err := a.hosts.setUpdates(r.PathValue("id"), in); err != nil {
+			fail(w, err)
+			return
+		}
+		h, _ := a.hosts.get(r.PathValue("id"))
+		ferrumnix.WriteJSON(w, http.StatusOK, a.view(h))
+	})
+	mux.HandleFunc("GET /api/guests", func(w http.ResponseWriter, r *http.Request) {
+		ferrumnix.WriteJSON(w, http.StatusOK, a.mon.allGuests(r.Context()))
+	})
+	mux.HandleFunc("GET /api/batch", func(w http.ResponseWriter, r *http.Request) {
+		ferrumnix.WriteJSON(w, http.StatusOK, a.mon.batchOf())
+	})
+	mux.HandleFunc("POST /api/batch", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Hosts  []string `json:"hosts"`
+			Action string   `json:"action"`
+		}
+		if !decode(w, r, &in) {
+			return
+		}
+		user, _ := ferrumnix.UserFrom(r.Context())
+		b, err := a.mon.startBatch(in.Hosts, in.Action, false, user, a.core.Audit)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		ferrumnix.WriteJSON(w, http.StatusAccepted, b)
+	})
+	mux.HandleFunc("DELETE /api/batch", func(w http.ResponseWriter, r *http.Request) {
+		a.mon.stopBatch()
 		w.WriteHeader(http.StatusNoContent)
 	})
 	// Verlauf der Messwerte: range day, week, month oder year.

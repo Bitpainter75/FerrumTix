@@ -26,6 +26,8 @@ type Host struct {
 	Disabled bool       `json:"disabled,omitempty"`
 	Tile     TileConfig `json:"tile,omitzero"`
 	Alerts   *Alerts    `json:"alerts,omitempty"` // nil: defaultAlerts
+	Updates  UpdatePlan `json:"updates,omitzero"`
+	Tags     []string   `json:"tags,omitempty"`
 }
 
 var (
@@ -55,11 +57,32 @@ func (h *Host) normalize() error {
 	if h.Auth == "" {
 		h.Auth = "key"
 	}
+	h.Tags = cleanTags(h.Tags)
 	if !validHostID.MatchString(h.ID) || h.Name == "" || len(h.Name) > 100 || !validAddr.MatchString(h.Address) ||
 		h.Port < 1 || h.Port > 65535 || !validUser.MatchString(h.User) || (h.Auth != "key" && h.Auth != "password") {
 		return errHostInvalid
 	}
 	return nil
+}
+
+// cleanTags lässt höchstens zehn Schlagwörter bis 30 Zeichen, jedes einmal (ohne Groß/Klein).
+func cleanTags(in []string) []string {
+	var out []string
+	for _, t := range in {
+		t = strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+			if r == ',' || r < ' ' {
+				return ' '
+			}
+			return r
+		}, t)), " ")
+		if r := []rune(t); len(r) > 30 {
+			t = strings.TrimSpace(string(r[:30]))
+		}
+		if t != "" && len(out) < 10 && !slices.ContainsFunc(out, func(x string) bool { return strings.EqualFold(x, t) }) {
+			out = append(out, t)
+		}
+	}
+	return out
 }
 
 // slug macht aus einem Namen eine Kennung (Kleinbuchstaben, Ziffern, Bindestrich).
@@ -178,6 +201,18 @@ func (s *hostStore) setTile(id string, t TileConfig, all bool) error {
 			s.hosts[j].Tile.Fields = slices.Clone(t.Fields)
 		}
 	}
+	return s.saveLocked()
+}
+
+// setUpdates speichert, wie ein Gerät Updates bekommt.
+func (s *hostStore) setUpdates(id string, u UpdatePlan) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i := slices.IndexFunc(s.hosts, func(h Host) bool { return h.ID == id })
+	if i < 0 {
+		return errHostMissing
+	}
+	s.hosts[i].Updates = u
 	return s.saveLocked()
 }
 

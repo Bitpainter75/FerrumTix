@@ -99,6 +99,8 @@ type actionRun struct {
 	OK      bool
 	Error   string
 
+	done chan struct{} // geschlossen am Ende
+
 	mu  sync.Mutex
 	out bytes.Buffer
 }
@@ -137,6 +139,7 @@ func (r *actionRun) snapshot() map[string]any {
 
 var errBadAction = errors.New("bad_action")
 var errBusy = errors.New("busy")
+var errSnapshot = errors.New("snapshot_failed")
 
 // startAction startet eine Aktion im Hintergrund. Je Gerät läuft höchstens eine.
 func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, audit func(context.Context, ferrumnix.Claims, string) error) (*actionRun, error) {
@@ -149,7 +152,7 @@ func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, 
 	}
 	b := make([]byte, 8)
 	rand.Read(b)
-	r := &actionRun{ID: hex.EncodeToString(b), Host: h.ID, Request: req, Started: m.now()}
+	r := &actionRun{ID: hex.EncodeToString(b), Host: h.ID, Request: req, Started: m.now(), done: make(chan struct{})}
 	m.mu.Lock()
 	for _, x := range m.runs {
 		if x.Host == h.ID && x.running() {
@@ -205,11 +208,19 @@ func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, 
 			audit(after, user, fmt.Sprintf("%s on %s: %s", req.label(), h.Name, result))
 		}
 		m.publishTile(after, h)
+		close(r.done)
 	}()
 	return r, nil
 }
 
 func (m *monitor) doAction(ctx context.Context, h Host, req actionRequest, r *actionRun) error {
+	if req.Action == "upgrade" {
+		if cur, ok := m.hosts.get(h.ID); ok && cur.Updates.Snapshot {
+			if err := m.snapshotBefore(ctx, cur.Updates, r); err != nil {
+				return err
+			}
+		}
+	}
 	s, err := m.open(ctx, h)
 	if err != nil {
 		return err
@@ -240,6 +251,9 @@ func (m *monitor) doAction(ctx context.Context, h Host, req actionRequest, r *ac
 		return nil
 	}
 	fmt.Fprintf(r, "$ %s\n", cmd)
+	if req.Action == "upgrade" || req.Action == "autoremove" {
+		cmd = detached(cmd)
+	}
 	line, stdin := sudoWrap(h, s.pw, pathPrefix+cmd)
 	if docker && direct {
 		line, stdin = "sh -c "+shQuote(pathPrefix+cmd), ""
