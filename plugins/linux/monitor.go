@@ -119,8 +119,10 @@ type monitor struct {
 	batch    *Batch
 	terms    terminals
 	registry *registryClient
-	audit    auditFunc     // Protokoll für automatische Updates
-	pause    time.Duration // Wartezeit zwischen zwei Versuchen (im Test kurz)
+	audit    auditFunc // Protokoll für automatische Updates
+	// done meldet das Ende jeder Aktion an das Diagnose-Log von FerrumNix (ohne Namen).
+	done  func(ctx context.Context, action string, ok bool, code string, took time.Duration) error
+	pause time.Duration // Wartezeit zwischen zwei Versuchen (im Test kurz)
 	// pending ist das laufende Update des eigenen Projekts, orphan eines von vor dem Neustart.
 	pending, orphan *pendingRun
 

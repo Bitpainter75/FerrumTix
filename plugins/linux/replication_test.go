@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func planJSON(id, share, peer string, role int, can bool, extra string) string {
@@ -93,6 +95,11 @@ func TestDeleteSnapshots(t *testing.T) {
 case "$*" in *SYNO.DR.Plan*method=list*) cat `+dir+`/plans;; *Snapshot*method=list*) cat `+dir+`/snaps;; *) echo "$*" >>`+log+`; echo '{"success":true}';; esac
 `), 0o755)
 	mon, h, _ := realHost(t, t.TempDir())
+	var logged []string
+	mon.done = func(_ context.Context, action string, ok bool, code string, _ time.Duration) error {
+		logged = append(logged, fmt.Sprint(action, " ", ok, " ", code))
+		return nil
+	}
 	do := func(req actionRequest) string {
 		mon.mu.Lock()
 		mon.status[h.ID] = Status{Online: true, Probe: &Probe{DSM: "7.2.2"}}
@@ -131,6 +138,9 @@ case "$*" in *SYNO.DR.Plan*method=list*) cat `+dir+`/plans;; *Snapshot*method=li
 	}
 	if got := do(actionRequest{Action: "replica.sync", Name: planB}); got != "replica_running" {
 		t.Error(got)
+	}
+	if want := "share.delsnapshot false snapshot_locked"; len(logged) != 7 || logged[0] != want || logged[5] != "replica.sync true " {
+		t.Errorf("reported: %q", logged)
 	}
 	calls := strings.Split(strings.TrimSpace(read(t, dir, "log")), "\n")
 	if len(calls) != 2 || !strings.Contains(calls[0], `snapshots=["GMT+01-2026.12.11-03.00.02","GMT+01-2026.12.07-03.00.02"]`) || !strings.Contains(calls[1], "method=sync") {

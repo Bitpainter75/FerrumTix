@@ -334,6 +334,11 @@ func (m *monitor) finishPending(ctx context.Context) {
 		m.log.Warn("notify failed", "kind", note.Kind, "error", err)
 		return
 	}
+	code := ""
+	if result != "ok" {
+		code = "action_failed"
+	}
+	m.reportDone(ctx, p.Action, result == "ok", code, m.now().Sub(p.Started))
 	if m.audit != nil {
 		m.audit(ctx, p.User, p.Action+" "+p.Project+" on "+h.Name+": "+result)
 	}

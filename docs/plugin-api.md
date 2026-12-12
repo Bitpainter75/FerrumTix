@@ -92,6 +92,7 @@ Only directly from private addresses and with the plugin token, under `/plugin-a
 | `PUT /plugin-api/tiles/{tile}` | Tile data, JSON up to 64 KB; with `perDevice` the name is `tile:device` |
 | `DELETE /plugin-api/tiles/{tile}` | Remove a tile, for example of a device that is gone |
 | `POST /plugin-api/audit` | `{requestId, userId, username, detail}` adds to the log |
+| `POST /plugin-api/action` | `{action, ok, error, ms}`: the end of an action for the diagnostic log of FerrumNix. Kind and error code only (lower case letters, digits, `.`, `_`, `-`), never names, addresses or paths. Older versions answer 404 |
 | `POST /plugin-api/jobs/{job}/result` | `{ok, message}` |
 | `GET /plugin-api/busy` | `{busy, reason}`: whether a restart of FerrumNix would interrupt something right now, for example `backup`. Ask before a plugin updates FerrumNix itself |
 | `GET /plugin-api/users` | Accounts with id, name, admin flag and language |

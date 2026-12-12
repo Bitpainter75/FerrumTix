@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 )
 
 // Core ist der Rückkanal zum Kern (/plugin-api/, docs/plugin-api.md).
@@ -137,13 +138,24 @@ func (c *Core) Audit(ctx context.Context, user Claims, detail string) error {
 	return c.do(ctx, http.MethodPost, "/audit", map[string]any{"requestId": user.Request, "userId": user.UserID, "username": user.User, "detail": detail}, nil)
 }
 
+// ActionDone meldet das Ende einer Aktion für das Diagnose-Log von FerrumNix: nur ihre Art (etwa
+// "container.restart"), Erfolg, Fehlercode und Dauer, nie Namen oder Pfade. Ein Kern, der das noch
+// nicht kennt, überliest es.
+func (c *Core) ActionDone(ctx context.Context, action string, ok bool, code string, took time.Duration) error {
+	err := c.do(ctx, http.MethodPost, "/action", map[string]any{"action": action, "ok": ok, "error": code, "ms": took.Milliseconds()}, nil)
+	if errors.Is(err, ErrNotFound) {
+		return nil
+	}
+	return err
+}
+
 // Busy fragt, ob ein Neustart von FerrumNix gerade stören würde; reason nennt den Grund (etwa
 // "backup"). Ein Kern, der das noch nicht kennt, gilt als frei.
 func (c *Core) Busy(ctx context.Context) (reason string, err error) {
 	var out struct {
 		Reason string `json:"reason"`
 	}
-	err = c.do(ctx, http.MethodGet, "/plugin-api/busy", nil, &out)
+	err = c.do(ctx, http.MethodGet, "/busy", nil, &out)
 	if errors.Is(err, ErrNotFound) {
 		return "", nil
 	}

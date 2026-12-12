@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -276,6 +277,7 @@ func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, 
 		if err != nil {
 			result = "failed: " + err.Error()
 		}
+		m.reportDone(after, req.Action, err == nil, logCode(r.Error, err), r.Ended.Sub(r.Started))
 		if audit != nil {
 			audit(after, user, fmt.Sprintf("%s on %s: %s", req.label(), h.Name, result))
 		}
@@ -283,6 +285,29 @@ func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, 
 		close(r.done)
 	}()
 	return r, nil
+}
+
+// dsmNumber ist die Nummer, die DSM zu einem Fehler nennt.
+var dsmNumber = regexp.MustCompile(`\((\d+)\)$`)
+
+// logCode ist der Fehlercode für das Diagnose-Log, bei DSM mit seiner Nummer.
+func logCode(code string, err error) string {
+	if errors.Is(err, errDSM) {
+		if n := dsmNumber.FindStringSubmatch(err.Error()); n != nil {
+			return code + "_" + n[1]
+		}
+	}
+	return code
+}
+
+func (m *monitor) reportDone(ctx context.Context, action string, ok bool, code string, took time.Duration) {
+	m.log.Info("action done", "action", action, "ok", ok, "error", code, "ms", took.Milliseconds())
+	if m.done == nil {
+		return
+	}
+	if err := m.done(ctx, action, ok, code, took); err != nil {
+		m.log.Warn("action not reported", "error", err)
+	}
 }
 
 func (m *monitor) doAction(ctx context.Context, h Host, req actionRequest, r *actionRun) error {

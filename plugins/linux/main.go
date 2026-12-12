@@ -114,6 +114,7 @@ func runPlugin(log *slog.Logger) error {
 	}
 	mon = newMonitor(dir, hosts, p.Core, log)
 	mon.audit = p.Core.Audit
+	mon.done = p.Core.ActionDone
 	a = &api{hosts: hosts, mon: mon, core: p.Core}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

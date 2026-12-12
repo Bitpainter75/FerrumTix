@@ -169,6 +169,16 @@ func TestPairingAndBackChannel(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Der Pfad zählt: ein falscher gälte als "kennt der Kern nicht" und damit als frei.
+	p.Core.Busy(ctx)
+	p.Core.ActionDone(ctx, "container.restart", true, "", time.Second)
+	core.mu.Lock()
+	calls := strings.Join(core.calls, "\n")
+	core.mu.Unlock()
+	if !strings.Contains(calls, "GET /plugin-api/busy") || !strings.Contains(calls, "POST /plugin-api/action") {
+		t.Fatalf("calls: %s", calls)
+	}
+
 	// Job: der Kern löst aus, das Ergebnis kommt über den Rückkanal.
 	if res := call("POST", "/ferrumnix/jobs/refresh", Claims{Iss: CoreIssuer, Aud: "linux"}); res.StatusCode != http.StatusAccepted {
 		t.Fatalf("job: %d", res.StatusCode)
