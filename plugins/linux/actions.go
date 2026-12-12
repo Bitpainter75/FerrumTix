@@ -1,0 +1,260 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/Bitpainter75/FerrumTix/sdk/ferrumnix"
+)
+
+// actionRequest ist eine Aktion an einem Gerät. Alles außer Action gehört nur zu den Aktionen an
+// einem Gast, Container, Projekt oder Paket; jeder Wert wird gegen ein enges Muster geprüft, ehe er
+// in einen Befehl kommt.
+type actionRequest struct {
+	Action  string `json:"action"`
+	Type    string `json:"type,omitempty"`
+	ID      int    `json:"id,omitempty"`
+	Name    string `json:"name,omitempty"`
+	Storage string `json:"storage,omitempty"`
+}
+
+// label ist die Aktion für das Protokoll.
+func (r actionRequest) label() string {
+	parts := []string{r.Action}
+	if r.ID > 0 {
+		parts = append(parts, r.Type+"/"+strconv.Itoa(r.ID))
+	}
+	for _, s := range []string{r.Name, r.Storage} {
+		if s != "" {
+			parts = append(parts, s)
+		}
+	}
+	return strings.Join(parts, " ")
+}
+
+// updateCommands sind die Befehle je Paketverwaltung, ohne Rückfragen. refresh erneuert nur die
+// Paketlisten ("Updates suchen"), autoremove entfernt nicht mehr benötigte Pakete. DSM fehlt mit
+// Absicht: Updates von DSM werden nur gemeldet.
+var updateCommands = map[string]struct{ refresh, upgrade, autoremove string }{
+	"apt": {"apt-get update", "DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confold dist-upgrade",
+		"DEBIAN_FRONTEND=noninteractive apt-get -y autoremove"},
+	"zypper": {"zypper --non-interactive refresh", "zypper --non-interactive update --auto-agree-with-licenses", ""},
+	// pacman: kein "pacman -Sy" allein (Teil-Updates); checkupdates nutzt eine eigene Datenbank.
+	"pacman": {"", "pacman -Syu --noconfirm", ""},
+	"dnf":    {"dnf -y makecache", "dnf -y upgrade", ""},
+}
+
+// command baut den Befehl einer Aktion. docker sagt, dass er nur Rechte an Docker braucht.
+// Projekte fehlen hier: ihre Dateien nennt erst das Gerät (doAction).
+func command(r actionRequest, p *Probe) (cmd string, docker bool, err error) {
+	pkg := ""
+	if p != nil {
+		pkg = p.Pkg
+	}
+	ok := false
+	switch {
+	case r.Action == "reboot":
+		cmd, ok = "systemctl reboot || shutdown -r now", true
+	case r.Action == "refresh":
+		// Leer bei pacman: doAction sagt, dass nichts zu tun ist.
+		var uc struct{ refresh, upgrade, autoremove string }
+		uc, ok = updateCommands[pkg]
+		cmd = uc.refresh
+	case r.Action == "upgrade":
+		cmd = updateCommands[pkg].upgrade
+		ok = cmd != ""
+	case r.Action == "autoremove":
+		cmd = updateCommands[pkg].autoremove
+		ok = cmd != ""
+	case r.Action == "images.prune":
+		cmd, docker, ok = "docker image prune -a -f", true, true
+	case containerCommands[r.Action] != "":
+		cmd, docker, ok = containerCommands[r.Action]+" "+shQuote(r.Name), true, validContainer.MatchString(r.Name)
+	case strings.HasPrefix(r.Action, "guest."):
+		cmd, ok = guestCommand(r)
+	case strings.HasPrefix(r.Action, "package."):
+		cmd, ok = packageCommand(r)
+	}
+	if !ok {
+		return "", false, errBadAction
+	}
+	return cmd, docker, nil
+}
+
+// actionRun ist eine laufende oder beendete Aktion mit ihrer Ausgabe.
+type actionRun struct {
+	ID      string
+	Host    string
+	Request actionRequest
+	Started time.Time
+	Ended   time.Time
+	OK      bool
+	Error   string
+
+	mu  sync.Mutex
+	out bytes.Buffer
+}
+
+// maxRunOutput begrenzt die gemerkte Ausgabe einer Aktion.
+const maxRunOutput = 512 << 10
+
+func (r *actionRun) Write(b []byte) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.out.Len() < maxRunOutput {
+		r.out.Write(b[:min(len(b), maxRunOutput-r.out.Len())])
+	}
+	return len(b), nil
+}
+
+func (r *actionRun) running() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.Ended.IsZero()
+}
+
+func (r *actionRun) output() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.out.String()
+}
+
+// snapshot gibt eine Kopie für die Oberfläche.
+func (r *actionRun) snapshot() map[string]any {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return map[string]any{"id": r.ID, "host": r.Host, "action": r.Request.Action, "target": r.Request.Name, "started": r.Started,
+		"running": r.Ended.IsZero(), "ok": r.OK, "error": r.Error, "output": r.out.String()}
+}
+
+var errBadAction = errors.New("bad_action")
+var errBusy = errors.New("busy")
+
+// startAction startet eine Aktion im Hintergrund. Je Gerät läuft höchstens eine.
+func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, audit func(context.Context, ferrumnix.Claims, string) error) (*actionRun, error) {
+	if strings.HasPrefix(req.Action, "project.") {
+		if _, ok := projectCommand(req.Action, Project{}); !ok || !validProject.MatchString(req.Name) {
+			return nil, errBadAction
+		}
+	} else if _, _, err := command(req, m.get(h.ID).Probe); err != nil {
+		return nil, err
+	}
+	b := make([]byte, 8)
+	rand.Read(b)
+	r := &actionRun{ID: hex.EncodeToString(b), Host: h.ID, Request: req, Started: m.now()}
+	m.mu.Lock()
+	for _, x := range m.runs {
+		if x.Host == h.ID && x.running() {
+			m.mu.Unlock()
+			return nil, errBusy
+		}
+	}
+	m.runs[r.ID] = r
+	m.order = append(m.order, r.ID)
+	for len(m.order) > 50 {
+		delete(m.runs, m.order[0])
+		m.order = m.order[1:]
+	}
+	m.mu.Unlock()
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
+		defer cancel()
+		// Nie zugleich mit dem Suchen nach Updates im Hintergrund: beide wollen die Sperre der
+		// Paketverwaltung.
+		lock := m.hostLock(h.ID)
+		lock.Lock()
+		defer lock.Unlock()
+		err := m.doAction(ctx, h, req, r)
+		after := context.WithoutCancel(ctx)
+		// Erst den neuen Stand holen, dann die Aktion als beendet melden: die Oberfläche lädt ihn
+		// genau dann.
+		if req.Action != "reboot" {
+			m.check(after, h, strings.HasPrefix(req.Action, "guest."))
+			if req.Action == "refresh" || req.Action == "upgrade" || req.Action == "autoremove" {
+				if err == nil {
+					m.setNoSudo(h.ID, false)
+				}
+				m.countUpdates(after, h, false)
+			}
+		}
+		r.mu.Lock()
+		r.Ended, r.OK = m.now(), err == nil
+		if err != nil {
+			r.Error = errCode(err)
+			if r.Error == "probe_failed" {
+				r.Error = "action_failed"
+			}
+		}
+		r.mu.Unlock()
+		result := "ok"
+		if err != nil {
+			result = "failed: " + err.Error()
+		}
+		if audit != nil {
+			audit(after, user, fmt.Sprintf("%s on %s: %s", req.label(), h.Name, result))
+		}
+		m.publishTile(after, h)
+	}()
+	return r, nil
+}
+
+func (m *monitor) doAction(ctx context.Context, h Host, req actionRequest, r *actionRun) error {
+	s, err := m.open(ctx, h)
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+	direct := m.dockerDirect(h)
+	var cmd string
+	docker := false
+	if strings.HasPrefix(req.Action, "project.") {
+		out, err := s.dockerRun(ctx, direct, "docker compose ls -a --format json")
+		if err != nil {
+			return err
+		}
+		for _, p := range parseProjects(out) {
+			if p.Name == req.Name {
+				cmd, _ = projectCommand(req.Action, p)
+			}
+		}
+		if cmd == "" {
+			return errBadAction
+		}
+		docker = true
+	} else if cmd, docker, err = command(req, m.get(h.ID).Probe); err != nil {
+		return err
+	}
+	if cmd == "" {
+		fmt.Fprintln(r, "nothing to refresh, the package list is checked on every search")
+		return nil
+	}
+	fmt.Fprintf(r, "$ %s\n", cmd)
+	line, stdin := sudoWrap(h, s.pw, pathPrefix+cmd)
+	if docker && direct {
+		line, stdin = "sh -c "+shQuote(pathPrefix+cmd), ""
+	}
+	err = run(ctx, s.c, line, stdin, r)
+	if req.Action == "reboot" && err != nil && strings.Contains(err.Error(), "without exit status") {
+		// Die Verbindung bricht beim Neustart ab: das ist der Erfolg.
+		return nil
+	}
+	if err != nil && sudoRefused(r.output()) {
+		return errNoSudo
+	}
+	return err
+}
+
+func (m *monitor) runOf(id string) (*actionRun, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r, ok := m.runs[id]
+	return r, ok
+}

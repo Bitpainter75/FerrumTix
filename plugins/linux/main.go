@@ -1,7 +1,9 @@
 // Plugin "linux" für FerrumNix: prüft Linux-Geräte per SSH (Erreichbarkeit, Last, Speicher,
 // Platten, offene Updates, Neustart nötig, fehlgeschlagene Dienste), meldet Ausfälle und volle
-// Platten als Hinweis, zeigt eine Kachel in der Übersicht und spielt auf Wunsch Updates ein oder
-// startet ein Gerät neu. Auf den Geräten wird nichts installiert.
+// Platten als Hinweis, zeigt je Gerät eine Kachel in der Übersicht und spielt auf Wunsch Updates
+// ein oder startet ein Gerät neu. Hardware, Prozesse und Dienste liest es auf Abruf. Findet es auf
+// einem Gerät Docker, Proxmox VE oder Synology DSM, kommen deren Bereiche dazu (docker.go,
+// proxmox.go, dsm.go). Auf den Geräten wird nichts installiert.
 //
 // Umgebung: FERRUMTIX_LISTEN (Vorgabe :8080), FERRUMTIX_DATA (Vorgabe /data), FERRUMNIX_URL
 // (Adresse von FerrumNix im internen Netz, Vorgabe http://ferrumnix:8080).
@@ -47,17 +49,18 @@ func manifest() ferrumnix.Manifest {
 				{Name: "ssh", Type: "ssh-key", Label: ferrumnix.Text{"en": "SSH key", "de": "SSH-Schlüssel"}},
 				{Name: "password", Type: "password", Label: ferrumnix.Text{"en": "Password", "de": "Kennwort"}},
 			},
-			Notify:   true,
+			Notify: true,
 			// Server im Heimnetz und außerhalb (etwa ein gemieteter Server im Internet).
 			Outbound: []string{"home", "internet"},
 		},
 		Nav:   []ferrumnix.NavEntry{{Path: "", Label: ferrumnix.Text{"en": "Servers", "de": "Server"}, Icon: "server"}},
-		Tiles: []ferrumnix.Tile{{ID: "status", Kind: "status-list", Label: ferrumnix.Text{"en": "Servers", "de": "Server"}}},
-		Jobs:  []ferrumnix.JobSpec{{ID: "refresh", Every: "5m", Label: ferrumnix.Text{"en": "Check servers", "de": "Server prüfen"}}},
+		Tiles: []ferrumnix.Tile{{ID: "server", Kind: "facts", PerDevice: true, Label: ferrumnix.Text{"en": "Server", "de": "Server"}}},
+		Jobs:  []ferrumnix.JobSpec{{ID: "refresh", Every: "1m", Label: ferrumnix.Text{"en": "Check servers", "de": "Server prüfen"}}},
 		Notifications: map[string]ferrumnix.Text{
-			"host_down": {"en": "{host} is not reachable", "de": "{host} ist nicht erreichbar"},
-			"host_up":   {"en": "{host} is reachable again", "de": "{host} ist wieder erreichbar"},
-			"disk_full": {"en": "{host}: {mount} is {pct} % full", "de": "{host}: {mount} ist zu {pct} % voll"},
+			"host_down":     {"en": "{host} is not reachable", "de": "{host} ist nicht erreichbar"},
+			"host_up":       {"en": "{host} is reachable again", "de": "{host} ist wieder erreichbar"},
+			"disk_full":     {"en": "{host}: {mount} is {pct} % full", "de": "{host}: {mount} ist zu {pct} % voll"},
+			"raid_degraded": {"en": "{host}: array {name} is degraded ({state})", "de": "{host}: Verbund {name} ist beeinträchtigt ({state})"},
 		},
 		TimeoutSec: 120,
 		UI:         &ferrumnix.UI{Element: "ferrumtix-linux"},

@@ -23,6 +23,7 @@ var (
 	errHostKeyMissing = errors.New("host_key_unconfirmed")
 	errAuthFailed     = errors.New("auth_failed")
 	errConnect        = errors.New("connect_failed")
+	errNoSudo         = errors.New("no_sudo")
 )
 
 const dialTimeout = 15 * time.Second
@@ -155,9 +156,17 @@ func connect(ctx context.Context, sec secretSource, h Host) (*ssh.Client, string
 	return ssh.NewClient(c, chans, reqs), pw, nil
 }
 
-// run führt ein Kommando aus und liefert stdout; stdin wird bei Bedarf geschrieben (sudo -S).
-// Endet ctx, wird die Sitzung geschlossen.
+// run führt ein Kommando aus; stdout und stderr gehen zusammen nach out (Ausgabe einer Aktion).
+// stdin wird bei Bedarf geschrieben (sudo -S).
 func run(ctx context.Context, c *ssh.Client, cmd, stdin string, out io.Writer) error {
+	// stdout und stderr kommen aus zwei Goroutinen; ein gemeinsamer Puffer braucht eine Sperre.
+	w := &lockedWriter{w: out}
+	return runSplit(ctx, c, cmd, stdin, w, w)
+}
+
+// runSplit führt ein Kommando aus, stdout und stderr getrennt. Endet ctx, wird die Sitzung
+// geschlossen.
+func runSplit(ctx context.Context, c *ssh.Client, cmd, stdin string, out, errOut io.Writer) error {
 	s, err := c.NewSession()
 	if err != nil {
 		return err
@@ -166,19 +175,64 @@ func run(ctx context.Context, c *ssh.Client, cmd, stdin string, out io.Writer) e
 	if stdin != "" {
 		s.Stdin = strings.NewReader(stdin)
 	}
-	// stdout und stderr kommen aus zwei Goroutinen; ein gemeinsamer Puffer braucht eine Sperre.
-	w := &lockedWriter{w: out}
-	s.Stdout = w
-	s.Stderr = w
+	s.Stdout = out
+	s.Stderr = errOut
 	done := make(chan error, 1)
 	go func() { done <- s.Run(cmd) }()
 	select {
 	case err := <-done:
 		return err
 	case <-ctx.Done():
+		// Erst schließen und das Ende abwarten: danach schreibt niemand mehr in out.
 		s.Close()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			c.Close()
+			<-done
+		}
 		return ctx.Err()
 	}
+}
+
+// maxCapture begrenzt eine gelesene Ausgabe.
+const maxCapture = 8 << 20
+
+// limitedBuffer sammelt bis max Bytes, der Rest fällt still weg.
+type limitedBuffer struct {
+	bytes.Buffer
+	max int
+}
+
+func (l *limitedBuffer) Write(b []byte) (int, error) {
+	if room := l.max - l.Len(); room > 0 {
+		l.Buffer.Write(b[:min(len(b), room)])
+	}
+	return len(b), nil
+}
+
+// capture führt ein Kommando aus und gibt stdout. Verweigert sudo, ist der Fehler errNoSudo;
+// sonst zählt ein Fehlercode nur, wenn gar nichts herauskam.
+func capture(ctx context.Context, c *ssh.Client, cmd, stdin string) (string, error) {
+	out, errOut := &limitedBuffer{max: maxCapture}, &limitedBuffer{max: 16 << 10}
+	err := runSplit(ctx, c, cmd, stdin, out, errOut)
+	if err != nil && sudoRefused(errOut.String()) {
+		return "", errNoSudo
+	}
+	if err != nil && (out.Len() == 0 || ctx.Err() != nil) {
+		return "", err
+	}
+	return out.String(), nil
+}
+
+// sudoRefused erkennt an der Meldung, dass sudo den Befehl nicht ausgeführt hat.
+func sudoRefused(msg string) bool {
+	for _, s := range []string{"a password is required", "not in the sudoers", "incorrect password", "no password was provided", "is not allowed to", "may not run sudo", "sudo: not found", "sudo: command not found", "a terminal is required"} {
+		if strings.Contains(msg, s) {
+			return true
+		}
+	}
+	return false
 }
 
 // sudoWrap setzt sudo vor ein Kommando: mit Kennwort-Anmeldung über -S (Kennwort auf stdin),
@@ -188,9 +242,9 @@ func sudoWrap(h Host, pw, cmd string) (string, string) {
 		return "sh -c " + shQuote(cmd), ""
 	}
 	if pw != "" {
-		return "sudo -S -p '' sh -c " + shQuote(cmd), pw + "\n"
+		return "LC_ALL=C sudo -S -p '' sh -c " + shQuote(cmd), pw + "\n"
 	}
-	return "sudo -n sh -c " + shQuote(cmd), ""
+	return "LC_ALL=C sudo -n sh -c " + shQuote(cmd), ""
 }
 
 func shQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }

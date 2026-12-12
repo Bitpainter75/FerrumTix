@@ -32,6 +32,9 @@ type persona struct {
 	probe   string
 	refresh string
 	upgrade string
+	// parts sind die Antworten auf die übrigen Abfragen, nach der Marke des Skripts ("hardware",
+	// "processes", ...) bzw. "docker", "guests", "proxmox", "snapshots", "dsmroot".
+	parts map[string]string
 }
 
 func disk(mount string, totalGB, usedGB int64) string {
@@ -45,7 +48,8 @@ var personas = []persona{
 		probe: "kernel=6.8.0-49-generic\narch=x86_64\nhostname=nas\nos=Ubuntu 24.04.1 LTS\nosid=ubuntu\nuptime=1043200.12\nload=0.42 0.38 0.31\ncpus=4\n" +
 			"memtotal=16624107520\nmemavail=9814706176\nswaptotal=4294963200\nswapfree=4294963200\n" +
 			disk("/", 234, 88) + disk("/srv/data", 7452, 6903) +
-			"pkg=apt\nupdates=12\nsecurity=3\nreboot=1\nfailed=\ndocker=1\nsudo=1\n",
+			"raid=md0|raid5|UUUU\npkg=apt\nupdates=12\nsecurity=3\nremovable=linux-image-6.8.0-45-generic linux-modules-6.8.0-45-generic libllvm17t64\nreboot=1\nfailed=\ndocker=1\ndockersock=1\nsudo=1\n",
+		parts:   nasParts,
 		refresh: "Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease\nGet:2 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]\nGet:3 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]\nFetched 252 kB in 1s (310 kB/s)\nReading package lists... Done\n",
 		upgrade: "Reading package lists... Done\nBuilding dependency tree... Done\nCalculating upgrade... Done\nThe following packages will be upgraded:\n  libssl3t64 linux-firmware openssl python3-urllib3 tzdata\n12 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\nSetting up tzdata (2024b-0ubuntu0.24.04) ...\nSetting up openssl (3.0.13-0ubuntu3.4) ...\nProcessing triggers for libc-bin (2.39-0ubuntu8.3) ...\n",
 	},
@@ -54,7 +58,8 @@ var personas = []persona{
 		probe: "kernel=6.8.12-4-pve\narch=x86_64\nhostname=pve1\nos=Debian GNU/Linux 12 (bookworm)\nosid=debian\nuptime=2683411.90\nload=1.12 0.97 0.88\ncpus=16\n" +
 			"memtotal=67430203392\nmemavail=31205036032\nswaptotal=8589930496\nswapfree=8589930496\n" +
 			disk("/", 94, 31) + disk("/boot/efi", 1, 0) +
-			"pkg=apt\nupdates=0\nsecurity=0\nfailed=\ndocker=0\nsudo=1\n",
+			"zpool=rpool|1992864825344|892864825344|ONLINE\npve=8.3.2\npkg=apt\nupdates=0\nsecurity=0\nfailed=\ndocker=0\nsudo=1\n",
+		parts:   pveParts,
 		refresh: "Hit:1 http://deb.debian.org/debian bookworm InRelease\nHit:2 http://download.proxmox.com/debian/pve bookworm InRelease\nReading package lists... Done\n",
 		upgrade: "Reading package lists... Done\n0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\n",
 	},
@@ -78,7 +83,74 @@ var personas = []persona{
 	},
 }
 
+var diskstation = persona{
+	name: "diskstation",
+	probe: "kernel=4.4.302+\narch=x86_64\nhostname=diskstation\ndsm=7.2.2-72806\nos=Synology DSM 7.2.2-72806\nosid=dsm\nuptime=3110400.10\nload=0.61 0.55 0.49\ncpus=4\n" +
+		"memtotal=8201367552\nmemavail=5101367552\nswaptotal=5368709120\nswapfree=5100273664\n" +
+		disk("/volume1", 14300, 9870) + "raid=md2|raid5|UUUU\npkg=dsm\nfailed=\ndocker=1\nsudo=1\n",
+	refresh: "", upgrade: "",
+	parts: map[string]string{
+		"dsm":     "pkg|ContainerManager|Container Manager|24.0.2-1535|1\npkg|HyperBackup|Hyper Backup|4.1.2-4036|1\npkg|SnapshotReplication|Snapshot Replication|7.4.6-3921|1\npkg|SynologyPhotos|Synology Photos|1.7.2-10620|\n",
+		"dsmroot": "@@updates\n[{\"id\":\"HyperBackup\",\"version\":\"4.1.2-4040\"}]\n@@dsm\nAvailable update: DSM 7.2.2-72806 Update 2, patch type: smallupdate\n@@shares\nShare Enum Arguments: [0xF0F] ALL\n4 Listed:\ndocker\nhomes\nphoto\nvideo\n",
+	},
+}
+
+// nasParts und pveParts sind die erfundenen Einzelheiten zweier Server.
+var nasParts = map[string]string{
+	"hardware": "@@dmi\nsys_vendor=ASRockRack\nproduct_name=X570D4U\nboard_vendor=ASRockRack\nboard_name=X570D4U\nbios_vendor=American Megatrends Inc.\nbios_version=P1.40\nbios_date=05/19/2023\nvirt=none\n" +
+		"@@cpu\nModel name: AMD Ryzen 5 PRO 4650G\nCPU(s): 12\nSocket(s): 1\nCore(s) per socket: 6\nCPU max MHz: 4308.0000\n@@mem\n16624107520\n" +
+		"@@disks\nNAME=\"nvme0n1\" SIZE=\"250059350016\" ROTA=\"0\" TYPE=\"disk\" TRAN=\"nvme\" MODEL=\"Samsung SSD 970 EVO Plus 250GB\"\nNAME=\"sda\" SIZE=\"4000787030016\" ROTA=\"1\" TYPE=\"disk\" TRAN=\"sata\" MODEL=\"WDC WD40EFRX-68N\"\nNAME=\"sdb\" SIZE=\"4000787030016\" ROTA=\"1\" TYPE=\"disk\" TRAN=\"sata\" MODEL=\"WDC WD40EFRX-68N\"\n" +
+		"@@pci\n01:00.0 Non-Volatile memory controller: Samsung Electronics NVMe SSD Controller SM981\n03:00.0 Ethernet controller: Intel Corporation I210 Gigabit Network Connection\n" +
+		"@@net\neno1|inet|192.168.1.10/24\n@@mac\neno1|02:00:00:00:00:10|1000|up|1\neno2|02:00:00:00:00:11||down|1\n@@temp\nk10temp|Tctl|41250\nnvme|Composite|38850\n",
+	"processes": "@@hz\n100\n@@stat1\n1000.0 1\n812 (mariadbd) S 1 1 1 0 -1 4 0 0 0 0 100 0 0 0\n913 (python3) S 1 1 1 0 -1 4 0 0 0 0 100 0 0 0\n655 (dockerd) S 1 1 1 0 -1 4 0 0 0 0 100 0 0 0\n1 (systemd) S 1 1 1 0 -1 4 0 0 0 0 100 0 0 0\n" +
+		"@@stat2\n1001.0 1\n812 (mariadbd) S 1 1 1 0 -1 4 0 0 0 0 107 0 0 0\n913 (python3) S 1 1 1 0 -1 4 0 0 0 0 138 0 0 0\n655 (dockerd) S 1 1 1 0 -1 4 0 0 0 0 102 0 0 0\n1 (systemd) S 1 1 1 0 -1 4 0 0 0 0 100 0 0 0\n" +
+		"@@ps\n913 media 734003 93210 /usr/bin/python3 /opt/media/server.py --library /srv/data\n812 mysql 512400 1043100 /usr/sbin/mariadbd\n655 root 98400 1043150 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock\n1 root 13200 1043200 /usr/lib/systemd/systemd --system\n",
+	"services": "@@versions\nDocker|active|Docker version 27.3.1, build ce12230\nDocker Compose||Docker Compose version v2.29.7\nnginx|active|nginx version: nginx/1.24.0 (Ubuntu)\nPHP||PHP 8.3.6 (cli)\nPHP-FPM|active|PHP 8.3.6 (fpm-fcgi)\nMariaDB|active|mariadbd  Ver 10.11.8-MariaDB-0ubuntu0.24.04.1\nRedis|inactive|Redis server v=7.0.15\nPython||Python 3.12.3\nOpenSSH|active|OpenSSH_9.6p1 Ubuntu-3ubuntu13.5\nSamba|active|Version 4.19.5-Ubuntu\n" +
+		"@@units\ncron.service|running|Regular background program processing daemon\ndocker.service|running|Docker Application Container Engine\nmariadb.service|running|MariaDB 10.11.8 database server\nnginx.service|running|A high performance web server and a reverse proxy server\nphp8.3-fpm.service|running|The PHP 8.3 FastCGI Process Manager\nsmbd.service|running|Samba SMB Daemon\nssh.service|running|OpenBSD Secure Shell server\n",
+	"docker": "@@version\n27.3.1\n@@ps\n" +
+		`{"ID":"0123456789ab","Names":"home-assistant","Image":"ghcr.io/home-assistant/home-assistant:2024.12","State":"running","Status":"Up 12 days","Ports":"","Labels":"com.docker.compose.project=home"}` + "\n" +
+		`{"ID":"1123456789ab","Names":"mosquitto","Image":"eclipse-mosquitto:2","State":"running","Status":"Up 12 days (healthy)","Ports":"0.0.0.0:1883->1883/tcp","Labels":"com.docker.compose.project=home"}` + "\n" +
+		`{"ID":"2123456789ab","Names":"ferrumnix","Image":"ghcr.io/bitpainter75/ferrumnix:latest","State":"running","Status":"Up 3 days","Ports":"0.0.0.0:8080->8080/tcp","Labels":"com.docker.compose.project=ferrumnix"}` + "\n" +
+		`{"ID":"3123456789ab","Names":"old-test","Image":"alpine:3.19","State":"exited","Status":"Exited (0) 5 weeks ago","Ports":"","Labels":""}` + "\n" +
+		"@@projects\n" + `[{"Name":"ferrumnix","Status":"running(1)","ConfigFiles":"/srv/docker/ferrumnix/docker-compose.yml"},{"Name":"home","Status":"running(2)","ConfigFiles":"/srv/docker/home/docker-compose.yml"}]` + "\n@@df\nImages|9|1.84GB (32%)\n",
+	"logs": "2026-12-12T08:00:01Z starting up\n2026-12-12T08:00:02Z configuration loaded\n2026-12-12T08:00:03Z ready\n",
+}
+
+const pveGuests = `[{"type":"qemu","vmid":100,"name":"diskstation","node":"pve1","status":"running","cpu":0.062,"maxcpu":4,"mem":5368709120,"maxmem":8589934592,"maxdisk":34359738368,"uptime":2683000},{"type":"lxc","vmid":101,"name":"dns","node":"pve1","status":"running","cpu":0.004,"maxcpu":1,"mem":92274688,"maxmem":536870912,"uptime":2683000},{"type":"lxc","vmid":102,"name":"media","node":"pve1","status":"running","cpu":0.21,"maxcpu":6,"mem":2147483648,"maxmem":4294967296,"uptime":190800},{"type":"qemu","vmid":110,"name":"testing","node":"pve1","status":"stopped","maxcpu":2,"maxmem":4294967296},{"type":"qemu","vmid":9000,"name":"ubuntu-template","node":"pve1","status":"stopped","maxcpu":2,"maxmem":2147483648,"template":1}]` + "\n"
+
+var pveParts = map[string]string{
+	"guests": pveGuests,
+	"proxmox": "@@node\npve1\n@@version\n8.3.2\n@@guests\n" + pveGuests +
+		"@@storage\n" + `[{"storage":"local","type":"dir","content":"iso,vztmpl,backup","used":33285996544,"total":100861726720,"active":1},{"storage":"local-zfs","type":"zfspool","content":"images,rootdir","used":892864825344,"total":1992864825344,"active":1},{"storage":"nas","type":"nfs","content":"backup","used":5497558138880,"total":8001563222016,"active":1}]` +
+		"\n@@tasks\n" + `[{"starttime":1796958000,"endtime":1796958840,"status":"OK","id":"100","user":"root@pam"},{"starttime":1796957400,"endtime":1796957610,"status":"OK","id":"102","user":"root@pam"}]` + "\n",
+	"snapshots": `[{"name":"before_update","snaptime":1796853600,"description":"FerrumNix"},{"name":"current","description":"You are here!"}]` + "\n",
+}
+
+// partOf erkennt an der Marke oder am Befehl, welche Antwort gemeint ist.
+func partOf(cmd, stdin string) string {
+	if m, ok := strings.CutPrefix(stdin, "# ferrumtix:"); ok {
+		m, _, _ = strings.Cut(m, "\n")
+		return m
+	}
+	switch {
+	case strings.Contains(cmd, "synopkg checkupdateall"):
+		return "dsmroot"
+	case strings.Contains(cmd, "/snapshot --output"):
+		return "snapshots"
+	case strings.Contains(cmd, "@@tasks"):
+		return "proxmox"
+	case strings.Contains(cmd, "pvesh get /cluster"):
+		return "guests"
+	case strings.Contains(cmd, "docker logs"):
+		return "logs"
+	case strings.Contains(cmd, "docker ps"):
+		return "docker"
+	}
+	return ""
+}
+
 func main() {
+	personas = append(personas, diskstation)
 	keysPath := flag.String("keys", "", "authorized_keys file")
 	portsPath := flag.String("ports", "", "file to write \"name port\" lines to")
 	listen := flag.String("listen", "127.0.0.1", "address to listen on")
@@ -167,8 +239,14 @@ func session(ch ssh.Channel, reqs <-chan *ssh.Request, p persona) {
 		out := ""
 		switch {
 		case cmd == "sh -s":
-			io.Copy(io.Discard, ch)
-			out = p.probe
+			in, _ := io.ReadAll(ch)
+			if part := partOf(cmd, string(in)); part == "status" || part == "updates" {
+				out = p.probe
+			} else {
+				out = p.parts[part]
+			}
+		case partOf(cmd, "") != "":
+			out = p.parts[partOf(cmd, "")]
 		case strings.Contains(cmd, "reboot") || strings.Contains(cmd, "shutdown"):
 			out = ""
 		case strings.Contains(cmd, "upgrade") || strings.Contains(cmd, "update --auto") || strings.Contains(cmd, "-Syu"):

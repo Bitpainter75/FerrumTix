@@ -38,7 +38,7 @@ type Options struct {
 	// Jobs je ID aus dem Manifest.
 	Jobs map[string]JobFunc
 	// UI ist das ES-Modul der Oberfläche (Web Component, Name in Manifest.UI.Element).
-	UI []byte
+	UI  []byte
 	Log *slog.Logger
 	// Now und Client für Tests.
 	Now    func() time.Time

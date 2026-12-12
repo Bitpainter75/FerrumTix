@@ -6,47 +6,78 @@ import (
 	"strings"
 )
 
-// probeScript läuft per SSH auf dem Gerät (sh, ohne root) und gibt Zeilen "schlüssel=wert" aus.
+// pathPrefix: Programme, die nicht im PATH einer SSH-Sitzung ohne Anmelde-Shell stehen (sbin,
+// Synology DSM), werden trotzdem gefunden.
+const pathPrefix = "PATH=$PATH:/usr/local/bin:/usr/sbin:/sbin:/usr/syno/bin:/usr/syno/sbin; export PATH; LC_ALL=C; export LC_ALL\n"
+
+// statusScript läuft jede Minute per SSH auf dem Gerät (sh, ohne root, nur lesend) und gibt
+// Zeilen "schlüssel=wert" aus. Es ist absichtlich billig: Updates zählt updatesScript seltener.
+// Große Zahlen immer mit printf: mawk (Debian) schreibt sie sonst als 5.0164e+10.
 // Platten: nur lokale Dateisysteme (Netzfreigaben gehören zum NAS), je Gerät nur der erste
 // Einhängepunkt (btrfs-Subvolumes und Bind-Mounts zeigen sonst dieselbe Platte mehrfach).
-// Nur lesend; Updates werden aus dem Zwischenspeicher der Paketverwaltung gezählt, ohne ihn zu
-// erneuern (das tut "Updates suchen" mit sudo).
-const probeScript = `LC_ALL=C; export LC_ALL
+// "Neustart nötig" über fehlende Kernel-Module nur bei pacman und nie in Containern: in einem LXC
+// fehlen die Module des Wirts immer. md0 und md1 von DSM (System, Auslagerung) sind für alle
+// Einschübe angelegt und zeigen leere Plätze als fehlend; sie zählen nicht.
+const statusScript = "# ferrumtix:status\n" + pathPrefix + `
 echo "kernel=$(uname -r)"
 echo "arch=$(uname -m)"
 echo "hostname=$(hostname 2>/dev/null || cat /etc/hostname)"
-if [ -r /etc/os-release ]; then . /etc/os-release; echo "os=${PRETTY_NAME:-$NAME}"; echo "osid=$ID"; echo "oslike=$ID_LIKE"; fi
+if [ -r /etc.defaults/VERSION ] && [ -d /usr/syno ]; then
+  (. /etc.defaults/VERSION; f=; [ "${smallfixnumber:-0}" != 0 ] && f=" Update $smallfixnumber"; echo "dsm=$productversion-$buildnumber$f"; echo "os=Synology DSM $productversion-$buildnumber$f"); echo "osid=dsm"
+elif [ -r /etc/os-release ]; then (. /etc/os-release; echo "os=${PRETTY_NAME:-$NAME}"; echo "osid=$ID"); fi
+if command -v pveversion >/dev/null 2>&1; then echo "pve=$(pveversion 2>/dev/null | cut -d/ -f2)"; fi
 echo "uptime=$(cut -d' ' -f1 /proc/uptime)"
 echo "load=$(cut -d' ' -f1-3 /proc/loadavg)"
 echo "cpus=$(nproc 2>/dev/null || grep -c ^processor /proc/cpuinfo)"
-awk '/^MemTotal:/{print "memtotal="$2*1024} /^MemAvailable:/{print "memavail="$2*1024} /^SwapTotal:/{print "swaptotal="$2*1024} /^SwapFree:/{print "swapfree="$2*1024}' /proc/meminfo
-df -P -l -B1 -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs 2>/dev/null | awk 'NR>1 && $2>0 && !seen[$1]++ {print "disk="$6"|"$2"|"$3"|"$4}'
-if command -v apt-get >/dev/null 2>&1; then
-  echo "pkg=apt"
-  apt-get -s -o Debug::NoLocking=1 upgrade 2>/dev/null | awk '/^Inst /{n++; if ($0 ~ /[Ss]ecurity/) s++} END{print "updates="n+0; print "security="s+0}'
-elif command -v zypper >/dev/null 2>&1; then
-  echo "pkg=zypper"
-  zypper --non-interactive --no-refresh --quiet list-updates 2>/dev/null | awk -F'|' 'NR>2 && $1 ~ /v/ {n++} END{print "updates="n+0}'
-  zypper --non-interactive --no-refresh --quiet list-patches --category security 2>/dev/null | awk -F'|' 'NR>2 && $0 ~ /needed/ {s++} END{print "security="s+0}'
-elif command -v pacman >/dev/null 2>&1; then
-  echo "pkg=pacman"
-  if command -v checkupdates >/dev/null 2>&1; then
-    echo "updates=$(checkupdates 2>/dev/null | wc -l)"
-  else
-    echo "updates=$(pacman -Qu 2>/dev/null | wc -l)"
-  fi
-elif command -v dnf >/dev/null 2>&1; then
-  echo "pkg=dnf"
-  echo "updates=$(dnf -q -C check-update 2>/dev/null | awk 'NF==3 && $0 !~ /^(Last|Obsoleting)/' | wc -l)"
-fi
-if [ -f /var/run/reboot-required ] || [ -f /run/reboot-required ]; then echo "reboot=1"
-elif command -v zypper >/dev/null 2>&1 && [ -x /usr/bin/zypper ]; then zypper needs-rebooting >/dev/null 2>&1; [ $? -eq 102 ] && echo "reboot=1"
-elif [ ! -d "/usr/lib/modules/$(uname -r)" ] && [ ! -d "/lib/modules/$(uname -r)" ]; then echo "reboot=1"
+awk '/^MemTotal:/{printf "memtotal=%.0f\n", $2*1024} /^MemAvailable:/{printf "memavail=%.0f\n", $2*1024} /^SwapTotal:/{printf "swaptotal=%.0f\n", $2*1024} /^SwapFree:/{printf "swapfree=%.0f\n", $2*1024}' /proc/meminfo
+d=$(df -P -l -B1 -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs 2>/dev/null); f=1
+if [ -z "$d" ]; then d=$(df -P -k 2>/dev/null | awk 'NR==1 || /^\/dev\//'); f=1024; fi
+echo "$d" | awk -v f=$f 'NR>1 && $2>0 && !seen[$1]++ {printf "disk=%s|%.0f|%.0f|%.0f\n", $6, $2*f, $3*f, $4*f}'
+if [ -r /proc/mdstat ]; then awk -v syno=$([ -d /usr/syno ] && echo 1 || echo 0) '/^md/{n=$1; l=$4; if (syno && (n=="md0" || n=="md1")) n=""} /blocks/ && n!="" {if (match($0, /\[[U_]+\]/)) print "raid=" n "|" l "|" substr($0, RSTART+1, RLENGTH-2); n=""}' /proc/mdstat; fi
+if command -v zpool >/dev/null 2>&1; then zpool list -H -p -o name,size,alloc,health 2>/dev/null | awk '{print "zpool="$1"|"$2"|"$3"|"$4}'; fi
+if [ -d /usr/syno ]; then echo "pkg=dsm"
+elif command -v apt-get >/dev/null 2>&1; then echo "pkg=apt"
+elif command -v zypper >/dev/null 2>&1; then echo "pkg=zypper"
+elif command -v pacman >/dev/null 2>&1; then echo "pkg=pacman"
+elif command -v dnf >/dev/null 2>&1; then echo "pkg=dnf"; fi
+if [ -f /var/run/reboot-required ] || [ -f /run/reboot-required ] || [ -f /run/reboot-needed ]; then echo "reboot=1"
+elif command -v pacman >/dev/null 2>&1 && ! systemd-detect-virt -cq 2>/dev/null && [ ! -d "/usr/lib/modules/$(uname -r)" ]; then echo "reboot=1"
 fi
 if command -v systemctl >/dev/null 2>&1; then echo "failed=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | tr '\n' ' ')"; fi
-if command -v docker >/dev/null 2>&1; then echo "docker=1"; fi
-echo "sudo=$(sudo -n true 2>/dev/null && echo 1 || echo 0)"
+if command -v docker >/dev/null 2>&1; then echo "docker=1"; [ -w /var/run/docker.sock ] && echo "dockersock=1"; fi
+true
 `
+
+// updatesScript zählt die offenen Updates aus dem Zwischenspeicher der Paketverwaltung (ohne
+// root, ohne ihn zu erneuern) und prüft, ob sudo ohne Kennwort geht. Läuft seltener als
+// statusScript: es rechnet länger, checkupdates fragt die Spiegelserver, und ein vergeblicher
+// Versuch mit sudo steht jedes Mal im Protokoll des Geräts.
+const updatesScript = "# ferrumtix:updates\n" + pathPrefix + `
+if [ -d /usr/syno ]; then :
+elif command -v apt-get >/dev/null 2>&1; then
+  apt-get -s -o Debug::NoLocking=1 dist-upgrade 2>/dev/null </dev/null | awk '/^Inst /{n++; if ($0 ~ /[Ss]ecurity/) s++} END{print "updates="n+0; print "security="s+0}'
+  echo "removable=$(apt-get -s -o Debug::NoLocking=1 autoremove 2>/dev/null </dev/null | awk '/^Remv /{print $2}' | tr '\n' ' ')"
+elif command -v zypper >/dev/null 2>&1; then
+  zypper --non-interactive --no-refresh --quiet list-updates 2>/dev/null </dev/null | awk -F'|' 'NR>2 && $1 ~ /v/ {n++} END{print "updates="n+0}'
+  zypper --non-interactive --no-refresh --quiet list-patches --category security 2>/dev/null </dev/null | awk -F'|' 'NR>2 && $0 ~ /needed/ {s++} END{print "security="s+0}'
+elif command -v pacman >/dev/null 2>&1; then
+  if command -v checkupdates >/dev/null 2>&1; then echo "updates=$(checkupdates 2>/dev/null </dev/null | wc -l)"
+  else echo "updates=$(pacman -Qu 2>/dev/null | wc -l)"; fi
+elif command -v dnf >/dev/null 2>&1; then
+  echo "updates=$(dnf -q -C check-update 2>/dev/null </dev/null | awk 'NF==3 && $0 !~ /^(Last|Obsoleting)/' | wc -l)"
+fi
+echo "sudo=$(sudo -n true 2>/dev/null </dev/null && echo 1 || echo 0)"
+`
+
+// Raid ist ein Verbund (md oder ZFS-Pool). OK ist falsch, wenn eine Platte fehlt.
+type Raid struct {
+	Name  string `json:"name"`
+	Level string `json:"level"`
+	State string `json:"state"`
+	OK    bool   `json:"ok"`
+	Total int64  `json:"total,omitempty"`
+	Used  int64  `json:"used,omitempty"`
+}
 
 // Disk ist ein eingehängtes Dateisystem.
 type Disk struct {
@@ -79,20 +110,45 @@ type Probe struct {
 	SwapTotal int64     `json:"swapTotal"`
 	SwapFree  int64     `json:"swapFree"`
 	Disks     []Disk    `json:"disks"`
+	Raids     []Raid    `json:"raids"`
 	Pkg       string    `json:"pkg"`
-	Updates   int       `json:"updates"`
-	Security  int       `json:"security"`
 	Reboot    bool      `json:"reboot"`
 	Failed    []string  `json:"failed"`
 	Docker    bool      `json:"docker"`
-	Sudo      bool      `json:"sudo"`
+	PVE       string    `json:"pve,omitempty"` // Version von Proxmox VE
+	DSM       string    `json:"dsm,omitempty"` // Version von Synology DSM
+	// DockerSock: der Benutzer darf selbst an Docker, ohne sudo.
+	DockerSock bool `json:"dockerSock,omitempty"`
+	// Aus der selteneren Prüfung (updatesScript) bzw. mit sudo geholt, von jeder Abfrage
+	// übernommen (keepSlow).
+	Updates     int      `json:"updates"`
+	Security    int      `json:"security"`
+	Removable   []string `json:"removable,omitempty"` // nicht mehr benötigte Pakete (apt)
+	DSMUpdate   string   `json:"dsmUpdate,omitempty"` // Meldung von DSM über eine neue Fassung
+	Sudo        bool     `json:"sudo"`
+	GuestsUp    int      `json:"guestsUp,omitempty"`
+	GuestsTotal int      `json:"guestsTotal,omitempty"`
+	guestsAsked bool     // diese Abfrage hat nach den Gästen gefragt
 }
 
-// parseProbe liest die Ausgabe von probeScript. Unbekannte oder kaputte Zeilen fallen weg.
+// keepSlow übernimmt aus der vorigen Abfrage, was nur die selteneren Prüfungen liefern.
+func (p *Probe) keepSlow(prev *Probe) {
+	if prev == nil {
+		return
+	}
+	p.Updates, p.Security, p.Removable, p.DSMUpdate, p.Sudo = prev.Updates, prev.Security, prev.Removable, prev.DSMUpdate, prev.Sudo
+	p.GuestsUp, p.GuestsTotal = prev.GuestsUp, prev.GuestsTotal
+}
+
+// parseProbe liest die Ausgabe von statusScript. Unbekannte oder kaputte Zeilen fallen weg.
 func parseProbe(out string) Probe {
-	var p Probe
-	p.Disks = []Disk{}
-	p.Failed = []string{}
+	p := Probe{Disks: []Disk{}, Failed: []string{}, Raids: []Raid{}}
+	parseInto(&p, out)
+	return p
+}
+
+// parseInto liest Zeilen "schlüssel=wert" in p.
+func parseInto(p *Probe, out string) {
 	sc := bufio.NewScanner(strings.NewReader(out))
 	sc.Buffer(make([]byte, 64<<10), 1<<20)
 	num := func(s string) int64 {
@@ -144,8 +200,22 @@ func parseProbe(out string) Probe {
 					p.Disks = append(p.Disks, d)
 				}
 			}
+		case "raid":
+			if f := strings.Split(v, "|"); len(f) == 3 {
+				p.Raids = append(p.Raids, Raid{Name: f[0], Level: f[1], State: f[2], OK: !strings.Contains(f[2], "_")})
+			}
+		case "zpool":
+			if f := strings.Split(v, "|"); len(f) == 4 {
+				p.Raids = append(p.Raids, Raid{Name: f[0], Level: "zfs", State: f[3], OK: f[3] == "ONLINE", Total: num(f[1]), Used: num(f[2])})
+			}
+		case "pve":
+			p.PVE = v
+		case "dsm":
+			p.DSM = v
 		case "pkg":
 			p.Pkg = v
+		case "removable":
+			p.Removable = strings.Fields(v)
 		case "updates":
 			p.Updates = int(num(v))
 		case "security":
@@ -160,11 +230,12 @@ func parseProbe(out string) Probe {
 			}
 		case "docker":
 			p.Docker = v == "1"
+		case "dockersock":
+			p.DockerSock = v == "1"
 		case "sudo":
 			p.Sudo = v == "1"
 		}
 	}
-	return p
 }
 
 func hasDisk(list []Disk, mount string) bool {
@@ -174,14 +245,4 @@ func hasDisk(list []Disk, mount string) bool {
 		}
 	}
 	return false
-}
-
-// updateCommands sind die Befehle zum Einspielen der Updates je Paketverwaltung, ohne Rückfragen.
-// refresh erneuert nur die Paketlisten ("Updates suchen").
-var updateCommands = map[string]struct{ refresh, upgrade string }{
-	"apt":    {"apt-get update", "DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confold dist-upgrade"},
-	"zypper": {"zypper --non-interactive refresh", "zypper --non-interactive update --auto-agree-with-licenses"},
-	// pacman: kein "pacman -Sy" allein (Teil-Updates); checkupdates nutzt eine eigene Datenbank.
-	"pacman": {"", "pacman -Syu --noconfirm"},
-	"dnf":    {"dnf -y makecache", "dnf -y upgrade"},
 }

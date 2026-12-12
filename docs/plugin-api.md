@@ -57,7 +57,7 @@ For requests of an account the core adds `uid`, `user`, `admin`, `lang` and `rid
 | `permissions.notify` | May send notifications |
 | `permissions.outbound` | Where it connects to: `home`, `internet` (shown for consent) |
 | `nav` | Rail entries: `path`, `label`, `icon` |
-| `tiles` | Overview tiles: `id`, `kind` (`status-list`, `number`, `chart`), `label` |
+| `tiles` | Overview tiles: `id`, `kind` (`status-list`, `number`, `chart`, `facts`), `label`, `perDevice` (one tile per device, see Tiles) |
 | `jobs` | Recurring jobs: `id`, `every` (at least `1m`), `label` |
 | `notifications` | Texts per kind and language, with `{placeholders}` |
 | `maxBody`, `timeoutSec` | Limits for passed requests |
@@ -89,7 +89,8 @@ Only directly from private addresses and with the plugin token, under `/plugin-a
 |---|---|
 | `GET/PUT/DELETE /plugin-api/secrets/{name}` | Credentials, `name` from the manifest or `name:device` |
 | `POST /plugin-api/notify` | `{kind, vars, link, users, admins}`; shown in the bell and as push in the language of each account |
-| `PUT /plugin-api/tiles/{tile}` | Tile data, JSON up to 64 KB |
+| `PUT /plugin-api/tiles/{tile}` | Tile data, JSON up to 64 KB; with `perDevice` the name is `tile:device` |
+| `DELETE /plugin-api/tiles/{tile}` | Remove a tile, for example of a device that is gone |
 | `POST /plugin-api/audit` | `{requestId, userId, username, detail}` adds to the log |
 | `POST /plugin-api/jobs/{job}/result` | `{ok, message}` |
 | `GET /plugin-api/users` | Accounts with id, name, admin flag and language |
@@ -114,3 +115,8 @@ Data driven, drawn by FerrumNix:
 - `status-list`: `{items: [{name, state, detail, link}]}`, state `ok`, `warning`, `error`, `running` or `unknown`
 - `number`: `{value, unit, detail, level}`
 - `chart`: `{points: [numbers], unit, max, detail}`
+- `facts`: `{title, state, sub, link, rows: [{label, value, pct, state}]}`; `sub`, `label` and `value` are strings or texts per language, `pct` draws a bar
+
+With `perDevice` a tile exists once per device the plugin has reported (`PUT .../tiles/server:nas`).
+`title` is its name in the overview, and every account can show, hide and arrange it on its own. The
+device is `[a-z0-9][a-z0-9_.-]*`, up to 63 characters.

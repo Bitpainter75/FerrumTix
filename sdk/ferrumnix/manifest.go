@@ -24,11 +24,30 @@ type NavEntry struct {
 	Icon  string `json:"icon,omitempty"`
 }
 
-// Tile ist eine Kachel der Übersicht (status-list, number, chart).
+// Tile ist eine Kachel der Übersicht (status-list, number, chart, facts). Mit PerDevice meldet das
+// Plugin je Gerät eine eigene Kachel (Core.SetTile mit "<id>:<gerät>").
 type Tile struct {
-	ID    string `json:"id"`
-	Kind  string `json:"kind"`
+	ID        string `json:"id"`
+	Kind      string `json:"kind"`
+	Label     Text   `json:"label"`
+	PerDevice bool   `json:"perDevice,omitempty"`
+}
+
+// Facts sind die Daten einer Kachel der Art "facts": Zustand, eine Zeile darunter und Angaben.
+type Facts struct {
+	Title string    `json:"title"`
+	State string    `json:"state"`
+	Sub   Text      `json:"sub,omitempty"`
+	Link  string    `json:"link,omitempty"`
+	Rows  []FactRow `json:"rows"`
+}
+
+// FactRow ist eine Angabe; mit Pct zeichnet FerrumNix einen Balken, State färbt sie.
+type FactRow struct {
 	Label Text   `json:"label"`
+	Value Text   `json:"value"`
+	Pct   *int   `json:"pct,omitempty"`
+	State string `json:"state,omitempty"`
 }
 
 // JobSpec ist ein wiederkehrender Auftrag.

@@ -8,9 +8,9 @@ Each plugin is a small program in its own container next to FerrumNix. You only 
 
 | Plugin | What it does |
 |---|---|
-| **Linux servers** (`linux`) | Checks Linux machines over SSH, at home or on the internet: reachable, system, uptime, load, memory, disks, waiting updates (security updates counted separately), restart needed, failed services. Searches for and installs updates, restarts. Notifies when a server goes down or comes back and when a disk is almost full. Tile for the overview. Nothing is installed on the servers. |
+| **Linux servers** (`linux`) | Checks Linux machines over SSH, at home or on the internet: reachable, uptime, load, memory, disks, RAID and ZFS, waiting updates, restart needed, failed services. Shows hardware, processes and the versions of installed services. Installs updates, removes unneeded packages, restarts. Recognizes **Docker** (containers, compose projects, logs), **Proxmox VE** (guests, snapshots, backups) and **Synology DSM** (packages, shared folders, updates) on a server and shows the matching areas. Notifies when a server goes down, a disk is almost full or an array is degraded. One configurable tile per server for the overview. Nothing is installed on the servers. |
 
-More are planned (Proxmox, Docker, compose stacks, Synology DSM, an own NAS on Proxmox, availability checks). The interface for plugins is described in `docs/plugin-api.md`.
+More are planned (SSH terminal, availability checks, an own NAS on Proxmox). The interface for plugins is described in `docs/plugin-api.md`.
 
 ## Installing the Linux plugin
 

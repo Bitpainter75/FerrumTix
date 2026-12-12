@@ -118,7 +118,16 @@ func (c *Core) Notify(ctx context.Context, n Note) error {
 	return c.do(ctx, http.MethodPost, "/notify", n, nil)
 }
 
-// SetTile meldet die Werte einer Kachel.
+// DeleteTile entfernt die Kachel eines Geräts ("<kachel>:<gerät>").
+func (c *Core) DeleteTile(ctx context.Context, tile string) error {
+	err := c.do(ctx, http.MethodDelete, "/tiles/"+url.PathEscape(tile), nil, nil)
+	if errors.Is(err, ErrNotFound) {
+		return nil
+	}
+	return err
+}
+
+// SetTile meldet die Werte einer Kachel, je Gerät als "<kachel>:<gerät>".
 func (c *Core) SetTile(ctx context.Context, tile string, data any) error {
 	return c.do(ctx, http.MethodPut, "/tiles/"+url.PathEscape(tile), data, nil)
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/Bitpainter75/FerrumTix/sdk/ferrumnix"
@@ -31,12 +32,14 @@ type hostView struct {
 	Host
 	Status Status `json:"status"`
 	Level  string `json:"level"`
+	// TileFields ist die gültige Auswahl der Kachel (auch ohne eigene).
+	TileFields []string `json:"tileFields"`
 }
 
 func (a *api) view(h Host) hostView {
 	st := a.mon.get(h.ID)
 	st.NotifiedFull = nil
-	return hostView{Host: h, Status: st, Level: st.level()}
+	return hostView{Host: h, Status: st, Level: st.level(), TileFields: h.Tile.fields()}
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
@@ -56,7 +59,7 @@ func fail(w http.ResponseWriter, err error) {
 	case errors.Is(err, errHostInvalid), errors.Is(err, errBadAction):
 		ferrumnix.WriteError(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, errConnect), errors.Is(err, errAuthFailed), errors.Is(err, errHostKeyChanged),
-		errors.Is(err, errHostKeyMissing), errors.Is(err, errNoCredential):
+		errors.Is(err, errHostKeyMissing), errors.Is(err, errNoCredential), errors.Is(err, errNoSudo), errors.Is(err, context.DeadlineExceeded):
 		ferrumnix.WriteError(w, http.StatusUnprocessableEntity, errCode(err))
 	default:
 		ferrumnix.WriteError(w, http.StatusInternalServerError, "internal")
@@ -67,6 +70,14 @@ func fail(w http.ResponseWriter, err error) {
 type hostInput struct {
 	Host
 	Password string `json:"password"`
+}
+
+// refresh fragt ein Gerät ab, meldet seine Kachel und stößt die Zählung der Updates an, wenn sie
+// fällig ist.
+func (a *api) refresh(ctx context.Context, h Host) {
+	a.mon.check(ctx, h, true)
+	a.mon.publishTile(context.WithoutCancel(ctx), h)
+	a.mon.maybeCountUpdates(h)
 }
 
 // Handler beantwortet /api/... (vom Kern durchgereicht; der Kern hat Konto, Rechte und Netz
@@ -114,7 +125,7 @@ func (a *api) Handler() http.Handler {
 			return
 		}
 		h := in.Host
-		h.ID = ""
+		h.ID, h.Tile = "", TileConfig{}
 		if err := h.normalize(); err != nil {
 			fail(w, err)
 			return
@@ -135,7 +146,7 @@ func (a *api) Handler() http.Handler {
 				return
 			}
 		}
-		go a.mon.check(context.Background(), h)
+		go a.refresh(context.Background(), h)
 		ferrumnix.WriteJSON(w, http.StatusCreated, a.view(h))
 	})
 	mux.HandleFunc("PUT /api/hosts/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -149,7 +160,7 @@ func (a *api) Handler() http.Handler {
 			return
 		}
 		h := in.Host
-		h.ID = old.ID
+		h.ID, h.Tile, h.Disabled = old.ID, old.Tile, old.Disabled
 		if h.HostKey == "" || (h.Address == old.Address && h.Port == old.Port && strings.TrimSpace(in.HostKey) == "") {
 			h.HostKey = old.HostKey
 		}
@@ -175,7 +186,8 @@ func (a *api) Handler() http.Handler {
 		if h.Auth == "key" {
 			a.core.DeleteSecret(r.Context(), "password:"+h.ID)
 		}
-		go a.mon.check(context.Background(), h)
+		a.mon.resetSlow(h.ID)
+		go a.refresh(context.Background(), h)
 		ferrumnix.WriteJSON(w, http.StatusOK, a.view(h))
 	})
 	mux.HandleFunc("DELETE /api/hosts/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -187,7 +199,7 @@ func (a *api) Handler() http.Handler {
 		a.mon.forget(id)
 		a.core.DeleteSecret(r.Context(), "password:"+id)
 		a.core.DeleteSecret(r.Context(), "ssh:"+id)
-		a.mon.publishTile(context.WithoutCancel(r.Context()))
+		a.core.DeleteTile(context.WithoutCancel(r.Context()), tileName(id))
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("POST /api/hosts/{id}/check", func(w http.ResponseWriter, r *http.Request) {
@@ -196,8 +208,74 @@ func (a *api) Handler() http.Handler {
 			fail(w, errHostMissing)
 			return
 		}
-		a.mon.check(r.Context(), h)
-		a.mon.publishTile(context.WithoutCancel(r.Context()))
+		a.refresh(r.Context(), h)
+		ferrumnix.WriteJSON(w, http.StatusOK, a.view(h))
+	})
+	mux.HandleFunc("POST /api/check", func(w http.ResponseWriter, r *http.Request) {
+		a.mon.refreshAll(r.Context())
+		w.WriteHeader(http.StatusNoContent)
+	})
+	// Einzelheiten, jedes Mal frisch vom Gerät.
+	mux.HandleFunc("GET /api/hosts/{id}/{part}", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		res, err := a.mon.details(r.Context(), h, r.PathValue("part"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		ferrumnix.WriteJSON(w, http.StatusOK, res)
+	})
+	mux.HandleFunc("GET /api/hosts/{id}/guests/{type}/{vmid}/snapshots", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		vmid, _ := strconv.Atoi(r.PathValue("vmid"))
+		res, err := a.mon.snapshots(r.Context(), h, r.PathValue("type"), vmid)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		ferrumnix.WriteJSON(w, http.StatusOK, res)
+	})
+	mux.HandleFunc("GET /api/hosts/{id}/containers/{name}/logs", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		res, err := a.mon.containerLogs(r.Context(), h, r.PathValue("name"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		ferrumnix.WriteJSON(w, http.StatusOK, map[string]string{"log": res})
+	})
+	// Kachel in der Übersicht: was sie zeigt; all übernimmt die Auswahl für alle Geräte.
+	mux.HandleFunc("PUT /api/hosts/{id}/tile", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			TileConfig
+			All bool `json:"all"`
+		}
+		if !decode(w, r, &in) {
+			return
+		}
+		if err := a.hosts.setTile(r.PathValue("id"), in.TileConfig.normalize(), in.All); err != nil {
+			fail(w, err)
+			return
+		}
+		ctx := context.WithoutCancel(r.Context())
+		for _, h := range a.hosts.list() {
+			if in.All || h.ID == r.PathValue("id") {
+				a.mon.publishTile(ctx, h)
+			}
+		}
+		h, _ := a.hosts.get(r.PathValue("id"))
 		ferrumnix.WriteJSON(w, http.StatusOK, a.view(h))
 	})
 	mux.HandleFunc("POST /api/hosts/{id}/actions", func(w http.ResponseWriter, r *http.Request) {
@@ -206,14 +284,12 @@ func (a *api) Handler() http.Handler {
 			fail(w, errHostMissing)
 			return
 		}
-		var in struct {
-			Action string `json:"action"`
-		}
+		var in actionRequest
 		if !decode(w, r, &in) {
 			return
 		}
 		user, _ := ferrumnix.UserFrom(r.Context())
-		run, err := a.mon.startAction(h, in.Action, user, a.core.Audit)
+		run, err := a.mon.startAction(h, in, user, a.core.Audit)
 		if err != nil {
 			fail(w, err)
 			return

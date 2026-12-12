@@ -1,7 +1,9 @@
 // Oberfläche des Plugins "linux" als Web Component <ferrumtix-linux>. FerrumNix hängt das
 // Element in seine Seite /x/linux/... und setzt:
 //   el.ferrumnix  Bausteine des Kerns (get, post, api, confirm, ask, navigate, errorText, lang)
-//   el.path       Unterpfad: "" Liste, "add" neues Gerät, "hosts/<id>" Gerät, "hosts/<id>/edit"
+//   el.path       Unterpfad: "" Liste, "add" neues Gerät, "hosts/<id>" Gerät, "hosts/<id>/edit",
+//                 "hosts/<id>/<bereich>" (hardware, processes, services, docker, proxmox, dsm, tile)
+// Die Bereiche docker, proxmox und dsm erscheinen nur, wenn die Abfrage sie auf dem Gerät findet.
 // Ohne Shadow DOM, damit Farben und Knöpfe von FerrumNix gelten; eigene Regeln tragen den
 // Elementnamen als Präfix.
 
@@ -26,14 +28,29 @@ const T = {
     days: '{n} d', hours: '{n} h', minutes: '{n} min',
     confirmUpgrade: 'Install all updates on {name} now?', confirmReboot: 'Restart {name} now? Type the name to confirm.',
     confirmRemove: 'Remove {name}? Its stored credentials are deleted as well.', running: 'Running', done: 'Done', failedRun: 'Failed',
-    noSudo: 'sudo without password not available',
+    noSudo: 'sudo without password not available', sudoDenied: 'sudo refused the stored password',
+    autoremove: 'Remove unneeded packages', autoremoveN: 'Remove unneeded packages ({n})', confirmAutoremove: 'Remove packages on {name} that are no longer needed?',
+    counted: 'updates counted {when}', raid: 'Arrays', raidOk: 'healthy', raidBad: 'degraded ({s})', notTracked: 'reported only, install it in DSM', noData: 'Nothing found.',
+    reload: 'Refresh', loading: 'Loading from the server ...',
+    tab: { overview: 'Overview', hardware: 'Hardware', processes: 'Processes', services: 'Services', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', tile: 'Overview tile' },
+    hw: { product: 'Device', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualization', cpu: 'Processor', cores: '{c} cores, {t} threads', memory: 'Memory', disks: 'Disks', nets: 'Network', pci: 'Cards and controllers', temps: 'Temperatures', hdd: 'Hard disk', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtual', down: 'not connected' },
+    proc: { total: '{n} processes, the busiest are shown. 100 % CPU is one full core.', byCpu: 'By CPU', byMem: 'By memory', user: 'User', cpu: 'CPU', mem: 'Memory', age: 'Running for', cmd: 'Command' },
+    svc: { versions: 'Programs and versions', hint: 'Programs installed on the server itself. What runs in containers is listed under Docker.', units: 'Running services', active: 'running', inactive: 'stopped', failed: 'failed' },
+    dk: { containers: 'Containers', projects: 'Projects (compose)', none: 'No containers.', start: 'Start', stop: 'Stop', restart: 'Restart', remove: 'Remove', logs: 'Log', update: 'Update', prune: 'Remove unused images', images: '{n} images, {r} reclaimable',
+      cStop: 'Stop the container {name}?', cRemove: 'Remove the container {name}? Its volumes stay.', cUpdate: 'Fetch new images for {name} and recreate changed containers?', cPStop: 'Stop all containers of {name}?', cPrune: 'Remove all images that no container uses?' },
+    px: { guests: 'Virtual machines and containers', storage: 'Storage', backups: 'Latest backups', none: 'No guests on this node.', start: 'Start', shutdown: 'Shut down', stop: 'Power off', reboot: 'Restart', snapshots: 'Snapshots', backup: 'Back up', running: 'running', stopped: 'off', template: 'template',
+      newSnap: 'New snapshot', snapName: 'Name of the snapshot (letters, digits, _ and -)', noSnaps: 'No snapshots.', rollback: 'Roll back', del: 'Delete', chooseStorage: 'Where should the backup of {name} go?', noStorage: 'No storage of this node accepts backups.',
+      cShutdown: 'Shut down {name}?', cStop: 'Power off {name} at once? Unsaved data in it is lost.', cReboot: 'Restart {name}?', cRollback: 'Roll {name} back to the snapshot {snap}? Everything since then is lost.', cDel: 'Delete the snapshot {snap} of {name}?' },
+    ds: { packages: 'Packages', shares: 'Shared folders', start: 'Start', stop: 'Stop', running: 'running', stopped: 'stopped', update: 'update {v}', newDsm: 'New DSM version: {v}. Install it in DSM itself.', noRoot: 'Shared folders and updates need sudo (a user of the group administrators, signed in with password).', cStop: 'Stop the package {name}?' },
+    tl: { hint: 'This server has its own tile in the overview of FerrumNix. Choose what it shows. Where it stands, and whether you see it, you decide under Customize in the overview.', show: 'Show a tile for this server', all: 'Use this selection for all servers', saved: 'Saved',
+      f: { uptime: 'Up since', load: 'Load', memory: 'Memory', swap: 'Swap', disk: 'Fullest disk', disks: 'All disks', raid: 'Arrays (RAID, ZFS)', guests: 'Running guests (Proxmox)', updates: 'Updates', reboot: 'Restart needed', failed: 'Failed services', kernel: 'Kernel', address: 'Address', checked: 'Time of the check' } },
     err: {
       host_exists: 'A server with this name exists already.', host_invalid: 'Please check name, address, port and user.',
       host_not_found: 'The server was not found.', connect_failed: 'No connection to the server.', auth_failed: 'Sign-in failed.',
       host_key_changed: 'The host key of the server has changed. If that is expected, edit the server and confirm the new key.',
       host_key_unconfirmed: 'Please check and confirm the host key.', no_credential: 'No SSH key or password stored.',
       timeout: 'The server did not answer in time.', busy: 'An action is already running on this server.', bad_action: 'Not possible for this server.',
-      action_failed: 'The action failed, see the output.', probe_failed: 'The check failed.',
+      action_failed: 'The action failed, see the output.', probe_failed: 'The check failed.', no_sudo: 'This needs sudo, but the user may not use it (or only with a password).',
     },
   },
   de: {
@@ -56,14 +73,29 @@ const T = {
     days: '{n} T', hours: '{n} Std', minutes: '{n} Min',
     confirmUpgrade: 'Alle Updates auf {name} jetzt einspielen?', confirmReboot: '{name} jetzt neu starten? Gib zur Bestätigung den Namen ein.',
     confirmRemove: '{name} entfernen? Die gespeicherten Zugänge werden mit gelöscht.', running: 'Läuft', done: 'Fertig', failedRun: 'Fehlgeschlagen',
-    noSudo: 'sudo ohne Kennwort nicht verfügbar',
+    noSudo: 'sudo ohne Kennwort nicht verfügbar', sudoDenied: 'sudo hat das gespeicherte Kennwort abgelehnt',
+    autoremove: 'Unnötige Pakete entfernen', autoremoveN: 'Unnötige Pakete entfernen ({n})', confirmAutoremove: 'Nicht mehr benötigte Pakete auf {name} entfernen?',
+    counted: 'Updates gezählt {when}', raid: 'Verbünde', raidOk: 'in Ordnung', raidBad: 'beeinträchtigt ({s})', notTracked: 'nur gemeldet, bitte in DSM einspielen', noData: 'Nichts gefunden.',
+    reload: 'Aktualisieren', loading: 'Wird vom Server geladen ...',
+    tab: { overview: 'Überblick', hardware: 'Hardware', processes: 'Prozesse', services: 'Dienste', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', tile: 'Kachel' },
+    hw: { product: 'Gerät', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualisierung', cpu: 'Prozessor', cores: '{c} Kerne, {t} Threads', memory: 'Arbeitsspeicher', disks: 'Laufwerke', nets: 'Netzwerk', pci: 'Karten und Controller', temps: 'Temperaturen', hdd: 'Festplatte', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtuell', down: 'nicht verbunden' },
+    proc: { total: '{n} Prozesse, gezeigt sind die mit der meisten Last. 100 % CPU ist ein voller Kern.', byCpu: 'Nach CPU', byMem: 'Nach Speicher', user: 'Benutzer', cpu: 'CPU', mem: 'Speicher', age: 'Läuft seit', cmd: 'Befehl' },
+    svc: { versions: 'Programme und Versionen', hint: 'Programme, die auf dem Server selbst installiert sind. Was in Containern läuft, steht unter Docker.', units: 'Laufende Dienste', active: 'läuft', inactive: 'gestoppt', failed: 'fehlgeschlagen' },
+    dk: { containers: 'Container', projects: 'Projekte (compose)', none: 'Keine Container.', start: 'Starten', stop: 'Stoppen', restart: 'Neu starten', remove: 'Entfernen', logs: 'Log', update: 'Aktualisieren', prune: 'Unbenutzte Images entfernen', images: '{n} Images, davon frei zu machen: {r}',
+      cStop: 'Container {name} stoppen?', cRemove: 'Container {name} entfernen? Seine Volumes bleiben.', cUpdate: 'Neue Images für {name} holen und geänderte Container neu erstellen?', cPStop: 'Alle Container von {name} stoppen?', cPrune: 'Alle Images entfernen, die kein Container benutzt?' },
+    px: { guests: 'Virtuelle Maschinen und Container', storage: 'Speicher', backups: 'Letzte Sicherungen', none: 'Keine Gäste auf diesem Knoten.', start: 'Starten', shutdown: 'Herunterfahren', stop: 'Ausschalten', reboot: 'Neu starten', snapshots: 'Snapshots', backup: 'Sichern', running: 'läuft', stopped: 'aus', template: 'Vorlage',
+      newSnap: 'Neuer Snapshot', snapName: 'Name des Snapshots (Buchstaben, Ziffern, _ und -)', noSnaps: 'Keine Snapshots.', rollback: 'Zurückspielen', del: 'Löschen', chooseStorage: 'Wohin soll {name} gesichert werden?', noStorage: 'Kein Speicher dieses Knotens nimmt Sicherungen auf.',
+      cShutdown: '{name} herunterfahren?', cStop: '{name} sofort ausschalten? Nicht gespeicherte Daten darin gehen verloren.', cReboot: '{name} neu starten?', cRollback: '{name} auf den Snapshot {snap} zurückspielen? Alles seitdem geht verloren.', cDel: 'Snapshot {snap} von {name} löschen?' },
+    ds: { packages: 'Pakete', shares: 'Freigaben', start: 'Starten', stop: 'Stoppen', running: 'läuft', stopped: 'gestoppt', update: 'Update {v}', newDsm: 'Neue DSM-Fassung: {v}. Bitte in DSM selbst einspielen.', noRoot: 'Freigaben und Updates brauchen sudo (ein Benutzer der Gruppe administrators, angemeldet mit Kennwort).', cStop: 'Paket {name} stoppen?' },
+    tl: { hint: 'Dieser Server hat in der Übersicht von FerrumNix seine eigene Kachel. Wähle, was sie zeigt. Wo sie steht und ob du sie siehst, legst du in der Übersicht unter Anpassen fest.', show: 'Kachel für diesen Server zeigen', all: 'Auswahl für alle Server übernehmen', saved: 'Gespeichert',
+      f: { uptime: 'Läuft seit', load: 'Last', memory: 'Speicher', swap: 'Auslagerung', disk: 'Vollste Platte', disks: 'Alle Platten', raid: 'Verbünde (RAID, ZFS)', guests: 'Laufende Gäste (Proxmox)', updates: 'Updates', reboot: 'Neustart nötig', failed: 'Fehlgeschlagene Dienste', kernel: 'Kernel', address: 'Adresse', checked: 'Zeit der Prüfung' } },
     err: {
       host_exists: 'Einen Server mit diesem Namen gibt es schon.', host_invalid: 'Bitte prüfe Name, Adresse, Port und Benutzer.',
       host_not_found: 'Der Server wurde nicht gefunden.', connect_failed: 'Keine Verbindung zum Server.', auth_failed: 'Anmeldung fehlgeschlagen.',
       host_key_changed: 'Der Host-Schlüssel des Servers hat sich geändert. Wenn das so sein soll, bearbeite den Server und bestätige den neuen Schlüssel.',
       host_key_unconfirmed: 'Bitte prüfe und bestätige den Host-Schlüssel.', no_credential: 'Kein SSH-Schlüssel oder Kennwort gespeichert.',
       timeout: 'Der Server hat nicht rechtzeitig geantwortet.', busy: 'Auf diesem Server läuft schon eine Aktion.', bad_action: 'Für diesen Server nicht möglich.',
-      action_failed: 'Die Aktion ist fehlgeschlagen, siehe Ausgabe.', probe_failed: 'Die Prüfung ist fehlgeschlagen.',
+      action_failed: 'Die Aktion ist fehlgeschlagen, siehe Ausgabe.', probe_failed: 'Die Prüfung ist fehlgeschlagen.', no_sudo: 'Das braucht sudo, der Benutzer darf es aber nicht (oder nur mit Kennwort).',
     },
   },
 }
@@ -91,6 +123,9 @@ class FerrumTixLinux extends HTMLElement {
     this.form = null
     this.key = null
     this.timer = null
+    this.area = null // geladener Bereich {key, data, error, loading}
+    this.procSort = 'cpu'
+    this.sub = null // aufgeklappt: {key, kind: 'logs' | 'snapshots', name, guest, data, error}
   }
 
   get tr() {
@@ -99,7 +134,8 @@ class FerrumTixLinux extends HTMLElement {
   }
 
   t(key, vars = {}) {
-    let s = this.tr[key] ?? T.en[key] ?? key
+    const find = (o) => key.split('.').reduce((x, k) => x?.[k], o)
+    let s = find(this.tr) ?? find(T.en) ?? key
     for (const [k, v] of Object.entries(vars)) s = s.replaceAll('{' + k + '}', v)
     return s
   }
@@ -112,8 +148,11 @@ class FerrumTixLinux extends HTMLElement {
   set path(p) {
     const next = String(p || '').split('?')[0]
     if (next === this._path && this.hosts) return
+    const hostOf = (x) => x.split('/').slice(0, 2).join('/')
+    // Beim Wechsel zwischen den Bereichen eines Geräts bleibt die laufende Aktion sichtbar.
+    if (hostOf(next) !== hostOf(this._path)) this.run = null
     this._path = next
-    this.run = null
+    this.sub = null
     this.form = null
     this.error = ''
     this.load()
@@ -126,7 +165,8 @@ class FerrumTixLinux extends HTMLElement {
   connectedCallback() {
     this.load()
     this.timer = setInterval(() => {
-      if (!this.form && !document.hidden) this.load(true)
+      // Die Auswahl der Kachel nicht unter den Fingern neu zeichnen.
+      if (!this.form && !document.hidden && this.tab() !== 'tile') this.load(true)
     }, 30000)
   }
 
@@ -146,6 +186,33 @@ class FerrumTixLinux extends HTMLElement {
     const parts = this._path.split('/')
     if ((this._path === 'add' || parts[2] === 'edit') && !this.form) this.openForm(parts[0] === 'hosts' ? this.hostById(parts[1]) : null)
     this.render()
+    if (!quiet) this.loadPart()
+  }
+
+  // tab ist der offene Bereich eines Geräts, '' sonst.
+  tab() {
+    const p = this._path.split('/')
+    return p[0] === 'hosts' && p[1] ? p[2] || 'overview' : ''
+  }
+
+  // loadPart holt den offenen Bereich frisch vom Gerät. Antworten eines inzwischen verlassenen
+  // Bereichs werden verworfen.
+  async loadPart() {
+    const tab = this.tab()
+    if (!['hardware', 'processes', 'services', 'docker', 'proxmox', 'dsm'].includes(tab)) return
+    const id = this._path.split('/')[1]
+    const key = id + '/' + tab
+    const part = { key, data: this.area?.key === key ? this.area.data : null, error: '', loading: true }
+    this.area = part
+    this.render()
+    try {
+      part.data = await this.ferrumnix.get('/hosts/' + encodeURIComponent(id) + '/' + tab)
+    } catch (err) {
+      part.error = this.errText(err)
+      part.data = null
+    }
+    part.loading = false
+    if (this.area === part) this.render()
   }
 
   hostById(id) {
@@ -181,7 +248,7 @@ class FerrumTixLinux extends HTMLElement {
   }
 
   bar(used, total) {
-    const pct = total > 0 ? Math.round((used * 100) / total) : 0
+    const pct = total > 0 ? Math.floor((used * 100) / total) : 0
     const lvl = pct >= 90 ? 'error' : pct >= 75 ? 'warning' : 'ok'
     return `<span class="ftl-bar"><span class="${lvl}" style="width:${pct}%"></span></span><span class="ftl-pct">${pct} %</span>`
   }
@@ -195,11 +262,13 @@ class FerrumTixLinux extends HTMLElement {
       return `<span class="ftl-err">${esc(why)}</span>${st.lastOnline ? ` <span class="dim">${esc(this.t('since', { when: this.when(st.lastOnline) }))}</span>` : ''}`
     }
     const bits = []
-    if (p?.os) bits.push(esc(p.os))
+    if (p?.os) bits.push(esc(p.pve ? 'Proxmox VE ' + p.pve : p.os))
     if (p?.uptimeSec) bits.push(esc(this.t('uptime')) + ' ' + esc(this.uptime(p.uptimeSec)))
     if (p?.load?.length) bits.push(esc(this.t('load')) + ' ' + p.load.map((x) => x.toFixed(2)).join(' '))
     const badges = []
     if (p?.updates > 0) badges.push(`<span class="ftl-badge warn">${esc(this.t('updates'))}: ${p.updates}${p.security ? ' (' + esc(this.t('security', { n: p.security })) + ')' : ''}</span>`)
+    if (p?.dsmUpdate) badges.push(`<span class="ftl-badge warn">${esc(p.dsmUpdate)}</span>`)
+    for (const r of (p?.raids || []).filter((x) => !x.ok)) badges.push(`<span class="ftl-badge err">${esc(r.name)}: ${esc(r.state)}</span>`)
     if (p?.reboot) badges.push(`<span class="ftl-badge warn">${esc(this.t('rebootNeeded'))}</span>`)
     if (p?.failed?.length) badges.push(`<span class="ftl-badge err">${esc(this.t('failed'))}: ${p.failed.length}</span>`)
     return `<span class="dim">${bits.join(' · ')}</span>${badges.length ? '<span class="ftl-badges">' + badges.join('') + '</span>' : ''}`
@@ -210,6 +279,7 @@ class FerrumTixLinux extends HTMLElement {
     this.innerHTML = `${this.styles()}
       <div class="ftl-bar-top">
         <button class="accent" data-act="add">${esc(this.t('add'))}</button>
+        ${list.length ? `<button data-act="all" ${this.checking ? 'disabled' : ''}>${esc(this.t('refreshAll'))}</button>` : ''}
       </div>
       ${this.error ? `<p class="error">${esc(this.error)}</p>` : ''}
       ${this.hosts === null ? '' : list.length === 0 ? `<div class="card ftl-empty dim">${esc(this.t('none'))}</div>` : ''}
@@ -229,6 +299,18 @@ class FerrumTixLinux extends HTMLElement {
           .join('')}
       </div>`
     this.querySelector('[data-act="add"]')?.addEventListener('click', () => this.go('add'))
+    this.querySelector('[data-act="all"]')?.addEventListener('click', async () => {
+      this.error = ''
+      this.checking = true
+      this.render()
+      try {
+        await this.ferrumnix.post('/check')
+      } catch (err) {
+        this.error = this.errText(err)
+      }
+      this.checking = false
+      await this.load(true)
+    })
     this.querySelectorAll('[data-host]').forEach((a) =>
       a.addEventListener('click', (e) => {
         e.preventDefault()
@@ -245,49 +327,47 @@ class FerrumTixLinux extends HTMLElement {
     }
     const st = h.status || {}
     const p = st.probe
-    const facts = []
-    if (p) {
-      facts.push([this.t('os'), esc(p.os || p.osId || '')])
-      facts.push([this.t('kernel'), esc(`${p.kernel} (${p.arch})`)])
-      facts.push([this.t('uptime'), esc(this.uptime(p.uptimeSec))])
-      facts.push([this.t('load'), esc((p.load || []).map((x) => x.toFixed(2)).join(' ') + (p.cpus ? ` / ${p.cpus} CPU` : ''))])
-      if (p.memTotal) facts.push([this.t('memory'), this.bar(p.memTotal - p.memAvail, p.memTotal) + ` <span class="dim">${bytes(p.memTotal - p.memAvail)} / ${bytes(p.memTotal)}</span>`])
-      if (p.swapTotal) facts.push([this.t('swap'), this.bar(p.swapTotal - p.swapFree, p.swapTotal)])
-      facts.push([this.t('updates'), p.updates > 0 ? `${p.updates}${p.security ? ' (' + esc(this.t('security', { n: p.security })) + ')' : ''}` : esc(this.t('noUpdates'))])
-      if (p.reboot) facts.push(['', `<span class="ftl-badge warn">${esc(this.t('rebootNeeded'))}</span>`])
-      if (p.failed?.length) facts.push([this.t('failed'), esc(p.failed.join(', '))])
-    }
-    const disks = (p?.disks || [])
-      .map((d) => `<div class="ftl-row"><span class="ftl-lbl ftl-mono">${esc(d.mount)}</span>${this.bar(d.used, d.total)} <span class="dim">${esc(this.t('freeOf', { free: bytes(d.free), total: bytes(d.total) }))}</span></div>`)
-      .join('')
+    const tab = this.tab()
     const canAct = st.online && p
     const run = this.run
+    const apt = p?.pkg === 'apt'
+    const dsm = p?.pkg === 'dsm'
+    const tabs = ['overview', 'hardware', 'processes', 'services', ...(p?.docker ? ['docker'] : []), ...(p?.pve ? ['proxmox'] : []), ...(p?.dsm ? ['dsm'] : []), 'tile']
+    const scroll = this.querySelector('.ftl-tabs')?.scrollLeft || 0
     this.innerHTML = `${this.styles()}
       <p class="ftl-back"><a href="/x/linux" data-act="back">${esc(this.t('back'))}</a></p>
       <div class="card ftl-detail">
         <div class="ftl-head"><span class="ftl-dot ${esc(h.level)}"></span><strong class="ftl-big">${esc(h.name)}</strong><span class="dim ftl-mono">${esc(h.user)}@${esc(h.address)}:${h.port}</span></div>
-        <p class="dim ftl-small">${st.checked ? esc(this.t('checked', { when: this.when(st.checked) })) : esc(this.t('never'))}${!st.online && st.checked ? ' · <span class="ftl-err">' + esc(this.tr.err[st.error] || this.t('offline')) + '</span>' : ''}</p>
-        <div class="ftl-actions">
+        <p class="dim ftl-small">${st.checked ? esc(this.t('checked', { when: this.when(st.checked) })) : esc(this.t('never'))}${st.updatesChecked ? ' · ' + esc(this.t('counted', { when: this.when(st.updatesChecked) })) : ''}${!st.online && st.checked ? ' · <span class="ftl-err">' + esc(this.tr.err[st.error] || this.t('offline')) + '</span>' : ''}</p>
+        <div class="ftl-tabs">${tabs.map((x) => `<button data-tab="${x}" class="${x === tab ? 'on' : ''}" ${x === tab ? 'aria-current="page"' : ''}>${esc(this.t('tab.' + x))}</button>`).join('')}</div>
+        ${tab !== 'overview' ? '' : `<div class="ftl-actions">
           <button data-act="check">${esc(this.t('check'))}</button>
-          <button data-act="refresh" ${canAct ? '' : 'disabled'}>${esc(this.t('refresh'))}</button>
-          <button data-act="upgrade" ${canAct ? '' : 'disabled'}>${esc(this.t('upgrade'))}</button>
+          ${dsm ? '' : `<button data-act="refresh" ${canAct ? '' : 'disabled'}>${esc(this.t('refresh'))}</button>
+          <button data-act="upgrade" ${canAct ? '' : 'disabled'}>${esc(this.t('upgrade'))}</button>`}
+          ${apt ? `<button data-act="autoremove" ${canAct ? '' : 'disabled'}>${esc(p.removable?.length ? this.t('autoremoveN', { n: p.removable.length }) : this.t('autoremove'))}</button>` : ''}
           <button data-act="reboot" ${canAct ? '' : 'disabled'}>${esc(this.t('reboot'))}</button>
           <span class="ftl-grow"></span>
           <button data-act="edit">${esc(this.t('edit'))}</button>
           <button data-act="remove">${esc(this.t('remove'))}</button>
-        </div>
-        ${canAct && !p.sudo && h.user !== 'root' && h.auth !== 'password' ? `<p class="dim ftl-small">${esc(this.t('noSudo'))}. ${esc(this.t('sudoHint', { user: h.user }))}</p>` : ''}
+        </div>`}
+        ${canAct && !p.sudo && h.user !== 'root' && (h.auth !== 'password' || st.noSudo) && st.updatesChecked && tab !== 'tile' ? `<p class="dim ftl-small">${esc(this.t(h.auth === 'password' ? 'sudoDenied' : 'noSudo'))}. ${esc(this.t('sudoHint', { user: h.user }))}</p>` : ''}
         ${this.error ? `<p class="error">${esc(this.error)}</p>` : ''}
-        ${run ? `<div class="ftl-run"><div class="ftl-small"><strong>${esc(this.t(run.action))}</strong> · ${esc(run.running ? this.t('running') : run.ok ? this.t('done') : this.t('failedRun'))}${run.error ? ' · ' + esc(this.tr.err[run.error] || run.error) : ''}</div><pre class="ftl-out">${esc(run.output)}</pre></div>` : ''}
-        ${facts.length ? `<dl class="ftl-facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>` : ''}
-        ${disks ? `<h3 class="ftl-h3">${esc(this.t('disks'))}</h3>${disks}` : ''}
+        ${run ? `<div class="ftl-run"><div class="ftl-small"><strong>${esc(this.runTitle(run))}</strong> · ${esc(run.running ? this.t('running') : run.ok ? this.t('done') : this.t('failedRun'))}${run.error ? ' · ' + esc(this.tr.err[run.error] || run.error) : ''}</div><pre class="ftl-out ftl-run-out">${esc(run.output)}</pre></div>` : ''}
+        ${tab === 'overview' ? this.overviewHTML(p) : tab === 'tile' ? this.tileHTML(h) : this.partHTML(tab)}
       </div>`
+    this.querySelector('.ftl-tabs').scrollLeft = scroll
+    this.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => this.go('hosts/' + h.id + (b.dataset.tab === 'overview' ? '' : '/' + b.dataset.tab))))
+    this.wirePart(h)
     const on = (act, fn) => this.querySelector(`[data-act="${act}"]`)?.addEventListener('click', fn)
     on('back', (e) => (e.preventDefault(), this.go('')))
     on('check', () => this.check(h))
     on('refresh', () => this.action(h, 'refresh'))
     on('upgrade', async () => {
       if (await this.ferrumnix.confirm(this.t('confirmUpgrade', { name: h.name }))) this.action(h, 'upgrade')
+    })
+    on('autoremove', async () => {
+      const list = p.removable || []
+      if (await this.ferrumnix.confirm(this.t('confirmAutoremove', { name: h.name }), { details: list.slice(0, 40).join(', ') + (list.length > 40 ? ' ...' : '') })) this.action(h, 'autoremove')
     })
     on('reboot', async () => {
       const typed = await this.ferrumnix.ask(this.t('confirmReboot', { name: h.name }), '')
@@ -304,8 +384,238 @@ class FerrumTixLinux extends HTMLElement {
         this.render()
       }
     })
-    const out = this.querySelector('.ftl-out')
+    const out = this.querySelector('.ftl-run-out')
     if (out) out.scrollTop = out.scrollHeight
+  }
+
+  // --- Bereiche eines Geräts ---
+
+  overviewHTML(p) {
+    if (!p) return ''
+    const facts = []
+    facts.push([this.t('os'), esc(p.os || p.osId || '') + (p.pve ? ` <span class="ftl-badge">Proxmox VE ${esc(p.pve)}</span>` : '')])
+    facts.push([this.t('kernel'), esc(`${p.kernel} (${p.arch})`)])
+    facts.push([this.t('uptime'), esc(this.uptime(p.uptimeSec))])
+    facts.push([this.t('load'), esc((p.load || []).map((x) => x.toFixed(2)).join(' ') + (p.cpus ? ` / ${p.cpus} CPU` : ''))])
+    if (p.memTotal) facts.push([this.t('memory'), this.bar(p.memTotal - p.memAvail, p.memTotal) + ` <span class="dim">${bytes(p.memTotal - p.memAvail)} / ${bytes(p.memTotal)}</span>`])
+    if (p.swapTotal) facts.push([this.t('swap'), this.bar(p.swapTotal - p.swapFree, p.swapTotal)])
+    facts.push([this.t('updates'), p.dsmUpdate ? `<span class="ftl-badge warn">${esc(p.dsmUpdate)}</span> <span class="dim">${esc(this.t('notTracked'))}</span>` : p.updates > 0 ? `${p.updates}${p.security ? ' (' + esc(this.t('security', { n: p.security })) + ')' : ''}` : esc(this.t('noUpdates'))])
+    if (p.reboot) facts.push(['', `<span class="ftl-badge warn">${esc(this.t('rebootNeeded'))}</span>`])
+    if (p.failed?.length) facts.push([this.t('failed'), `<span class="ftl-err">${esc(p.failed.join(', '))}</span>`])
+    const row = (name, used, total) => `<div class="ftl-row"><span class="ftl-lbl ftl-mono" title="${esc(name)}">${esc(name)}</span>${this.bar(used, total)} <span class="dim">${esc(this.t('freeOf', { free: bytes(total - used), total: bytes(total) }))}</span></div>`
+    const disks = (p.disks || []).map((d) => `<div class="ftl-row"><span class="ftl-lbl ftl-mono" title="${esc(d.mount)}">${esc(d.mount)}</span>${this.bar(d.used, d.total)} <span class="dim">${esc(this.t('freeOf', { free: bytes(d.free), total: bytes(d.total) }))}</span></div>`).join('')
+    const raids = (p.raids || []).map((r) => `<div class="ftl-row"><span class="ftl-dot ${r.ok ? 'ok' : 'error'}"></span><strong class="ftl-mono">${esc(r.name)}</strong><span class="dim">${esc(r.level)}</span><span class="${r.ok ? '' : 'ftl-err'}">${esc(r.ok ? this.t('raidOk') : this.t('raidBad', { s: r.state }))}</span></div>${r.total ? row(r.name, r.used, r.total) : ''}`).join('')
+    return `<dl class="ftl-facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>
+      ${disks ? `<h3 class="ftl-h3">${esc(this.t('disks'))}</h3>${disks}` : ''}
+      ${raids ? `<h3 class="ftl-h3">${esc(this.t('raid'))}</h3>${raids}` : ''}`
+  }
+
+  partHTML(tab) {
+    const part = this.area
+    const head = `<div class="ftl-actions"><button data-act="reload" ${part?.loading ? 'disabled' : ''}>${esc(this.t('reload'))}</button>${part?.loading ? `<span class="dim ftl-small">${esc(this.t('loading'))}</span>` : ''}</div>`
+    if (part?.error) return head + `<p class="error">${esc(part.error)}</p>`
+    const d = part?.data
+    if (!d) return head
+    return head + this[tab + 'HTML'](d)
+  }
+
+  h3(text) {
+    return `<h3 class="ftl-h3">${esc(text)}</h3>`
+  }
+
+  table(heads, rows) {
+    if (!rows.length) return `<p class="dim">${esc(this.t('noData'))}</p>`
+    return `<div class="ftl-tw"><table class="ftl-table">${heads ? `<thead><tr>${heads.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+  }
+
+  // doBtn ist ein Knopf, der eine Aktion startet; ask ist der Schlüssel der Rückfrage.
+  doBtn(label, req, ask = '', vars = {}) {
+    const blocked = this.run?.running
+    return `<button class="ftl-mini" ${blocked ? 'disabled' : ''} data-do="${esc(JSON.stringify(req))}" ${ask ? `data-ask="${esc(this.t(ask, vars))}"` : ''}>${esc(label)}</button>`
+  }
+
+  state(cls, text) {
+    return `<span class="ftl-state"><span class="ftl-dot ${cls}"></span>${esc(text)}</span>`
+  }
+
+  hardwareHTML(d) {
+    const f = []
+    const add = (k, v) => v && f.push([this.t('hw.' + k), v])
+    add('product', esc([d.vendor, d.product].filter(Boolean).join(' ')))
+    add('board', esc(d.board))
+    add('bios', esc(d.bios))
+    add('virt', d.virt && d.virt !== 'none' ? esc(d.virt) : '')
+    add('cpu', esc(d.cpu) + `<span class="dim">${d.sockets > 1 ? d.sockets + ' x, ' : ''}${esc(this.t('hw.cores', { c: d.cores, t: d.threads }))}${d.maxMhz ? ', ' + (d.maxMhz / 1000).toFixed(1) + ' GHz' : ''}</span>`)
+    add('memory', d.memory ? esc(bytes(d.memory)) : '')
+    return `<dl class="ftl-facts">${f.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>
+      ${d.disks.length ? this.h3(this.t('hw.disks')) + this.table(null, d.disks.map((x) => [`<span class="ftl-mono">${esc(x.name)}</span>`, esc(x.model), esc(this.t('hw.' + x.kind)), esc(bytes(x.size))])) : ''}
+      ${d.nets.length ? this.h3(this.t('hw.nets')) + this.table(null, d.nets.map((x) => [this.state(x.up ? 'ok' : '', x.name), x.addrs.length ? x.addrs.map(esc).join('<br>') : `<span class="dim">${x.up ? '' : esc(this.t('hw.down'))}</span>`, x.speed ? (x.speed >= 1000 ? x.speed / 1000 + ' Gbit/s' : x.speed + ' Mbit/s') : '', `<span class="ftl-mono dim">${esc(x.mac)}</span>`])) : ''}
+      ${d.temps.length ? this.h3(this.t('hw.temps')) + this.table(null, d.temps.map((x) => [esc(x.name), esc(x.value.toFixed(0)) + ' °C'])) : ''}
+      ${d.pci.length ? this.h3(this.t('hw.pci')) + `<ul class="ftl-ul">${d.pci.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`
+  }
+
+  processesHTML(d) {
+    const key = this.procSort === 'cpu' ? 'cpu' : 'memory'
+    const list = d.items.slice().sort((a, b) => b[key] - a[key]).slice(0, 50)
+    return `<p class="dim ftl-small">${esc(this.t('proc.total', { n: d.total }))}</p>
+      <div class="ftl-actions"><button class="ftl-mini ${key === 'cpu' ? 'ftl-on' : ''}" data-sort="cpu">${esc(this.t('proc.byCpu'))}</button><button class="ftl-mini ${key === 'memory' ? 'ftl-on' : ''}" data-sort="memory">${esc(this.t('proc.byMem'))}</button></div>
+      ${this.table(['PID', this.t('proc.user'), this.t('proc.cpu'), this.t('proc.mem'), this.t('proc.age'), this.t('proc.cmd')],
+        list.map((x) => [x.pid, esc(x.user), x.cpu.toFixed(1) + ' %', esc(bytes(x.memory)), esc(this.uptime(x.ageSec)), `<span class="ftl-mono ftl-cmd" title="${esc(x.command)}">${esc(x.command)}</span>`]))}`
+  }
+
+  servicesHTML(d) {
+    const cls = { active: 'ok', failed: 'error', inactive: '', running: 'ok' }
+    return `${this.h3(this.t('svc.versions'))}<p class="dim ftl-small">${esc(this.t('svc.hint'))}</p>
+      ${this.table(null, d.versions.map((x) => [`<strong>${esc(x.name)}</strong>`, `<span class="ftl-mono">${esc(x.version)}</span>`, x.state ? this.state(cls[x.state] || '', this.t('svc.' + x.state)) : '']))}
+      ${d.units.length ? this.h3(this.t('svc.units') + ' (' + d.units.length + ')') + this.table(null, d.units.map((x) => [this.state(cls[x.state] ?? '', x.name), `<span class="dim">${esc(x.description)}</span>`])) : ''}`
+  }
+
+  dockerHTML(d) {
+    const busy = this.sub?.kind === 'logs' ? this.sub : null
+    const rows = d.containers.map((x) => {
+      const up = x.state === 'running'
+      const cls = x.health === 'unhealthy' || x.state === 'dead' || x.state === 'restarting' ? 'error' : up ? 'ok' : ''
+      const btns = [
+        up ? this.doBtn(this.t('dk.restart'), { action: 'container.restart', name: x.name }) + this.doBtn(this.t('dk.stop'), { action: 'container.stop', name: x.name }, 'dk.cStop', { name: x.name })
+          : this.doBtn(this.t('dk.start'), { action: 'container.start', name: x.name }) + this.doBtn(this.t('dk.remove'), { action: 'container.remove', name: x.name }, 'dk.cRemove', { name: x.name }),
+        `<button class="ftl-mini" data-logs="${esc(x.name)}">${esc(this.t('dk.logs'))}</button>`,
+      ].join('')
+      return `<div class="ftl-item"><div class="ftl-item-main">${this.state(cls, x.name)}<span class="dim ftl-mono">${esc(x.image)}</span><span class="dim ftl-small">${esc(x.status)}${x.project ? ' · ' + esc(x.project) : ''}${x.ports ? ' · ' + esc(x.ports) : ''}</span></div><div class="ftl-btns">${btns}</div></div>
+        ${busy?.name === x.name ? `<pre class="ftl-out ftl-log">${esc(busy.error || (busy.data ?? this.t('loading')))}</pre>` : ''}`
+    })
+    const projects = d.projects.map((x) => {
+      const v = { name: x.name }
+      return `<div class="ftl-item"><div class="ftl-item-main">${this.state(/running/.test(x.status) ? 'ok' : '', x.name)}<span class="dim ftl-small">${esc(x.status)}</span><span class="dim ftl-mono">${esc(x.files)}</span></div>
+        <div class="ftl-btns">${this.doBtn(this.t('dk.update'), { action: 'project.update', ...v }, 'dk.cUpdate', v)}${this.doBtn(this.t('dk.start'), { action: 'project.start', ...v })}${this.doBtn(this.t('dk.restart'), { action: 'project.restart', ...v })}${this.doBtn(this.t('dk.stop'), { action: 'project.stop', ...v }, 'dk.cPStop', v)}</div></div>`
+    })
+    return `${projects.length ? this.h3(this.t('dk.projects')) + projects.join('') : ''}
+      ${this.h3(`${this.t('dk.containers')} (${d.containers.length})`)}${rows.join('') || `<p class="dim">${esc(this.t('dk.none'))}</p>`}
+      <div class="ftl-actions"><span class="dim ftl-small">Docker ${esc(d.version)} · ${esc(this.t('dk.images', { n: d.images, r: d.reclaim || '0B' }))}</span>${this.doBtn(this.t('dk.prune'), { action: 'images.prune' }, 'dk.cPrune')}</div>`
+  }
+
+  proxmoxHTML(d) {
+    const guests = d.guests.map((g) => {
+      const v = { name: g.name || String(g.id) }
+      const r = { type: g.type, id: g.id }
+      const up = g.status === 'running'
+      const open = this.sub?.kind === 'snapshots' && this.sub.guest === g.id ? this.sub : null
+      const btns = g.template ? '' : [
+        up ? this.doBtn(this.t('px.shutdown'), { action: 'guest.shutdown', ...r }, 'px.cShutdown', v) + this.doBtn(this.t('px.reboot'), { action: 'guest.reboot', ...r }, 'px.cReboot', v) + this.doBtn(this.t('px.stop'), { action: 'guest.stop', ...r }, 'px.cStop', v)
+          : this.doBtn(this.t('px.start'), { action: 'guest.start', ...r }),
+        `<button class="ftl-mini ${open ? 'ftl-on' : ''}" data-snaps="${g.id}">${esc(this.t('px.snapshots'))}</button>`,
+        `<button class="ftl-mini" data-backup="${g.id}" ${this.run?.running ? 'disabled' : ''}>${esc(this.t('px.backup'))}</button>`,
+      ].join('')
+      const usage = up ? `CPU ${(g.cpu * 100).toFixed(0)} % / ${g.cpus} · ${esc(this.t('memory'))} ${bytes(g.mem)} / ${bytes(g.maxMem)} · ${esc(this.t('uptime'))} ${esc(this.uptime(g.uptime))}` : `${g.cpus} CPU · ${bytes(g.maxMem)}`
+      const snaps = !open ? '' : `<div class="ftl-sub">${open.error ? `<p class="error">${esc(open.error)}</p>` : !open.data ? `<p class="dim">${esc(this.t('loading'))}</p>`
+        : `${open.data.length ? open.data.map((x) => `<div class="ftl-item"><div class="ftl-item-main"><strong>${esc(x.name)}</strong><span class="dim ftl-small">${esc(this.when(x.at))}${x.description ? ' · ' + esc(x.description) : ''}</span></div><div class="ftl-btns">${this.doBtn(this.t('px.rollback'), { action: 'guest.rollback', ...r, name: x.name }, 'px.cRollback', { ...v, snap: x.name })}${this.doBtn(this.t('px.del'), { action: 'guest.delsnapshot', ...r, name: x.name }, 'px.cDel', { ...v, snap: x.name })}</div></div>`).join('') : `<p class="dim">${esc(this.t('px.noSnaps'))}</p>`}
+          <div><button class="ftl-mini" data-newsnap="${g.id}" ${this.run?.running ? 'disabled' : ''}>${esc(this.t('px.newSnap'))}</button></div>`}</div>`
+      return `<div class="ftl-item"><div class="ftl-item-main">${this.state(up ? 'ok' : '', `${g.id} ${g.name}`)}<span class="ftl-badge">${g.type === 'lxc' ? 'LXC' : 'VM'}</span>${g.template ? `<span class="ftl-badge">${esc(this.t('px.template'))}</span>` : ''}${g.lock ? `<span class="ftl-badge warn">${esc(g.lock)}</span>` : ''}<span class="dim ftl-small">${usage}</span></div><div class="ftl-btns">${btns}</div></div>${snaps}`
+    })
+    return `${this.h3(`${this.t('px.guests')} (${d.guests.length})`)}${guests.join('') || `<p class="dim">${esc(this.t('px.none'))}</p>`}
+      ${d.storage.length ? this.h3(this.t('px.storage')) + d.storage.map((x) => `<div class="ftl-row"><span class="ftl-dot ${x.active ? 'ok' : 'error'}"></span><span class="ftl-lbl">${esc(x.name)}</span>${x.total ? this.bar(x.used, x.total) : ''}<span class="dim">${esc(x.type)}${x.total ? ', ' + esc(this.t('freeOf', { free: bytes(x.total - x.used), total: bytes(x.total) })) : ''}</span></div>`).join('') : ''}
+      ${d.backups.length ? this.h3(this.t('px.backups')) + this.table(null, d.backups.map((x) => [esc(this.when(x.start)), esc(x.id || ''), x.end ? this.state(x.status === 'OK' ? 'ok' : 'error', x.status) : esc(this.t('running'))])) : ''}`
+  }
+
+  dsmHTML(d) {
+    return `${d.update ? `<p><span class="ftl-badge warn">${esc(this.t('ds.newDsm', { v: d.update }))}</span></p>` : ''}
+      ${d.noRoot ? `<p class="dim ftl-small">${esc(this.t('ds.noRoot'))}</p>` : ''}
+      ${this.h3(`${this.t('ds.packages')} (${d.packages.length})`)}
+      ${d.packages.map((x) => `<div class="ftl-item"><div class="ftl-item-main">${this.state(x.running ? 'ok' : '', x.name)}<span class="dim ftl-mono">${esc(x.version)}</span>${x.update ? `<span class="ftl-badge warn">${esc(this.t('ds.update', { v: x.update }))}</span>` : ''}</div>
+        <div class="ftl-btns">${x.running ? this.doBtn(this.t('ds.stop'), { action: 'package.stop', name: x.id }, 'ds.cStop', { name: x.name }) : this.doBtn(this.t('ds.start'), { action: 'package.start', name: x.id })}</div></div>`).join('')}
+      ${d.shares.length ? this.h3(this.t('ds.shares')) + `<p>${d.shares.map(esc).join(', ')}</p>` : ''}`
+  }
+
+  tileHTML(h) {
+    const on = new Set(h.tileFields)
+    return `<p class="dim ftl-small">${esc(this.t('tl.hint'))}</p>
+      <form class="ftl-form ftl-tile" data-tile>
+        <label class="ftl-check"><input type="checkbox" name="show" ${h.tile?.hidden ? '' : 'checked'}> ${esc(this.t('tl.show'))}</label>
+        <div class="ftl-fields">${Object.keys(T.en.tl.f).map((f) => `<label class="ftl-check"><input type="checkbox" name="f" value="${f}" ${on.has(f) ? 'checked' : ''}> ${esc(this.t('tl.f.' + f))}</label>`).join('')}</div>
+        <label class="ftl-check"><input type="checkbox" name="all"> ${esc(this.t('tl.all'))}</label>
+        <div class="ftl-actions"><button type="submit" class="accent">${esc(this.t('save'))}</button><span class="dim ftl-small" data-saved></span></div>
+      </form>`
+  }
+
+  runTitle(run) {
+    const [group, verb] = run.action.split('.')
+    if (!verb) return this.t(run.action)
+    const ns = { container: 'dk', project: 'dk', images: 'dk', guest: 'px', package: 'ds' }[group]
+    const key = { snapshot: 'newSnap', delsnapshot: 'del' }[verb] || verb
+    return this.t(ns + '.' + key) + (run.target ? ': ' + run.target : '')
+  }
+
+  // wirePart verbindet die Knöpfe des offenen Bereichs.
+  wirePart(h) {
+    const id = encodeURIComponent(h.id)
+    const each = (sel, fn) => this.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => fn(b)))
+    each('[data-act="reload"]', () => this.loadPart())
+    each('[data-sort]', (b) => {
+      this.procSort = b.dataset.sort
+      this.render()
+    })
+    each('[data-do]', async (b) => {
+      if (b.dataset.ask && !(await this.ferrumnix.confirm(b.dataset.ask))) return
+      this.action(h, JSON.parse(b.dataset.do))
+    })
+    each('[data-logs]', (b) => this.openSub({ kind: 'logs', name: b.dataset.logs }, async () => (await this.ferrumnix.get(`/hosts/${id}/containers/${encodeURIComponent(b.dataset.logs)}/logs`)).log || ' '))
+    const guest = (gid) => this.area?.data?.guests?.find((g) => g.id === Number(gid))
+    each('[data-snaps]', (b) => this.openSnaps(h, guest(b.dataset.snaps)))
+    each('[data-newsnap]', async (b) => {
+      const g = guest(b.dataset.newsnap)
+      const d = new Date()
+      const two = (n) => String(n).padStart(2, '0')
+      const name = await this.ferrumnix.ask(this.t('px.snapName'), `s${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}`)
+      if (name) this.action(h, { action: 'guest.snapshot', type: g.type, id: g.id, name: name.trim() })
+    })
+    each('[data-backup]', async (b) => {
+      const g = guest(b.dataset.backup)
+      const stores = (this.area.data.storage || []).filter((x) => x.backup && x.active)
+      if (!stores.length) {
+        this.error = this.t('px.noStorage')
+        return this.render()
+      }
+      const pick = await this.ferrumnix.choose(this.t('px.backup'), this.t('px.chooseStorage', { name: g.name || g.id }), stores.map((x) => `${x.name} (${this.t('freeOf', { free: bytes(x.total - x.used), total: bytes(x.total) })})`))
+      if (stores[pick]) this.action(h, { action: 'guest.backup', type: g.type, id: g.id, storage: stores[pick].name })
+    })
+    const log = this.querySelector('.ftl-log')
+    if (log) log.scrollTop = log.scrollHeight
+    this.querySelector('[data-tile]')?.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      const d = new FormData(e.target)
+      const saved = this.querySelector('[data-saved]')
+      try {
+        const res = await this.ferrumnix.api('PUT', `/hosts/${id}/tile`, { hidden: d.get('show') !== 'on', fields: d.getAll('f'), all: d.get('all') === 'on' })
+        Object.assign(h, res)
+        saved.textContent = this.t('tl.saved')
+      } catch (err) {
+        saved.textContent = this.errText(err)
+      }
+    })
+  }
+
+  openSnaps(h, g, keep = false) {
+    if (!g) return
+    if (!keep && this.sub?.kind === 'snapshots' && this.sub.guest === g.id) {
+      this.sub = null
+      return this.render()
+    }
+    this.openSub({ kind: 'snapshots', guest: g.id }, () => this.ferrumnix.get(`/hosts/${encodeURIComponent(h.id)}/guests/${g.type}/${g.id}/snapshots`))
+  }
+
+  // openSub klappt Log oder Snapshots unter einem Eintrag auf; derselbe Knopf schließt ein Log.
+  async openSub(sub, fetch) {
+    if (sub.kind === 'logs' && this.sub?.kind === 'logs' && this.sub.name === sub.name) {
+      this.sub = null
+      return this.render()
+    }
+    this.sub = sub
+    this.render()
+    try {
+      sub.data = await fetch()
+    } catch (err) {
+      sub.error = this.errText(err)
+    }
+    if (this.sub === sub) this.render()
   }
 
   async check(h) {
@@ -320,9 +630,10 @@ class FerrumTixLinux extends HTMLElement {
   }
 
   async action(h, action) {
+    const req = typeof action === 'string' ? { action } : action
     this.error = ''
     try {
-      this.run = await this.ferrumnix.post('/hosts/' + encodeURIComponent(h.id) + '/actions', { action })
+      this.run = await this.ferrumnix.post('/hosts/' + encodeURIComponent(h.id) + '/actions', req)
       this.render()
       this.pollRun()
     } catch (err) {
@@ -336,13 +647,23 @@ class FerrumTixLinux extends HTMLElement {
     if (!this.run?.running) return
     this.runTimer = setTimeout(async () => {
       try {
-        this.run = await this.ferrumnix.get('/runs/' + this.run.id)
+        const res = await this.ferrumnix.get('/runs/' + this.run.id)
+        if (!this.run) return
+        this.run = res
       } catch {
         // Beim Neustart des Plugins geht die Ausgabe verloren; dann einfach aufhören.
         this.run = { ...this.run, running: false }
       }
-      if (!this.run.running) await this.load(true)
-      else this.render()
+      if (!this.run) return
+      if (!this.run.running) {
+        await this.load(true)
+        // Was die Aktion geändert hat, im offenen Bereich gleich zeigen.
+        if (this.area && this.area.key.endsWith('/' + this.tab())) await this.loadPart()
+        if (this.sub?.kind === 'snapshots') {
+          const g = this.area?.data?.guests?.find((x) => x.id === this.sub.guest)
+          this.openSnaps(this.hostById(this._path.split('/')[1]), g, true)
+        }
+      } else this.render()
       this.pollRun()
     }, 1500)
   }
@@ -485,22 +806,22 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
       ferrumtix-linux .ftl-big { font-size: 1.15rem; }
       ferrumtix-linux .ftl-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text-dim); flex: none; }
-      ferrumtix-linux .ftl-dot.ok { background: #22c55e; }
-      ferrumtix-linux .ftl-dot.warning { background: #facc15; }
-      ferrumtix-linux .ftl-dot.error { background: #e5484d; }
+      ferrumtix-linux .ftl-dot.ok { background: var(--ok, #22c55e); }
+      ferrumtix-linux .ftl-dot.warning { background: var(--warn, #d29922); }
+      ferrumtix-linux .ftl-dot.error { background: var(--danger, #e5484d); }
       ferrumtix-linux .ftl-mono { font-family: var(--mono, ui-monospace, monospace); font-size: 0.85em; }
       ferrumtix-linux .ftl-small { font-size: 0.85rem; }
       ferrumtix-linux .ftl-sum { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
       ferrumtix-linux .ftl-badges { display: flex; gap: 6px; flex-wrap: wrap; }
       ferrumtix-linux .ftl-badge { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); }
-      ferrumtix-linux .ftl-badge.warn { color: #facc15; }
-      ferrumtix-linux .ftl-badge.err, ferrumtix-linux .ftl-err { color: #e5484d; }
+      ferrumtix-linux .ftl-badge.warn { color: var(--warn, #d29922); }
+      ferrumtix-linux .ftl-badge.err, ferrumtix-linux .ftl-err { color: var(--danger, #e5484d); }
       ferrumtix-linux .ftl-row { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
       ferrumtix-linux .ftl-lbl { width: 90px; flex: none; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       ferrumtix-linux .ftl-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; min-width: 60px; max-width: 260px; }
       ferrumtix-linux .ftl-bar > span { display: block; height: 100%; background: var(--accent); }
-      ferrumtix-linux .ftl-bar > span.warning { background: #facc15; }
-      ferrumtix-linux .ftl-bar > span.error { background: #e5484d; }
+      ferrumtix-linux .ftl-bar > span.warning { background: var(--warn, #d29922); }
+      ferrumtix-linux .ftl-bar > span.error { background: var(--danger, #e5484d); }
       ferrumtix-linux .ftl-pct { width: 44px; text-align: right; color: var(--text-dim); }
       ferrumtix-linux .ftl-detail, ferrumtix-linux .ftl-form { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; max-width: 900px; }
       ferrumtix-linux .ftl-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -520,6 +841,28 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-scan { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
       ferrumtix-linux .ftl-back { margin: 0 0 10px; }
       ferrumtix-linux .ftl-empty { padding: 18px; }
+      ferrumtix-linux .ftl-detail { max-width: 1100px; }
+      ferrumtix-linux .ftl-tabs { display: flex; gap: 2px; overflow-x: auto; border-bottom: 1px solid var(--border); margin: 0 -4px; }
+      ferrumtix-linux .ftl-tabs button { flex: none; background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 12px; color: var(--text-dim); }
+      ferrumtix-linux .ftl-tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+      ferrumtix-linux .ftl-mini { padding: 4px 10px; font-size: 0.82rem; }
+      ferrumtix-linux .ftl-mini.ftl-on { border-color: var(--accent); color: var(--accent); }
+      ferrumtix-linux .ftl-tw { overflow-x: auto; }
+      ferrumtix-linux .ftl-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+      ferrumtix-linux .ftl-table th { text-align: left; font-weight: 500; color: var(--text-dim); }
+      ferrumtix-linux .ftl-table th, ferrumtix-linux .ftl-table td { padding: 5px 14px 5px 0; border-bottom: 1px solid var(--border); vertical-align: top; white-space: nowrap; }
+      ferrumtix-linux .ftl-table td:last-child { white-space: normal; padding-right: 0; }
+      ferrumtix-linux .ftl-cmd { display: block; min-width: 220px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      ferrumtix-linux .ftl-state { display: inline-flex; align-items: center; gap: 8px; }
+      ferrumtix-linux .ftl-item { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--border); }
+      ferrumtix-linux .ftl-item-main { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; }
+      ferrumtix-linux .ftl-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+      ferrumtix-linux .ftl-sub { margin-left: 18px; padding: 4px 0 8px 12px; border-left: 2px solid var(--border); }
+      ferrumtix-linux .ftl-ul { margin: 0; padding-left: 18px; font-size: 0.88rem; }
+      ferrumtix-linux .ftl-tile { padding: 0; }
+      ferrumtix-linux .ftl-tile input[type=checkbox] { width: auto; margin: 0; }
+      ferrumtix-linux .ftl-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; padding: 6px 0 6px 26px; }
+      @media (max-width: 600px) { ferrumtix-linux .ftl-list { grid-template-columns: 1fr; } ferrumtix-linux .ftl-facts { grid-template-columns: 1fr; gap: 2px; } ferrumtix-linux .ftl-facts dd { margin-bottom: 8px; flex-wrap: wrap; } }
     </style>`
   }
 }

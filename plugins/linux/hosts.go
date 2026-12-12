@@ -15,15 +15,16 @@ import (
 // Host ist ein Gerät, das das Plugin per SSH prüft. Zugänge liegen nicht hier, sondern
 // verschlüsselt im Kern: Schlüssel "ssh" (gemeinsam) oder "ssh:<id>", Kennwort "password:<id>".
 type Host struct {
-	ID       string    `json:"id"`
-	Name     string    `json:"name"`
-	Address  string    `json:"address"`
-	Port     int       `json:"port"`
-	User     string    `json:"user"`
-	Auth     string    `json:"auth"` // key oder password
-	HostKey  string    `json:"hostKey"`
-	Created  time.Time `json:"created"`
-	Disabled bool      `json:"disabled,omitempty"`
+	ID       string     `json:"id"`
+	Name     string     `json:"name"`
+	Address  string     `json:"address"`
+	Port     int        `json:"port"`
+	User     string     `json:"user"`
+	Auth     string     `json:"auth"` // key oder password
+	HostKey  string     `json:"hostKey"`
+	Created  time.Time  `json:"created"`
+	Disabled bool       `json:"disabled,omitempty"`
+	Tile     TileConfig `json:"tile,omitzero"`
 }
 
 var (
@@ -159,6 +160,24 @@ func (s *hostStore) update(h Host) error {
 		}
 	}
 	return errHostMissing
+}
+
+// setTile speichert die Kachel eines Geräts oder, mit all, dieselben Angaben für alle Geräte (ob
+// ein Gerät eine Kachel hat, bleibt dann je Gerät, wie es ist).
+func (s *hostStore) setTile(id string, t TileConfig, all bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i := slices.IndexFunc(s.hosts, func(h Host) bool { return h.ID == id })
+	if i < 0 {
+		return errHostMissing
+	}
+	s.hosts[i].Tile = t
+	if all {
+		for j := range s.hosts {
+			s.hosts[j].Tile.Fields = slices.Clone(t.Fields)
+		}
+	}
+	return s.saveLocked()
 }
 
 func (s *hostStore) remove(id string) error {
