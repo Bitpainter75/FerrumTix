@@ -1,4 +1,4 @@
-// Package ferrumnix ist das SDK für Plugins von FerrumNix (Vertrag: docs/plugin-schnittstelle.md).
+// Package ferrumnix ist das SDK für Plugins von FerrumNix (Vertrag: docs/plugin-api.md).
 // Es übernimmt Kopplung, Prüfung der Tokens des Kerns, Manifest, Auslieferung der Oberfläche,
 // Jobs und den Rückkanal zum Kern; das Plugin bringt nur seine API, seine Jobs und seine
 // Oberfläche mit.

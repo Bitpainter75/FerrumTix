@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-// Core ist der Rückkanal zum Kern (/plugin-api/, Vertrag Abschnitt 9).
+// Core ist der Rückkanal zum Kern (/plugin-api/, docs/plugin-api.md).
 type Core struct {
 	p *Plugin
 }

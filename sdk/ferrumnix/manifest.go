@@ -45,7 +45,7 @@ type UI struct {
 	Element string `json:"element"`
 }
 
-// Manifest beschreibt das Plugin (Vertrag Abschnitt 4).
+// Manifest beschreibt das Plugin (docs/plugin-api.md, Manifest).
 type Manifest struct {
 	API           int             `json:"api"`
 	ID            string          `json:"id"`

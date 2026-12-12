@@ -1,0 +1,116 @@
+# FerrumNix plugin interface
+
+A plugin is a separate program in its own container next to FerrumNix, never code inside the
+core. FerrumNix signs users in, checks every request and passes it on; only FerrumNix is reachable
+from outside. Without paired plugins nothing changes in FerrumNix.
+
+The core side lives in FerrumNix (`internal/plugins`), the plugin side in this repository
+(`sdk/ferrumnix`). Both must stay in step.
+
+## Running a plugin
+
+The plugin runs as another service in the compose file of FerrumNix, in the same network and
+without a port of its own to the outside (see `docker-compose.ferrumtix.yml` in FerrumNix).
+Environment:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `FERRUMTIX_LISTEN` | Address the plugin listens on | `:8080` |
+| `FERRUMTIX_DATA` | Data folder of the plugin (pairing, own data) | `/data` |
+| `FERRUMNIX_URL` | Address of FerrumNix in the internal network, for the back channel | `http://ferrumnix:8080` |
+
+## Pairing
+
+1. Unpaired, the plugin writes a six digit pairing code to its log (valid 15 minutes).
+2. An administrator enters the plugin address in FerrumNix under Settings, Plugins. FerrumNix
+   fetches `GET /ferrumnix/manifest` and shows name, version and requested rights.
+3. With the code, FerrumNix sends `POST /ferrumnix/pair` `{code, key, plugin, coreVersion, api}`.
+   The key (32 bytes, base64) is the shared secret; FerrumNix stores it encrypted, the plugin in
+   its data folder.
+4. `POST /ferrumnix/unpair` (from the core) removes the pairing; the plugin shows a new code.
+
+## Tokens
+
+Every call in both directions carries a short-lived token: base64url JSON claims, a dot,
+base64url HMAC-SHA256 over the claims with the shared key. Valid 60 seconds, with a random nonce
+against replay.
+
+| Direction | Header | `iss` | `aud` |
+|---|---|---|---|
+| Core to plugin | `X-FerrumNix-Token: <token>` | `ferrumnix` | plugin id |
+| Plugin to core | `Authorization: FerrumNix <token>` | plugin id | `ferrumnix` |
+
+For requests of an account the core adds `uid`, `user`, `admin`, `lang` and `rid` (request id).
+
+## Manifest
+
+`GET /ferrumnix/manifest` (no token) returns:
+
+| Field | Meaning |
+|---|---|
+| `api` | Interface version (currently 1) |
+| `id` | `^[a-z][a-z0-9-]{0,31}$`, not the id of a core module |
+| `version`, `name` (text per language), `icon` | Shown in FerrumNix |
+| `adminOnly` | Only for administrators |
+| `networks` | `home` (only from allowed networks, default) or `any` |
+| `permissions.secrets` | Credentials the plugin needs: `name`, `type` (`text`, `password`, `token`, `ssh-key`), `label` |
+| `permissions.notify` | May send notifications |
+| `permissions.outbound` | Where it connects to: `home`, `internet` (shown for consent) |
+| `nav` | Rail entries: `path`, `label`, `icon` |
+| `tiles` | Overview tiles: `id`, `kind` (`status-list`, `number`, `chart`), `label` |
+| `jobs` | Recurring jobs: `id`, `every` (at least `1m`), `label` |
+| `notifications` | Texts per kind and language, with `{placeholders}` |
+| `maxBody`, `timeoutSec` | Limits for passed requests |
+| `ui` | `module` (path), `sha256` of the module, `element` (custom element name) |
+
+Texts are objects per language (`{"en": "...", "de": "..."}`); English is the fallback. A new
+version that asks for more rights (new credentials, notify, outbound, other network rule, dropping
+`adminOnly`) waits for approval by an administrator; until then the old manifest applies.
+
+## Core to plugin
+
+| Call | Purpose |
+|---|---|
+| `GET /ferrumnix/health` | Health check every minute; three failures mark the plugin unreachable |
+| `POST /ferrumnix/jobs/{job}` | Start a job; answer at once, report later |
+| `GET /<ui.module>` | The UI module; FerrumNix serves it only if its SHA-256 matches the approved manifest |
+| `/api/...` | Requests of the UI, passed from `/api/x/<id>/...` |
+
+Passed requests went through session, second factor, CSRF header, admin check and network rule
+in the core. Cookies, `Authorization` and the CSRF header are removed, `Set-Cookie` of the plugin
+does not reach the browser. Websockets are passed through for the same origin. Every changing
+request is logged by the core.
+
+## Plugin to core (back channel)
+
+Only directly from private addresses and with the plugin token, under `/plugin-api/`:
+
+| Call | Purpose |
+|---|---|
+| `GET/PUT/DELETE /plugin-api/secrets/{name}` | Credentials, `name` from the manifest or `name:device` |
+| `POST /plugin-api/notify` | `{kind, vars, link, users, admins}`; shown in the bell and as push in the language of each account |
+| `PUT /plugin-api/tiles/{tile}` | Tile data, JSON up to 64 KB |
+| `POST /plugin-api/audit` | `{requestId, userId, username, detail}` adds to the log |
+| `POST /plugin-api/jobs/{job}/result` | `{ok, message}` |
+| `GET /plugin-api/users` | Accounts with id, name, admin flag and language |
+
+Credentials never leave FerrumNix towards the browser; each plugin only gets its own.
+
+## User interface
+
+The UI is an ES module defining a custom element, loaded from the own origin of FerrumNix (the
+content security policy stays unchanged). FerrumNix sets two properties on the element:
+
+- `ferrumnix`: `api(method, path, body)`, `get`, `post`, `wsUrl(path)`, `confirm`, `ask`,
+  `choose`, `navigate(subpath)`, `errorText`, `lang`
+- `path`: the sub path after `/x/<id>/`
+
+Without shadow DOM the element inherits colours and controls of FerrumNix.
+
+## Tiles
+
+Data driven, drawn by FerrumNix:
+
+- `status-list`: `{items: [{name, state, detail, link}]}`, state `ok`, `warning`, `error`, `running` or `unknown`
+- `number`: `{value, unit, detail, level}`
+- `chart`: `{points: [numbers], unit, max, detail}`
