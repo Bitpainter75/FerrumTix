@@ -66,7 +66,11 @@ func evaluate(h Host, st *Status, unreachable bool, now time.Time) []ferrumnix.N
 		for i := 0; i+1 < len(vars); i += 2 {
 			m[vars[i]] = vars[i+1]
 		}
-		notes = append(notes, ferrumnix.Note{Kind: kind, Vars: m, Link: "hosts/" + h.ID, Admins: true})
+		link := "hosts/" + h.ID
+		if kind == "service_failed" {
+			link += "/services/units"
+		}
+		notes = append(notes, ferrumnix.Note{Kind: kind, Vars: m, Link: link, Admins: true})
 	}
 	if !st.Online {
 		// Ein Gerät, das noch nie erreichbar war, ist falsch eingerichtet, nicht ausgefallen.

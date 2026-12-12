@@ -380,7 +380,7 @@ v Git git "" --version
 v BorgBackup borg "" --version
 v FFmpeg ffmpeg "" -version
 echo "@@units"
-systemctl list-units --type=service --state=running,failed --no-legend --plain 2>/dev/null </dev/null | awk '{u=$1; s=$4; $1=$2=$3=$4=""; sub(/^ +/, ""); print u"|"s"|"$0}'
+{ systemctl list-units --state=failed --no-legend --plain; systemctl list-units --type=service --state=running --no-legend --plain; } 2>/dev/null </dev/null | awk '{u=$1; s=$4; $1=$2=$3=$4=""; sub(/^ +/, ""); print u"|"s"|"$0}'
 true
 `
 
@@ -393,6 +393,7 @@ type ServiceVersion struct {
 
 // Unit ist ein laufender oder fehlgeschlagener Dienst von systemd.
 type Unit struct {
+	ID          string `json:"id"` // mit Endung
 	Name        string `json:"name"`
 	State       string `json:"state"`
 	Description string `json:"description"`
@@ -429,7 +430,7 @@ func parseServices(out string) Services {
 	}
 	for _, l := range lines(sec["units"]) {
 		if f := strings.SplitN(l, "|", 3); len(f) == 3 {
-			res.Units = append(res.Units, Unit{Name: strings.TrimSuffix(f[0], ".service"), State: f[1], Description: f[2]})
+			res.Units = append(res.Units, Unit{ID: f[0], Name: strings.TrimSuffix(f[0], ".service"), State: f[1], Description: f[2]})
 		}
 	}
 	return res

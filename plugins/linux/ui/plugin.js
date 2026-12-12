@@ -41,11 +41,11 @@ const T = {
       st: { waiting: 'waiting', running: 'running', ok: 'done', failed: 'failed', skipped: 'skipped' } },
     pl: { autoTitle: 'Automatic updates', auto: 'Install updates automatically', hint: 'In this time window the plugin installs all waiting updates once and then reports the result. Off by default.', dsm: 'Updates of DSM are only reported. Install them in DSM.', from: 'From', to: 'to', days: 'On these days (none ticked: every day)', reboot: 'Restart afterwards if it is needed', snapTitle: 'Snapshot first', snap: 'Take a Proxmox snapshot before every installation of updates', snapHint: 'For servers that are a guest of one of your Proxmox servers. If the snapshot fails, nothing is installed. Applies to updates by hand as well.', guest: 'This server is the guest', choose: 'Please choose', keep: 'Keep the latest', keep2: 'of these snapshots', noNode: 'None of your servers is a Proxmox node.', guess: 'suggested, the name matches', tz: 'Last automatic run: {when}', saved: 'Saved' },
     tags: 'Tags', tagsHint: 'Separated by commas, for example family, production', confirmSnap: 'A snapshot is taken first.',
-    vw: { label: 'Parts of this area', device: 'Device', drives: 'Drives', net: 'Network', cards: 'Cards', programs: 'Programs', units: 'Running services', projects: 'Projects', containers: 'Containers', volumes: 'Volumes', images: 'Images', auto: 'Automatic', guests: 'Guests', storage: 'Storage', backups: 'Backups', packages: 'Packages', shares: 'Shared folders', proxy: 'Reverse proxy' },
+    vw: { label: 'Parts of this area', device: 'Device', drives: 'Drives', net: 'Network', cards: 'Cards', programs: 'Programs', units: 'System services', projects: 'Projects', containers: 'Containers', volumes: 'Volumes', images: 'Images', auto: 'Automatic', guests: 'Guests', storage: 'Storage', backups: 'Backups', packages: 'Packages', shares: 'Shared folders', proxy: 'Reverse proxy' },
     tab: { updates: 'Updates', history: 'History', alerts: 'Alerts', overview: 'Overview', hardware: 'Hardware', processes: 'Processes', services: 'Services', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', terminal: 'Terminal', tile: 'Overview tile' },
     hw: { product: 'Device', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualization', cpu: 'Processor', cores: '{c} cores, {t} threads', memory: 'Memory', disks: 'Disks', nets: 'Network', pci: 'Cards and controllers', temps: 'Temperatures', hdd: 'Hard disk', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtual', down: 'not connected' },
     proc: { total: '{n} processes, the busiest are shown. 100 % CPU is one full core.', byCpu: 'By CPU', byMem: 'By memory', user: 'User', cpu: 'CPU', mem: 'Memory', age: 'Running for', cmd: 'Command' },
-    svc: { versions: 'Programs and versions', hint: 'Programs installed on the server itself. What runs in containers is listed under Docker.', units: 'Running services', active: 'running', inactive: 'stopped', failed: 'failed' },
+    svc: { versions: 'Programs and versions', hint: 'Programs installed on the server itself. What runs in containers is listed under Docker.', unitLog: 'Log, latest lines', unitStatus: 'Status (systemctl status)', unitEmpty: 'No entries. The server may have deleted older ones already.', unitNoRoot: 'Read without sudo: the log may be incomplete.', unitsHint: 'Failed ones first, then the running services. A click shows status and log.', active: 'running', inactive: 'stopped', failed: 'failed' },
     dk: { newImage: 'new image', imgCurrent: 'up to date', imgLocal: 'built here', imgUnknown: 'not compared', noProjects: 'No projects yet.', imgCheck: 'Look for new images', imgChecked: 'Compared with the registries {when}', imgNever: 'Not compared with the registries yet', imgAuth: '{n} images need a sign-in at their registry and cannot be compared.', files: 'Edit files', live: 'Live', liveOn: 'Live, stop',
       fHint: 'Before saving, docker compose checks the new version; the old one stays next to it as a copy (the latest five). Saving alone changes nothing in the running containers, "Apply" does.', fDsm: 'If this is a project of Container Manager, it may keep its own copy of the file. Then change it there.', fNew: 'does not exist yet, created on saving', fSave: 'Check and save', fApply: 'Apply', fSaved: 'Saved', fCopy: 'Saved, the old version is {name}', fClose: 'Close', cApply: 'Recreate the changed containers of {name} now?', cDiscard: 'Discard the unsaved changes?',
       bad: { stopped: 'stopped unexpectedly', unhealthy: 'not healthy', loop: 'keeps restarting' }, own: 'FerrumNix itself', auto: 'automatic', notStarted: 'not started', info: 'Details', sort: 'Sort', byName: 'By name', byCpu: 'By CPU', byMem: 'By memory',
@@ -114,11 +114,11 @@ const T = {
       st: { waiting: 'wartet', running: 'läuft', ok: 'fertig', failed: 'fehlgeschlagen', skipped: 'übersprungen' } },
     pl: { autoTitle: 'Automatische Updates', auto: 'Updates automatisch einspielen', hint: 'In diesem Zeitfenster spielt das Plugin einmal alle wartenden Updates ein und meldet danach das Ergebnis. Anfangs aus.', dsm: 'Updates von DSM werden nur gemeldet. Bitte in DSM einspielen.', from: 'Von', to: 'bis', days: 'An diesen Tagen (ohne Haken: jeden Tag)', reboot: 'Danach neu starten, wenn es nötig ist', snapTitle: 'Vorher ein Snapshot', snap: 'Vor jedem Einspielen einen Proxmox-Snapshot anlegen', snapHint: 'Für Server, die Gast auf einem deiner Proxmox-Server sind. Scheitert der Snapshot, wird nichts eingespielt. Gilt auch für Updates von Hand.', guest: 'Dieser Server ist der Gast', choose: 'Bitte wählen', keep: 'Die neuesten', keep2: 'dieser Snapshots behalten', noNode: 'Keiner deiner Server ist ein Proxmox-Knoten.', guess: 'Vorschlag, der Name passt', tz: 'Letzter automatischer Lauf: {when}', saved: 'Gespeichert' },
     tags: 'Schlagwörter', tagsHint: 'Mit Komma getrennt, etwa Familie, Produktiv', confirmSnap: 'Vorher wird ein Snapshot angelegt.',
-    vw: { label: 'Teile dieses Bereichs', device: 'Gerät', drives: 'Laufwerke', net: 'Netzwerk', cards: 'Karten', programs: 'Programme', units: 'Laufende Dienste', projects: 'Projekte', containers: 'Container', volumes: 'Volumes', images: 'Images', auto: 'Automatisch', guests: 'Gäste', storage: 'Speicher', backups: 'Sicherungen', packages: 'Pakete', shares: 'Freigaben', proxy: 'Reverse Proxy' },
+    vw: { label: 'Teile dieses Bereichs', device: 'Gerät', drives: 'Laufwerke', net: 'Netzwerk', cards: 'Karten', programs: 'Programme', units: 'Systemdienste', projects: 'Projekte', containers: 'Container', volumes: 'Volumes', images: 'Images', auto: 'Automatisch', guests: 'Gäste', storage: 'Speicher', backups: 'Sicherungen', packages: 'Pakete', shares: 'Freigaben', proxy: 'Reverse Proxy' },
     tab: { updates: 'Updates', history: 'Verlauf', alerts: 'Hinweise', overview: 'Überblick', hardware: 'Hardware', processes: 'Prozesse', services: 'Dienste', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', terminal: 'Terminal', tile: 'Kachel' },
     hw: { product: 'Gerät', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualisierung', cpu: 'Prozessor', cores: '{c} Kerne, {t} Threads', memory: 'Arbeitsspeicher', disks: 'Laufwerke', nets: 'Netzwerk', pci: 'Karten und Controller', temps: 'Temperaturen', hdd: 'Festplatte', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtuell', down: 'nicht verbunden' },
     proc: { total: '{n} Prozesse, gezeigt sind die mit der meisten Last. 100 % CPU ist ein voller Kern.', byCpu: 'Nach CPU', byMem: 'Nach Speicher', user: 'Benutzer', cpu: 'CPU', mem: 'Speicher', age: 'Läuft seit', cmd: 'Befehl' },
-    svc: { versions: 'Programme und Versionen', hint: 'Programme, die auf dem Server selbst installiert sind. Was in Containern läuft, steht unter Docker.', units: 'Laufende Dienste', active: 'läuft', inactive: 'gestoppt', failed: 'fehlgeschlagen' },
+    svc: { versions: 'Programme und Versionen', hint: 'Programme, die auf dem Server selbst installiert sind. Was in Containern läuft, steht unter Docker.', unitLog: 'Log, letzte Zeilen', unitStatus: 'Status (systemctl status)', unitEmpty: 'Keine Einträge. Ältere hat der Server womöglich schon gelöscht.', unitNoRoot: 'Ohne sudo gelesen: Das Log kann unvollständig sein.', unitsHint: 'Fehlgeschlagene zuerst, dann die laufenden Dienste. Ein Klick zeigt Status und Log.', active: 'läuft', inactive: 'gestoppt', failed: 'fehlgeschlagen' },
     dk: { newImage: 'neues Image', imgCurrent: 'aktuell', imgLocal: 'hier gebaut', imgUnknown: 'nicht verglichen', noProjects: 'Noch keine Projekte.', imgCheck: 'Nach neuen Images suchen', imgChecked: 'Mit den Registrys verglichen {when}', imgNever: 'Noch nicht mit den Registrys verglichen', imgAuth: '{n} Images brauchen eine Anmeldung bei ihrer Registry und lassen sich nicht vergleichen.', files: 'Dateien bearbeiten', live: 'Live', liveOn: 'Live, anhalten',
       fHint: 'Vor dem Speichern prüft docker compose die neue Fassung; die alte bleibt als Kopie daneben (die neuesten fünf). Speichern allein ändert nichts an den laufenden Containern, das macht „Anwenden“.', fDsm: 'Gehört das Projekt zum Container Manager, führt der womöglich eine eigene Kopie der Datei. Dann ändere sie dort.', fNew: 'gibt es noch nicht, entsteht beim Speichern', fSave: 'Prüfen und speichern', fApply: 'Anwenden', fSaved: 'Gespeichert', fCopy: 'Gespeichert, die alte Fassung heißt {name}', fClose: 'Schließen', cApply: 'Geänderte Container von {name} jetzt neu erstellen?', cDiscard: 'Nicht gespeicherte Änderungen verwerfen?',
       bad: { stopped: 'ausgefallen', unhealthy: 'nicht gesund', loop: 'startet ständig neu' }, own: 'FerrumNix selbst', auto: 'automatisch', notStarted: 'nicht gestartet', info: 'Einzelheiten', sort: 'Sortieren', byName: 'Nach Name', byCpu: 'Nach CPU', byMem: 'Nach Speicher',
@@ -291,9 +291,9 @@ class FerrumTixLinux extends HTMLElement {
     this.leaveTerminal()
   }
 
-  // editing: gerade füllt jemand ein Formular aus oder liest eine Kurve; dann nicht neu zeichnen.
+  // editing: gerade füllt jemand ein Formular aus oder liest eine Kurve oder ein Log; dann nicht neu zeichnen.
   editing() {
-    return this.form || ['files', 'set', 'clone', 'new', 'proxy'].includes(this.sub?.kind) || ['tile', 'alerts', 'history', 'updates'].includes(this.tab()) || this._path.endsWith('/docker/auto')
+    return this.form || ['files', 'set', 'clone', 'new', 'proxy', 'unit', 'logs', 'info'].includes(this.sub?.kind) || ['tile', 'alerts', 'history', 'updates'].includes(this.tab()) || this._path.endsWith('/docker/auto')
   }
 
   async load(quiet = false, tick = false) {
@@ -347,6 +347,11 @@ class FerrumTixLinux extends HTMLElement {
   loadView() {
     const id = this._path.split('/')[1]
     const d = this.current()?.data
+    if (this.tab() === 'services' && d && this.wantUnit) {
+      const unit = this.wantUnit
+      this.wantUnit = ''
+      return this.openUnit({ id }, unit).then(() => this.querySelector(`[data-unit="${CSS.escape(unit)}"]`)?.scrollIntoView({ block: 'center' }))
+    }
     if (this.tab() !== 'docker' || !d) return
     const view = this.view('docker', d, this.hostById(id) || {})
     if (view === 'volumes') this.openSub({ kind: 'volumes' }, () => this.ferrumnix.get(`/hosts/${encodeURIComponent(id)}/volumes`))
@@ -762,7 +767,7 @@ class FerrumTixLinux extends HTMLElement {
     facts.push([this.t('updates'), p.dsmUpdate ? `<span class="ftl-badge warn">${esc(p.dsmUpdate)}</span> <span class="dim">${esc(this.t('notTracked'))}</span>` : p.updates > 0 ? `${p.updates}${p.security ? ' (' + esc(this.t('security', { n: p.security })) + ')' : ''}` : esc(this.t('noUpdates'))])
     if (p.reboot) facts.push(['', `<span class="ftl-badge warn">${esc(this.t('rebootNeeded'))}</span>`])
     if (p.containersTotal) facts.push([this.t('dk.containers'), esc(this.t('of', { n: p.containersUp || 0, m: p.containersTotal })) + (h.trouble || []).map((x) => ` <span class="ftl-badge err">${esc(x.name)}: ${esc(this.t('dk.bad.' + x.bad))}</span>`).join('')])
-    if (p.failed?.length) facts.push([this.t('failed'), `<span class="ftl-err">${esc(p.failed.join(', '))}</span>`])
+    if (p.failed?.length) facts.push([this.t('failed'), p.failed.map((u) => `<a class="ftl-err" href="/x/linux/hosts/${encodeURIComponent(h.id)}/services/units" data-goto-unit="${esc(u)}">${esc(u)}</a>`).join(' ')])
     const row = (name, used, total) => `<div class="ftl-row"><span class="ftl-lbl ftl-mono" title="${esc(name)}">${esc(name)}</span>${this.bar(used, total)} <span class="dim">${esc(this.t('freeOf', { free: bytes(total - used), total: bytes(total) }))}</span></div>`
     const disks = (p.disks || []).map((d) => `<div class="ftl-row"><span class="ftl-lbl ftl-mono" title="${esc(d.mount)}">${esc(d.mount)}</span>${this.bar(d.used, d.total)} <span class="dim">${esc(this.t('freeOf', { free: bytes(d.free), total: bytes(d.total) }))}</span></div>`).join('')
     const raids = (p.raids || []).map((r) => `<div class="ftl-row"><span class="ftl-dot ${r.ok ? 'ok' : 'error'}"></span><strong class="ftl-mono">${esc(r.name)}</strong><span class="dim">${esc(r.level)}</span><span class="${r.ok ? '' : 'ftl-err'}">${esc(r.ok ? this.t('raidOk') : this.t('raidBad', { s: r.state }))}</span></div>${r.total ? row(r.name, r.used, r.total) : ''}`).join('')
@@ -957,9 +962,33 @@ class FerrumTixLinux extends HTMLElement {
         list.map((x) => [x.pid, esc(x.user), x.cpu.toFixed(1) + ' %', esc(bytes(x.memory)), esc(this.uptime(x.ageSec)), `<span class="ftl-mono ftl-cmd" title="${esc(x.command)}">${esc(x.command)}</span>`]))}`
   }
 
+  unitHTML(sub) {
+    const wait = this.subState(sub)
+    if (wait) return wait
+    const u = sub.data
+    return `<div class="ftl-sub">${this.h3(this.t('svc.unitStatus'))}<pre class="ftl-out">${esc(u.status)}</pre>
+      ${this.h3(this.t('svc.unitLog'))}${u.noRoot ? `<p class="dim ftl-small ftl-note">${esc(this.t('svc.unitNoRoot'))}</p>` : ''}
+      ${!u.log || /^-- No entries --$/m.test(u.log) ? `<p class="dim ftl-small">${esc(this.t('svc.unitEmpty'))}</p>` : `<pre class="ftl-out ftl-log">${esc(u.log)}</pre>`}</div>`
+  }
+
+  openUnit(h, unit) {
+    if (this.sub?.kind === 'unit' && this.sub.name === unit) {
+      this.sub = null
+      this.render()
+      return Promise.resolve()
+    }
+    return this.openSub({ kind: 'unit', name: unit }, () => this.ferrumnix.get(`/hosts/${encodeURIComponent(h.id)}/unit?name=${encodeURIComponent(unit)}`))
+  }
+
   servicesHTML(d, h, view) {
     const cls = { active: 'ok', failed: 'error', inactive: '', running: 'ok' }
-    if (view === 'units') return this.table(null, d.units.map((x) => [this.state(cls[x.state] ?? '', x.name), `<span class="dim">${esc(x.description)}</span>`]))
+    if (view === 'units') {
+      const list = d.units.slice().sort((a, b) => (b.state === 'failed') - (a.state === 'failed'))
+      return `<p class="dim ftl-small ftl-note">${esc(this.t('svc.unitsHint'))}</p><div>${list.map((x) => {
+        const open = this.sub?.kind === 'unit' && this.sub.name === x.id
+        return `<button type="button" class="ftl-unit" data-unit="${esc(x.id)}" aria-expanded="${open}">${this.state(cls[x.state] ?? '', x.name)}<span class="dim">${esc(x.description)}</span></button>${open ? this.unitHTML(this.sub) : ''}`
+      }).join('')}</div>`
+    }
     return `<p class="dim ftl-small ftl-note">${esc(this.t('svc.hint'))}</p>
       ${this.table(null, d.versions.map((x) => [`<strong>${esc(x.name)}</strong>`, `<span class="ftl-mono">${esc(x.version)}</span>`, x.state ? this.state(cls[x.state] || '', this.t('svc.' + x.state)) : '']))}`
   }
@@ -1524,6 +1553,14 @@ class FerrumTixLinux extends HTMLElement {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return // neuer Tab
         e.preventDefault()
         this.go(`hosts/${h.id}/${this.tab()}${a.dataset.view ? '/' + a.dataset.view : ''}`)
+      }),
+    )
+    each('[data-unit]', (b) => this.openUnit(h, b.dataset.unit))
+    this.querySelectorAll('[data-goto-unit]').forEach((a) =>
+      a.addEventListener('click', (e) => {
+        e.preventDefault()
+        this.wantUnit = a.dataset.gotoUnit
+        this.go(`hosts/${h.id}/services/units`)
       }),
     )
     each('[data-range]', (b) => {
@@ -2215,6 +2252,10 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-keys button { min-width: 42px; min-height: 38px; flex: none; touch-action: manipulation; }
       @media (pointer: coarse), (max-width: 900px) { ferrumtix-linux .ftl-keys { display: flex; } }
       ferrumtix-linux .ftl-in { margin-left: 26px; }
+      ferrumtix-linux .ftl-unit { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 14px; width: 100%; padding: 7px 0; background: none; border: none; border-bottom: 1px solid var(--border); border-radius: 0; text-align: left; font-size: 0.88rem; overflow-wrap: anywhere; }
+      ferrumtix-linux .ftl-unit:hover { background: var(--surface-2); }
+      ferrumtix-linux .ftl-unit .ftl-state { min-width: 0; }
+      ferrumtix-linux .ftl-facts a.ftl-err { margin-right: 4px; }
       ferrumtix-linux .ftl-sec { flex-wrap: nowrap; }
       ferrumtix-linux .ftl-sec > button { flex: none; }
       ferrumtix-linux .ftl-views { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }

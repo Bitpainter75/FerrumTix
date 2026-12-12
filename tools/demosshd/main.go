@@ -49,7 +49,7 @@ var personas = []persona{
 		probe: "kernel=6.8.0-49-generic\narch=x86_64\nhostname=nas\nos=Ubuntu 24.04.1 LTS\nosid=ubuntu\nuptime=1043200.12\nload=0.42 0.38 0.31\ncpus=4\n" +
 			"memtotal=16624107520\nmemavail=9814706176\nswaptotal=4294963200\nswapfree=4294963200\n" +
 			disk("/", 234, 88) + disk("/srv/data", 7452, 6903) +
-			"raid=md0|raid5|UUUU\npkg=apt\nupdates=12\nsecurity=3\nremovable=linux-image-6.8.0-45-generic linux-modules-6.8.0-45-generic libllvm17t64\nreboot=1\nfailed=\ndocker=1\ndockersock=1\nsudo=1\n" + nasContainers,
+			"raid=md0|raid5|UUUU\npkg=apt\nupdates=12\nsecurity=3\nremovable=linux-image-6.8.0-45-generic linux-modules-6.8.0-45-generic libllvm17t64\nreboot=1\nfailed=smartd.service\ndocker=1\ndockersock=1\nsudo=1\n" + nasContainers,
 		parts:   nasParts,
 		refresh: "Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease\nGet:2 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]\nGet:3 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]\nFetched 252 kB in 1s (310 kB/s)\nReading package lists... Done\n",
 		upgrade: "Reading package lists... Done\nBuilding dependency tree... Done\nCalculating upgrade... Done\nThe following packages will be upgraded:\n  libssl3t64 linux-firmware openssl python3-urllib3 tzdata\n12 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\nSetting up tzdata (2024b-0ubuntu0.24.04) ...\nSetting up openssl (3.0.13-0ubuntu3.4) ...\nProcessing triggers for libc-bin (2.39-0ubuntu8.3) ...\n",
@@ -125,13 +125,15 @@ var nasParts = map[string]string{
 		"@@stat2\n1001.0 1\n812 (mariadbd) S 1 1 1 0 -1 4 0 0 0 0 107 0 0 0\n913 (python3) S 1 1 1 0 -1 4 0 0 0 0 138 0 0 0\n655 (dockerd) S 1 1 1 0 -1 4 0 0 0 0 102 0 0 0\n1 (systemd) S 1 1 1 0 -1 4 0 0 0 0 100 0 0 0\n" +
 		"@@ps\n913 media 734003 93210 /usr/bin/python3 /opt/media/server.py --library /srv/data\n812 mysql 512400 1043100 /usr/sbin/mariadbd\n655 root 98400 1043150 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock\n1 root 13200 1043200 /usr/lib/systemd/systemd --system\n",
 	"services": "@@versions\nDocker|active|Docker version 27.3.1, build ce12230\nDocker Compose||Docker Compose version v2.29.7\nnginx|active|nginx version: nginx/1.24.0 (Ubuntu)\nPHP||PHP 8.3.6 (cli)\nPHP-FPM|active|PHP 8.3.6 (fpm-fcgi)\nMariaDB|active|mariadbd  Ver 10.11.8-MariaDB-0ubuntu0.24.04.1\nRedis|inactive|Redis server v=7.0.15\nPython||Python 3.12.3\nOpenSSH|active|OpenSSH_9.6p1 Ubuntu-3ubuntu13.5\nSamba|active|Version 4.19.5-Ubuntu\n" +
-		"@@units\ncron.service|running|Regular background program processing daemon\ndocker.service|running|Docker Application Container Engine\nmariadb.service|running|MariaDB 10.11.8 database server\nnginx.service|running|A high performance web server and a reverse proxy server\nphp8.3-fpm.service|running|The PHP 8.3 FastCGI Process Manager\nsmbd.service|running|Samba SMB Daemon\nssh.service|running|OpenBSD Secure Shell server\n",
+		"@@units\nsmartd.service|failed|Self Monitoring and Reporting Technology (SMART) Daemon\ncron.service|running|Regular background program processing daemon\ndocker.service|running|Docker Application Container Engine\nmariadb.service|running|MariaDB 10.11.8 database server\nnginx.service|running|A high performance web server and a reverse proxy server\nphp8.3-fpm.service|running|The PHP 8.3 FastCGI Process Manager\nsmbd.service|running|Samba SMB Daemon\nssh.service|running|OpenBSD Secure Shell server\n",
 	"docker": "@@version\n27.3.1\n@@ps\n" +
 		`{"ID":"0123456789ab","Names":"home-assistant","Image":"ghcr.io/home-assistant/home-assistant:2024.12","State":"running","Status":"Up 12 days","Ports":"","Labels":"com.docker.compose.project=home"}` + "\n" +
 		`{"ID":"1123456789ab","Names":"mosquitto","Image":"eclipse-mosquitto:2","State":"running","Status":"Up 12 days (healthy)","Ports":"0.0.0.0:1883->1883/tcp","Labels":"com.docker.compose.project=home"}` + "\n" +
 		`{"ID":"2123456789ab","Names":"ferrumnix","Image":"ghcr.io/bitpainter75/ferrumnix:latest","State":"running","Status":"Up 3 days","Ports":"0.0.0.0:8080->8080/tcp","Labels":"com.docker.compose.project=ferrumnix"}` + "\n" +
 		`{"ID":"3123456789ab","Names":"old-test","Image":"alpine:3.19","State":"exited","Status":"Exited (0) 5 weeks ago","Ports":"","Labels":""}` + "\n" +
 		"@@projects\n" + `[{"Name":"ferrumnix","Status":"running(1)","ConfigFiles":"/srv/docker/ferrumnix/docker-compose.yml"},{"Name":"home","Status":"running(2)","ConfigFiles":"/srv/docker/home/docker-compose.yml"}]` + "\n@@df\nImages|9|1.84GB (32%)\n",
+	"unit": "@@status\n× smartd.service - Self Monitoring and Reporting Technology (SMART) Daemon\n     Loaded: loaded (/usr/lib/systemd/system/smartd.service; enabled; preset: enabled)\n     Active: failed (Result: exit-code) since Sat 2026-12-12 06:12:09 CET; 3h 4min ago\n   Main PID: 1284 (code=exited, status=17)\n        CPU: 41ms\n" +
+		"@@log\n2026-12-12T06:12:08+01:00 nas systemd[1]: Starting smartd.service - Self Monitoring and Reporting Technology (SMART) Daemon...\n2026-12-12T06:12:08+01:00 nas smartd[1284]: Opened configuration file /etc/smartd.conf\n2026-12-12T06:12:09+01:00 nas smartd[1284]: Device: /dev/sdc, No such device, open() failed\n2026-12-12T06:12:09+01:00 nas smartd[1284]: Unable to register device /dev/sdc (no Directive -d removable). Exiting.\n2026-12-12T06:12:09+01:00 nas systemd[1]: smartd.service: Main process exited, code=exited, status=17/n/a\n2026-12-12T06:12:09+01:00 nas systemd[1]: smartd.service: Failed with result 'exit-code'.\n",
 	"stats": `{"Name":"home-assistant","CPUPerc":"3.42%","MemUsage":"612.4MiB / 15.48GiB","NetIO":"1.2GB / 480MB","PIDs":"68"}` + "\n" +
 		`{"Name":"mosquitto","CPUPerc":"0.05%","MemUsage":"6.1MiB / 15.48GiB","NetIO":"84MB / 91MB","PIDs":"1"}` + "\n" +
 		`{"Name":"ferrumnix","CPUPerc":"1.18%","MemUsage":"284.7MiB / 15.48GiB","NetIO":"12.4GB / 33.1GB","PIDs":"22"}` + "\n",
@@ -185,6 +187,8 @@ func partOf(cmd, stdin string) string {
 		return "health"
 	case strings.Contains(cmd, "ferrumtix:images"):
 		return "images"
+	case strings.Contains(cmd, "systemctl status"):
+		return "unit"
 	case strings.Contains(cmd, "ferrumtix:stats"):
 		return "stats"
 	case strings.Contains(cmd, "ferrumtix:volumes"):

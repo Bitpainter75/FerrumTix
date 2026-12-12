@@ -309,6 +309,20 @@ func (a *api) Handler() http.Handler {
 		h, _ := a.hosts.get(r.PathValue("id"))
 		ferrumnix.WriteJSON(w, http.StatusOK, a.view(h))
 	})
+	// Status und Protokoll eines Dienstes; der Name steht in der Abfrage, weil er Zeichen wie "\\" tragen kann.
+	mux.HandleFunc("GET /api/hosts/{id}/unit", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		res, err := a.mon.unitInfo(r.Context(), h, r.URL.Query().Get("name"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		ferrumnix.WriteJSON(w, http.StatusOK, res)
+	})
 	mux.HandleFunc("GET /api/hosts/{id}/containers/{name}/info", func(w http.ResponseWriter, r *http.Request) {
 		h, ok := a.hosts.get(r.PathValue("id"))
 		if !ok {
