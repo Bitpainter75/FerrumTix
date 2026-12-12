@@ -22,10 +22,14 @@ Add the service to the `docker-compose.yml` of FerrumNix (same network, no port 
     container_name: ferrumtix-linux
     restart: unless-stopped
     volumes:
-      - ferrumtix-linux:/data
+      - ./data/plugins/linux:/data
     environment:
+      PUID: "1000"
+      PGID: "1000"
       FERRUMNIX_URL: "http://ferrumnix:8080"
 ```
+
+The plugin data lives in a subfolder of the FerrumNix data folder, so every backup of that folder includes it; use the same `PUID` and `PGID` as for FerrumNix. If the folder is ever lost, use **Pair again** in FerrumNix: the credentials are kept.
 
 Then `docker compose up -d ferrumtix-linux`, read the pairing code with `docker compose logs ferrumtix-linux` and pair the plugin in FerrumNix under **Settings**, **Plugins** with the address `http://ferrumtix-linux:8080`. The FerrumNix manual has a chapter on the plugin.
 

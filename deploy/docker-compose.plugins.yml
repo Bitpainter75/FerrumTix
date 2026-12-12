@@ -14,12 +14,13 @@ services:
     container_name: ferrumtix-linux
     restart: unless-stopped
     volumes:
-      # Benanntes Volume: Docker legt es mit den Rechten des Plugins an (läuft als uid 1000).
-      - ferrumtix-linux:/data
+      # Unterordner des Datenordners von FerrumNix: mit ihm gesichert, auch von "FerrumNix selbst
+      # sichern". PUID und PGID wie bei FerrumNix.
+      - ./data/plugins/linux:/data
     environment:
+      PUID: "1000"
+      PGID: "1000"
       TZ: "Europe/Berlin"
       # Adresse von FerrumNix im selben Netz (Name des Dienstes, Port im Container).
       FERRUMNIX_URL: "http://ferrumnix:8080"
 
-volumes:
-  ferrumtix-linux:

@@ -81,10 +81,20 @@ type monitor struct {
 }
 
 func newMonitor(dir string, hosts *hostStore, core coreAPI, log *slog.Logger) *monitor {
-	m := &monitor{hosts: hosts, core: core, log: log, path: filepath.Join(dir, "status.json"), now: time.Now,
+	// Der Zustand ist Zwischenspeicher: er liegt unter cache/, das die Sicherung von FerrumNix
+	// auslässt, wenn der Datenordner unter <data>/plugins/<id> liegt. Eine frühere status.json im
+	// Datenordner selbst wird einmal übernommen.
+	cache := filepath.Join(dir, "cache")
+	os.MkdirAll(cache, 0o700)
+	m := &monitor{hosts: hosts, core: core, log: log, path: filepath.Join(cache, "status.json"), now: time.Now,
 		status: map[string]Status{}, runs: map[string]*actionRun{}}
 	if b, err := os.ReadFile(m.path); err == nil {
 		json.Unmarshal(b, &m.status)
+	} else if b, err := os.ReadFile(filepath.Join(dir, "status.json")); err == nil {
+		json.Unmarshal(b, &m.status)
+		if os.WriteFile(m.path, b, 0o600) == nil {
+			os.Remove(filepath.Join(dir, "status.json"))
+		}
 	}
 	return m
 }
