@@ -2113,7 +2113,7 @@ class FerrumTixLinux extends HTMLElement {
     } catch {
       term.session = ''
     }
-    const send = (data) => term.ws?.readyState === 1 && term.ws.send(new TextEncoder().encode(data))
+    const send = (data) => !term.replaying && term.ws?.readyState === 1 && term.ws.send(new TextEncoder().encode(data))
     term.type = (data) => {
       // Strg und Alt der Leiste gelten für die nächste Taste.
       if (term.mod === 'ctrl' && data.length === 1) {
@@ -2128,7 +2128,7 @@ class FerrumTixLinux extends HTMLElement {
       send(data)
     }
     xt.onData(term.type)
-    xt.onBinary((data) => term.ws?.readyState === 1 && term.ws.send(Uint8Array.from(data, (c) => c.charCodeAt(0))))
+    xt.onBinary((data) => !term.replaying && term.ws?.readyState === 1 && term.ws.send(Uint8Array.from(data, (c) => c.charCodeAt(0))))
     xt.onResize(({ cols, rows }) => term.ws?.readyState === 1 && term.ws.send(JSON.stringify({ type: 'resize', cols, rows })))
     xt.attachCustomKeyEventHandler((e) => {
       // Strg+V fügt über den Browser ein, Strg+C kopiert eine Auswahl; ohne Auswahl bricht es ab.
@@ -2189,11 +2189,20 @@ class FerrumTixLinux extends HTMLElement {
     }
     ws.onmessage = (e) => {
       if (term.ws !== ws) return
-      if (typeof e.data !== 'string') return term.xt.write(new Uint8Array(e.data))
+      if (typeof e.data !== 'string') {
+        // Die nachgereichte Ausgabe kann Fragen an das Terminal enthalten (etwa nach der Lage der
+        // Schreibmarke). Sie sind längst beantwortet; eine zweite Antwort stünde als Eingabe in der Shell.
+        if (!term.replay) return term.xt.write(new Uint8Array(e.data))
+        term.replay = false
+        term.replaying = true
+        return term.xt.write(new Uint8Array(e.data), () => (term.replaying = false))
+      }
       const m = JSON.parse(e.data)
       if (m.type === 'ready') {
         // Die Ausgabe der Sitzung kommt noch einmal ganz.
         term.xt.reset()
+        term.replay = !!m.resumed
+        term.replaying = false
         term.tries = 0
         term.everOpen = true
         remember(m.id)
@@ -2457,7 +2466,9 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-term-host { --host: hsl(var(--hue) 75% 50%); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 8px; padding: 8px 12px; border-left: 4px solid var(--host); border-radius: 8px; background: color-mix(in srgb, var(--host) 14%, transparent); }
       ferrumtix-linux .ftl-term-host strong { font-size: 1.15rem; color: var(--text); overflow-wrap: anywhere; }
       ferrumtix-linux .ftl-term .ftl-actions { align-items: center; }
-      ferrumtix-linux .ftl-xterm { height: clamp(260px, calc(100dvh - 420px), 900px); min-width: 0; overflow: hidden; background: var(--input); border: 1px solid var(--border); border-radius: 8px; padding: 8px; box-sizing: border-box; }
+      ferrumtix-linux .ftl-xterm { height: clamp(260px, calc(100dvh - 420px), 900px); min-width: 0; overflow: hidden; background: var(--input); border: 1px solid var(--border); border-radius: 8px; box-sizing: content-box; }
+      /* Der Abstand gehört an .xterm: nur dort zieht ihn die Rechnung der Zeilen ab. */
+      ferrumtix-linux .ftl-xterm > .xterm { height: 100%; padding: 8px; box-sizing: border-box; }
       ferrumtix-linux .ftl-keys { display: none; gap: 6px; overflow-x: auto; }
       ferrumtix-linux .ftl-keys button { min-width: 42px; min-height: 38px; flex: none; touch-action: manipulation; }
       @media (pointer: coarse), (max-width: 900px) { ferrumtix-linux .ftl-keys { display: flex; } }

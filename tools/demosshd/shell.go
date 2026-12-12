@@ -43,7 +43,11 @@ func shell(ch ssh.Channel, who, dir string) {
 					end()
 					return
 				}
-				if out, ok := shellOutput[cmd]; ok {
+				if cmd == "ask" {
+					// Wie viele Programme: nach der Schreibmarke fragen und die Antwort selbst lesen.
+					io.WriteString(ch, "asking\x1b[6n\r\n")
+					ch.Read(buf)
+				} else if out, ok := shellOutput[cmd]; ok {
 					io.WriteString(ch, strings.ReplaceAll(out, "\n", "\r\n")+"\r\n")
 				} else if cmd != "" {
 					io.WriteString(ch, "demo: "+cmd+": not available here\r\n")
