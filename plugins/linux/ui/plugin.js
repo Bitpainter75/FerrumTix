@@ -775,9 +775,9 @@ class FerrumTixLinux extends HTMLElement {
     const row = (name, used, total) => `<div class="ftl-row"><span class="ftl-lbl ftl-mono" title="${esc(name)}">${esc(name)}</span>${this.bar(used, total)} <span class="dim">${esc(this.t('freeOf', { free: bytes(total - used), total: bytes(total) }))}</span></div>`
     const disks = (p.disks || []).map((d) => `<div class="ftl-row"><span class="ftl-lbl ftl-mono" title="${esc(d.mount)}">${esc(d.mount)}</span>${this.bar(d.used, d.total)} <span class="dim">${esc(this.t('freeOf', { free: bytes(d.free), total: bytes(d.total) }))}</span></div>`).join('')
     const raids = (p.raids || []).map((r) => `<div class="ftl-row"><span class="ftl-dot ${r.ok ? 'ok' : 'error'}"></span><strong class="ftl-mono">${esc(r.name)}</strong><span class="dim">${esc(r.level)}</span><span class="${r.ok ? '' : 'ftl-err'}">${esc(r.ok ? this.t('raidOk') : this.t('raidBad', { s: r.state }))}</span></div>${r.total ? row(r.name, r.used, r.total) : ''}`).join('')
-    return `<dl class="ftl-facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>
+    return `<div class="ftl-over"><dl class="ftl-facts">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>
       ${disks ? `<h3 class="ftl-h3">${esc(this.t('disks'))}</h3>${disks}` : ''}
-      ${raids ? `<h3 class="ftl-h3">${esc(this.t('raid'))}</h3>${raids}` : ''}`
+      ${raids ? `<h3 class="ftl-h3">${esc(this.t('raid'))}</h3>${raids}` : ''}</div>`
   }
 
   partHTML(tab, h) {
@@ -2411,6 +2411,8 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-tabs button { flex: none; background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 12px; color: var(--text-dim); }
       ferrumtix-linux .ftl-tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
       ferrumtix-linux .ftl-mini { padding: 4px 10px; font-size: 0.82rem; }
+      /* Neben dem Hauptknopf eines Formulars sind alle Knöpfe gleich hoch. */
+      ferrumtix-linux .ftl-actions:has(> button.accent) > .ftl-mini { padding: 9px 16px; font-size: inherit; }
       ferrumtix-linux .ftl-mini.ftl-on { border-color: var(--accent); color: var(--accent); }
       ferrumtix-linux .ftl-tw { overflow-x: auto; }
       ferrumtix-linux .ftl-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
@@ -2506,6 +2508,8 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-x { display: flex; justify-content: space-between; margin: 6px 0 0 70px; font-size: 0.75rem; color: var(--text-dim); }
       ferrumtix-linux [hidden] { display: none !important; }
       ferrumtix-linux .ftl-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; padding: 6px 0 6px 26px; }
+      /* Überblick: alle Balken beginnen an derselben Stelle, ob CPU, Speicher oder Platte. */
+      @media (min-width: 601px) { ferrumtix-linux .ftl-over .ftl-facts { grid-template-columns: 12rem 1fr; } ferrumtix-linux .ftl-over .ftl-lbl { width: calc(12rem + 8px); } ferrumtix-linux .ftl-over .ftl-row { font-size: inherit; } }
       @media (max-width: 600px) { ferrumtix-linux .ftl-list { grid-template-columns: 1fr; } ferrumtix-linux .ftl-facts { grid-template-columns: 1fr; gap: 2px; } ferrumtix-linux .ftl-facts dd { margin-bottom: 8px; flex-wrap: wrap; } }
     </style>`
   }
