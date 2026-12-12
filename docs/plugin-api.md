@@ -78,7 +78,7 @@ version that asks for more rights (new credentials, notify, outbound, other netw
 
 Passed requests went through session, second factor, CSRF header, admin check and network rule
 in the core. Cookies, `Authorization` and the CSRF header are removed, `Set-Cookie` of the plugin
-does not reach the browser. Websockets are passed through for the same origin. Every changing
+does not reach the browser. Websockets are passed through for the same origin; the core closes them when the user signs out or the plugin is switched off. Every changing
 request is logged by the core.
 
 ## Plugin to core (back channel)

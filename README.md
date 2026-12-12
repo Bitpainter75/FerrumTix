@@ -8,9 +8,9 @@ Each plugin is a small program in its own container next to FerrumNix. You only 
 
 | Plugin | What it does |
 |---|---|
-| **Linux servers** (`linux`) | Checks Linux machines over SSH, at home or on the internet: reachable, uptime, load, memory, disks, RAID and ZFS, waiting updates, restart needed, failed services, health of the drives. Keeps a history of CPU, memory, load, network and disks for up to a year. Shows hardware, processes and the versions of installed services. Installs updates by hand, on several servers in a row or in a time window, on request with a Proxmox snapshot first; removes unneeded packages, restarts. Tags sort the servers. Recognizes **Docker** (containers, compose projects and their files, live logs, new images in the registry), **Proxmox VE** (guests: start, stop, change, clone; snapshots, backups) and **Synology DSM** (packages, shared folders, updates) on a server and shows the matching areas. Notifies when a server goes down, a service fails, a disk is almost full or reports errors, an array is degraded, CPU or memory stay high; thresholds per server. One configurable tile per server for the overview. Nothing is installed on the servers. |
+| **Linux servers** (`linux`) | Checks Linux machines over SSH, at home or on the internet: reachable, uptime, load, memory, disks, RAID and ZFS, waiting updates, restart needed, failed services, health of the drives. Keeps a history of CPU, memory, load, network and disks for up to a year. Shows hardware, processes and the versions of installed services. Installs updates by hand, on several servers in a row or in a time window, on request with a Proxmox snapshot first; removes unneeded packages, restarts. Tags sort the servers. Opens a **terminal** in the browser, also inside Docker containers and LXC; a session survives a lost connection. Recognizes **Docker** (containers, compose projects and their files, live logs, new images in the registry), **Proxmox VE** (guests: start, stop, change, clone; snapshots, backups) and **Synology DSM** (packages, shared folders, updates) on a server and shows the matching areas. Notifies when a server goes down, a service fails, a disk is almost full or reports errors, an array is degraded, CPU or memory stay high; thresholds per server. One configurable tile per server for the overview. Nothing is installed on the servers. |
 
-More are planned (SSH terminal, availability checks, an own NAS on Proxmox). The interface for plugins is described in `docs/plugin-api.md`.
+More are planned (availability checks, an own NAS on Proxmox). The interface for plugins is described in `docs/plugin-api.md`.
 
 ## Installing the Linux plugin
 
@@ -36,6 +36,12 @@ Then `docker compose up -d ferrumtix-linux`, read the pairing code with `docker 
 To build the image yourself: `make image-linux`.
 
 To be transparent: yes, I use AI to support my development workflow, as in FerrumPix, FerrumKix and FerrumNix.
+
+## Third-party components
+
+- [xterm.js](https://github.com/xtermjs/xterm.js) 6.0.0 with the fit addon 0.11.0 (MIT), unchanged under `plugins/linux/ui/vendor`
+- [coder/websocket](https://github.com/coder/websocket) (ISC)
+- [golang.org/x/crypto](https://pkg.go.dev/golang.org/x/crypto) and x/sys (BSD-3-Clause)
 
 ## License
 

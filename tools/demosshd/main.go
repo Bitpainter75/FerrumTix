@@ -266,6 +266,16 @@ func serve(ln net.Listener, cfg *ssh.ServerConfig, p persona) {
 func session(ch ssh.Channel, reqs <-chan *ssh.Request, p persona) {
 	defer ch.Close()
 	for r := range reqs {
+		switch r.Type {
+		case "pty-req", "window-change":
+			r.Reply(true, nil)
+			continue
+		case "shell":
+			r.Reply(true, nil)
+			go ssh.DiscardRequests(reqs)
+			shell(ch, "root@"+p.name, "~")
+			return
+		}
 		if r.Type != "exec" || len(r.Payload) < 4 {
 			r.Reply(false, nil)
 			continue
@@ -273,6 +283,15 @@ func session(ch ssh.Channel, reqs <-chan *ssh.Request, p persona) {
 		n := binary.BigEndian.Uint32(r.Payload[:4])
 		cmd := string(r.Payload[4 : 4+n])
 		r.Reply(true, nil)
+		if strings.Contains(cmd, "docker exec -it") || strings.Contains(cmd, "pct enter") {
+			go ssh.DiscardRequests(reqs)
+			name := "0123456789ab"
+			if strings.Contains(cmd, "pct enter 101") {
+				name = "dns"
+			}
+			shell(ch, "root@"+name, "/")
+			return
+		}
 		out := ""
 		switch {
 		case cmd == "sh -s":

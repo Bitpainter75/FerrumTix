@@ -11,7 +11,6 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"log/slog"
 	"net/http"
 	"os"
@@ -24,9 +23,6 @@ import (
 
 // version setzt der Bau (-ldflags "-X main.version=...").
 var version = "0.1.0"
-
-//go:embed ui/plugin.js
-var uiModule []byte
 
 func env(key, def string) string {
 	if v := os.Getenv(key); v != "" {
@@ -97,7 +93,7 @@ func runPlugin(log *slog.Logger) error {
 		Manifest: manifest(),
 		DataDir:  dir,
 		CoreURL:  env("FERRUMNIX_URL", "http://ferrumnix:8080"),
-		UI:       uiModule,
+		UI:       uiModule(),
 		Log:      log,
 		Jobs: map[string]ferrumnix.JobFunc{
 			"refresh": func(ctx context.Context) (string, error) { return mon.refreshAll(ctx) },

@@ -111,6 +111,7 @@ type monitor struct {
 
 	history  *historyStore
 	batch    *Batch
+	terms    terminals
 	registry *registryClient
 	audit    auditFunc // Protokoll für automatische Updates
 }

@@ -191,6 +191,9 @@ func (a *api) Handler() http.Handler {
 			a.core.DeleteSecret(r.Context(), "password:"+h.ID)
 		}
 		a.mon.resetSlow(h.ID)
+		if h.Address != old.Address || h.Port != old.Port || h.User != old.User {
+			a.mon.terms.closeHost(h.ID)
+		}
 		go a.refresh(context.Background(), h)
 		ferrumnix.WriteJSON(w, http.StatusOK, a.view(h))
 	})
@@ -201,6 +204,7 @@ func (a *api) Handler() http.Handler {
 			return
 		}
 		a.mon.forget(id)
+		a.mon.terms.closeHost(id)
 		a.core.DeleteSecret(r.Context(), "password:"+id)
 		a.core.DeleteSecret(r.Context(), "ssh:"+id)
 		a.core.DeleteTile(context.WithoutCancel(r.Context()), tileName(id))
@@ -396,6 +400,14 @@ func (a *api) Handler() http.Handler {
 			return
 		}
 		ferrumnix.WriteJSON(w, http.StatusOK, res)
+	})
+	mux.HandleFunc("GET /api/hosts/{id}/terminal", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		a.serveTerminal(w, r, h)
 	})
 	mux.HandleFunc("GET /api/hosts/{id}/guests/{type}/{vmid}/config", func(w http.ResponseWriter, r *http.Request) {
 		h, ok := a.hosts.get(r.PathValue("id"))

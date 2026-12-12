@@ -2,7 +2,8 @@
 // Element in seine Seite /x/linux/... und setzt:
 //   el.ferrumnix  Bausteine des Kerns (get, post, api, confirm, ask, navigate, errorText, lang)
 //   el.path       Unterpfad: "" Liste, "add" neues Gerät, "updates" mehrere aktualisieren, "hosts/<id>" Gerät, "hosts/<id>/edit",
-//                 "hosts/<id>/<bereich>" (updates, history, alerts, hardware, processes, services, docker, proxmox, dsm, tile)
+//                 "hosts/<id>/<bereich>" (updates, history, alerts, hardware, processes, services, docker, proxmox, dsm, terminal, tile),
+//                 "hosts/<id>/terminal/docker/<name>" und "hosts/<id>/terminal/lxc/<nummer>"
 // Die Bereiche docker, proxmox und dsm erscheinen nur, wenn die Abfrage sie auf dem Gerät findet.
 // Ohne Shadow DOM, damit Farben und Knöpfe von FerrumNix gelten; eigene Regeln tragen den
 // Elementnamen als Präfix.
@@ -39,7 +40,7 @@ const T = {
       st: { waiting: 'waiting', running: 'running', ok: 'done', failed: 'failed', skipped: 'skipped' } },
     pl: { autoTitle: 'Automatic updates', auto: 'Install updates automatically', hint: 'In this time window the plugin installs all waiting updates once and then reports the result. Off by default.', dsm: 'Updates of DSM are only reported. Install them in DSM.', from: 'From', to: 'to', days: 'On these days (none ticked: every day)', reboot: 'Restart afterwards if it is needed', snapTitle: 'Snapshot first', snap: 'Take a Proxmox snapshot before every installation of updates', snapHint: 'For servers that are a guest of one of your Proxmox servers. If the snapshot fails, nothing is installed. Applies to updates by hand as well.', guest: 'This server is the guest', choose: 'Please choose', keep: 'Keep the latest', keep2: 'of these snapshots', noNode: 'None of your servers is a Proxmox node.', guess: 'suggested, the name matches', tz: 'Last automatic run: {when}', saved: 'Saved' },
     tags: 'Tags', tagsHint: 'Separated by commas, for example family, production', confirmSnap: 'A snapshot is taken first.',
-    tab: { updates: 'Updates', history: 'History', alerts: 'Alerts', overview: 'Overview', hardware: 'Hardware', processes: 'Processes', services: 'Services', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', tile: 'Overview tile' },
+    tab: { updates: 'Updates', history: 'History', alerts: 'Alerts', overview: 'Overview', hardware: 'Hardware', processes: 'Processes', services: 'Services', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', terminal: 'Terminal', tile: 'Overview tile' },
     hw: { product: 'Device', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualization', cpu: 'Processor', cores: '{c} cores, {t} threads', memory: 'Memory', disks: 'Disks', nets: 'Network', pci: 'Cards and controllers', temps: 'Temperatures', hdd: 'Hard disk', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtual', down: 'not connected' },
     proc: { total: '{n} processes, the busiest are shown. 100 % CPU is one full core.', byCpu: 'By CPU', byMem: 'By memory', user: 'User', cpu: 'CPU', mem: 'Memory', age: 'Running for', cmd: 'Command' },
     svc: { versions: 'Programs and versions', hint: 'Programs installed on the server itself. What runs in containers is listed under Docker.', units: 'Running services', active: 'running', inactive: 'stopped', failed: 'failed' },
@@ -47,6 +48,9 @@ const T = {
       fHint: 'Before saving, docker compose checks the new version; the old one stays next to it as a copy (the latest five). Saving alone changes nothing in the running containers, "Apply" does.', fDsm: 'If this is a project of Container Manager, it may keep its own copy of the file. Then change it there.', fNew: 'does not exist yet, created on saving', fSave: 'Check and save', fApply: 'Apply', fSaved: 'Saved', fCopy: 'Saved, the old version is {name}', fClose: 'Close', cApply: 'Recreate the changed containers of {name} now?', cDiscard: 'Discard the unsaved changes?',
       containers: 'Containers', projects: 'Projects (compose)', none: 'No containers.', start: 'Start', stop: 'Stop', restart: 'Restart', remove: 'Remove', logs: 'Log', update: 'Update', prune: 'Remove unused images', images: '{n} images, {r} reclaimable',
       cStop: 'Stop the container {name}?', cRemove: 'Remove the container {name}? Its volumes stay.', cUpdate: 'Fetch new images for {name} and recreate changed containers?', cPStop: 'Stop all containers of {name}?', cPrune: 'Remove all images that no container uses?' },
+    tm: { title: 'Terminal on {name}', inDocker: 'in the container {c}', inLxc: 'in the LXC {c}', connecting: 'Connecting ...', open: 'connected', lost: 'Connection lost, trying again ...', ended: 'The session has ended.', endedLost: 'The connection to the server has ended.', taken: 'This session is open in another window now.', again: 'Open again', here: 'Continue here', quit: 'End session', copy: 'Copy', paste: 'Paste', copied: 'Copied', smaller: 'Smaller text', larger: 'Larger text', keys: 'Special keys', button: 'Terminal', toHost: 'Terminal of the server',
+      hint: 'When you leave this page, the session keeps running for 10 minutes and continues when you come back. If sudo asks for a password, it is the one of {user} on the server.', cQuit: 'End the session? Programs running in it are ended.', pasteAsk: 'Text to paste',
+      proxy: 'No connection to the terminal. If FerrumNix runs behind a reverse proxy, it has to pass on websockets. The chapter Linux servers of the manual shows how.' },
     px: { guests: 'Virtual machines and containers', storage: 'Storage', backups: 'Latest backups', none: 'No guests on this node.', start: 'Start', shutdown: 'Shut down', stop: 'Power off', reboot: 'Restart', snapshots: 'Snapshots', backup: 'Back up', running: 'running', stopped: 'off', template: 'template',
       newSnap: 'New snapshot', snapName: 'Name of the snapshot (letters, digits, _ and -)', noSnaps: 'No snapshots.', rollback: 'Roll back', del: 'Delete', chooseStorage: 'Where should the backup of {name} go?', noStorage: 'No storage of this node accepts backups.',
       cShutdown: 'Shut down {name}?', cStop: 'Power off {name} at once? Unsaved data in it is lost.', cReboot: 'Restart {name}?', cRollback: 'Roll {name} back to the snapshot {snap}? Everything since then is lost.', cDel: 'Delete the snapshot {snap} of {name}?',
@@ -58,6 +62,7 @@ const T = {
       f: { images: 'New images (Docker)', cpu: 'CPU', health: 'Faults of drives', uptime: 'Up since', load: 'Load', memory: 'Memory', swap: 'Swap', disk: 'Fullest disk', disks: 'All disks', raid: 'Arrays (RAID, ZFS)', guests: 'Running guests (Proxmox)', updates: 'Updates', reboot: 'Restart needed', failed: 'Failed services', kernel: 'Kernel', address: 'Address', checked: 'Time of the check' } },
     err: {
       file_changed: 'The file has changed on the server in the meantime. Reload it.', file_too_large: 'The file is larger than 256 KB.', file_not_text: 'This is not a text file.', file_denied: 'The file cannot be read or written at this place.', compose_invalid: 'docker compose rejects this version, nothing was saved:', registry_failed: 'registry does not answer', registry_auth: 'sign-in needed',
+      terminal_limit: 'Too many terminals are open. End one of them first.', terminal_failed: 'The server does not open a terminal.',
       guest_changed: 'The settings of this guest have changed in the meantime, nothing was saved. Open them again.', guest_too_much: 'The node does not have that many cores or that much memory.',
       updates_invalid: 'Please check the time window and the guest.', snapshot_failed: 'The snapshot failed, nothing was installed. See the output.',
       alerts_invalid: 'Thresholds go from 50 to 100 percent, the time from 1 to 240 minutes.',
@@ -100,7 +105,7 @@ const T = {
       st: { waiting: 'wartet', running: 'läuft', ok: 'fertig', failed: 'fehlgeschlagen', skipped: 'übersprungen' } },
     pl: { autoTitle: 'Automatische Updates', auto: 'Updates automatisch einspielen', hint: 'In diesem Zeitfenster spielt das Plugin einmal alle wartenden Updates ein und meldet danach das Ergebnis. Anfangs aus.', dsm: 'Updates von DSM werden nur gemeldet. Bitte in DSM einspielen.', from: 'Von', to: 'bis', days: 'An diesen Tagen (ohne Haken: jeden Tag)', reboot: 'Danach neu starten, wenn es nötig ist', snapTitle: 'Vorher ein Snapshot', snap: 'Vor jedem Einspielen einen Proxmox-Snapshot anlegen', snapHint: 'Für Server, die Gast auf einem deiner Proxmox-Server sind. Scheitert der Snapshot, wird nichts eingespielt. Gilt auch für Updates von Hand.', guest: 'Dieser Server ist der Gast', choose: 'Bitte wählen', keep: 'Die neuesten', keep2: 'dieser Snapshots behalten', noNode: 'Keiner deiner Server ist ein Proxmox-Knoten.', guess: 'Vorschlag, der Name passt', tz: 'Letzter automatischer Lauf: {when}', saved: 'Gespeichert' },
     tags: 'Schlagwörter', tagsHint: 'Mit Komma getrennt, etwa Familie, Produktiv', confirmSnap: 'Vorher wird ein Snapshot angelegt.',
-    tab: { updates: 'Updates', history: 'Verlauf', alerts: 'Hinweise', overview: 'Überblick', hardware: 'Hardware', processes: 'Prozesse', services: 'Dienste', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', tile: 'Kachel' },
+    tab: { updates: 'Updates', history: 'Verlauf', alerts: 'Hinweise', overview: 'Überblick', hardware: 'Hardware', processes: 'Prozesse', services: 'Dienste', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', terminal: 'Terminal', tile: 'Kachel' },
     hw: { product: 'Gerät', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualisierung', cpu: 'Prozessor', cores: '{c} Kerne, {t} Threads', memory: 'Arbeitsspeicher', disks: 'Laufwerke', nets: 'Netzwerk', pci: 'Karten und Controller', temps: 'Temperaturen', hdd: 'Festplatte', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtuell', down: 'nicht verbunden' },
     proc: { total: '{n} Prozesse, gezeigt sind die mit der meisten Last. 100 % CPU ist ein voller Kern.', byCpu: 'Nach CPU', byMem: 'Nach Speicher', user: 'Benutzer', cpu: 'CPU', mem: 'Speicher', age: 'Läuft seit', cmd: 'Befehl' },
     svc: { versions: 'Programme und Versionen', hint: 'Programme, die auf dem Server selbst installiert sind. Was in Containern läuft, steht unter Docker.', units: 'Laufende Dienste', active: 'läuft', inactive: 'gestoppt', failed: 'fehlgeschlagen' },
@@ -108,6 +113,9 @@ const T = {
       fHint: 'Vor dem Speichern prüft docker compose die neue Fassung; die alte bleibt als Kopie daneben (die neuesten fünf). Speichern allein ändert nichts an den laufenden Containern, das macht „Anwenden“.', fDsm: 'Gehört das Projekt zum Container Manager, führt der womöglich eine eigene Kopie der Datei. Dann ändere sie dort.', fNew: 'gibt es noch nicht, entsteht beim Speichern', fSave: 'Prüfen und speichern', fApply: 'Anwenden', fSaved: 'Gespeichert', fCopy: 'Gespeichert, die alte Fassung heißt {name}', fClose: 'Schließen', cApply: 'Geänderte Container von {name} jetzt neu erstellen?', cDiscard: 'Nicht gespeicherte Änderungen verwerfen?',
       containers: 'Container', projects: 'Projekte (compose)', none: 'Keine Container.', start: 'Starten', stop: 'Stoppen', restart: 'Neu starten', remove: 'Entfernen', logs: 'Log', update: 'Aktualisieren', prune: 'Unbenutzte Images entfernen', images: '{n} Images, davon frei zu machen: {r}',
       cStop: 'Container {name} stoppen?', cRemove: 'Container {name} entfernen? Seine Volumes bleiben.', cUpdate: 'Neue Images für {name} holen und geänderte Container neu erstellen?', cPStop: 'Alle Container von {name} stoppen?', cPrune: 'Alle Images entfernen, die kein Container benutzt?' },
+    tm: { title: 'Terminal auf {name}', inDocker: 'im Container {c}', inLxc: 'im LXC {c}', connecting: 'Verbindung wird aufgebaut ...', open: 'verbunden', lost: 'Verbindung verloren, neuer Versuch ...', ended: 'Die Sitzung ist beendet.', endedLost: 'Die Verbindung zum Server ist beendet.', taken: 'Diese Sitzung ist jetzt in einem anderen Fenster offen.', again: 'Neu öffnen', here: 'Hier weitermachen', quit: 'Sitzung beenden', copy: 'Kopieren', paste: 'Einfügen', copied: 'Kopiert', smaller: 'Kleinere Schrift', larger: 'Größere Schrift', keys: 'Sondertasten', button: 'Terminal', toHost: 'Terminal des Servers',
+      hint: 'Verlässt du diese Seite, läuft die Sitzung noch 10 Minuten weiter und geht weiter, wenn du zurückkommst. Fragt sudo nach einem Kennwort, ist das von {user} auf dem Server gemeint.', cQuit: 'Sitzung beenden? Programme, die darin laufen, werden beendet.', pasteAsk: 'Text zum Einfügen',
+      proxy: 'Keine Verbindung zum Terminal. Läuft FerrumNix hinter einem Reverse Proxy, muss dieser Websockets weiterreichen. Wie das geht, steht im Handbuch im Kapitel Linux-Server.' },
     px: { guests: 'Virtuelle Maschinen und Container', storage: 'Speicher', backups: 'Letzte Sicherungen', none: 'Keine Gäste auf diesem Knoten.', start: 'Starten', shutdown: 'Herunterfahren', stop: 'Ausschalten', reboot: 'Neu starten', snapshots: 'Snapshots', backup: 'Sichern', running: 'läuft', stopped: 'aus', template: 'Vorlage',
       newSnap: 'Neuer Snapshot', snapName: 'Name des Snapshots (Buchstaben, Ziffern, _ und -)', noSnaps: 'Keine Snapshots.', rollback: 'Zurückspielen', del: 'Löschen', chooseStorage: 'Wohin soll {name} gesichert werden?', noStorage: 'Kein Speicher dieses Knotens nimmt Sicherungen auf.',
       cShutdown: '{name} herunterfahren?', cStop: '{name} sofort ausschalten? Nicht gespeicherte Daten darin gehen verloren.', cReboot: '{name} neu starten?', cRollback: '{name} auf den Snapshot {snap} zurückspielen? Alles seitdem geht verloren.', cDel: 'Snapshot {snap} von {name} löschen?',
@@ -119,6 +127,7 @@ const T = {
       f: { images: 'Neue Images (Docker)', cpu: 'CPU', health: 'Fehler der Laufwerke', uptime: 'Läuft seit', load: 'Last', memory: 'Speicher', swap: 'Auslagerung', disk: 'Vollste Platte', disks: 'Alle Platten', raid: 'Verbünde (RAID, ZFS)', guests: 'Laufende Gäste (Proxmox)', updates: 'Updates', reboot: 'Neustart nötig', failed: 'Fehlgeschlagene Dienste', kernel: 'Kernel', address: 'Adresse', checked: 'Zeit der Prüfung' } },
     err: {
       file_changed: 'Die Datei hat sich auf dem Server inzwischen geändert. Lade sie neu.', file_too_large: 'Die Datei ist größer als 256 KB.', file_not_text: 'Das ist keine Textdatei.', file_denied: 'Die Datei lässt sich an diesem Ort nicht lesen oder schreiben.', compose_invalid: 'docker compose lehnt diese Fassung ab, es wurde nichts gespeichert:', registry_failed: 'Registry antwortet nicht', registry_auth: 'Anmeldung nötig',
+      terminal_limit: 'Es sind zu viele Terminals offen. Beende erst eines.', terminal_failed: 'Der Server öffnet kein Terminal.',
       guest_changed: 'Die Einstellungen dieses Gasts haben sich inzwischen geändert, es wurde nichts gespeichert. Öffne sie noch einmal.', guest_too_much: 'So viele Kerne oder so viel Speicher hat der Knoten nicht.',
       updates_invalid: 'Bitte prüfe Zeitfenster und Gast.', snapshot_failed: 'Der Snapshot ist fehlgeschlagen, es wurde nichts eingespielt. Siehe Ausgabe.',
       alerts_invalid: 'Schwellen gehen von 50 bis 100 Prozent, die Zeit von 1 bis 240 Minuten.',
@@ -157,6 +166,21 @@ function niceMax(v, base = 1000) {
   return ([1, 2, 4, 6, 8, 10].find((m) => m * p >= v / unit) || 10) * p * unit
 }
 
+// Das Terminal (loadTerminal, loadFit, terminalCSS) hängt das Plugin beim Ausliefern an (ui.go).
+let termLib = null
+
+// Auf hellem Grund sind Gelb, Weiß und die hellen Farben der Vorgabe nicht lesbar.
+const lightColors = { black: '#24292f', red: '#cf222e', green: '#116329', yellow: '#7d4e00', blue: '#0969da', magenta: '#8250df', cyan: '#1b7c83', white: '#57606a', brightBlack: '#57606a', brightRed: '#a40e26', brightGreen: '#1a7f37', brightYellow: '#633c01', brightBlue: '#218bff', brightMagenta: '#a475f9', brightCyan: '#3192aa', brightWhite: '#24292f' }
+
+function matchesDark(color) {
+  const c = document.createElement('canvas').getContext('2d')
+  c.fillStyle = color
+  const hex = c.fillStyle
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return true
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  return r * 0.299 + g * 0.587 + b * 0.114 < 128
+}
+
 class FerrumTixLinux extends HTMLElement {
   constructor() {
     super()
@@ -175,6 +199,7 @@ class FerrumTixLinux extends HTMLElement {
     this.batch = null // laufende oder letzte Reihe
     this.drafts = new Map() // nicht gespeicherte Dateien: Gerät und Pfad zu Text
     this.guests = null // Gäste aller Proxmox-Knoten
+    this.term = null // offenes Terminal, siehe openTerminal
     this.sub = null // aufgeklappt: {key, kind: 'logs' | 'snapshots' | 'files' | 'set' | 'clone', name, guest, data, error}
   }
 
@@ -224,7 +249,7 @@ class FerrumTixLinux extends HTMLElement {
     this.load()
     this.timer = setInterval(() => {
       // Formulare und Kurven nicht unter den Fingern neu zeichnen.
-      if (!this.form && !document.hidden && !['files', 'set', 'clone'].includes(this.sub?.kind) && this._path !== 'updates' && !['tile', 'alerts', 'history', 'updates'].includes(this.tab())) this.load(true)
+      if (!this.form && !document.hidden && !['files', 'set', 'clone'].includes(this.sub?.kind) && this._path !== 'updates' && !['tile', 'alerts', 'history', 'updates', 'terminal'].includes(this.tab())) this.load(true)
     }, 30000)
   }
 
@@ -234,6 +259,7 @@ class FerrumTixLinux extends HTMLElement {
     clearTimeout(this.batchTimer)
     clearTimeout(this.logTimer)
     clearTimeout(this.lagTimer)
+    this.leaveTerminal()
   }
 
   async load(quiet = false) {
@@ -296,6 +322,7 @@ class FerrumTixLinux extends HTMLElement {
 
   render() {
     locale = this.ferrumnix?.lang || undefined
+    if (this.term && (this.tab() !== 'terminal' || this.form || this.term.key !== this.termKey())) this.leaveTerminal()
     if (this.form) return this.renderForm()
     const parts = this._path.split('/')
     if (parts[0] === 'hosts' && parts[1]) return this.renderHost(this.hostById(parts[1]))
@@ -567,7 +594,7 @@ class FerrumTixLinux extends HTMLElement {
     const run = this.run
     const apt = p?.pkg === 'apt'
     const dsm = p?.pkg === 'dsm'
-    const tabs = ['overview', 'updates', 'history', 'hardware', 'processes', 'services', ...(p?.docker ? ['docker'] : []), ...(p?.pve ? ['proxmox'] : []), ...(p?.dsm ? ['dsm'] : []), 'alerts', 'tile']
+    const tabs = ['overview', 'updates', 'history', 'hardware', 'processes', 'services', ...(p?.docker ? ['docker'] : []), ...(p?.pve ? ['proxmox'] : []), ...(p?.dsm ? ['dsm'] : []), 'terminal', 'alerts', 'tile']
     const scroll = this.querySelector('.ftl-tabs')?.scrollLeft || 0
     this.innerHTML = `${this.styles()}
       <p class="ftl-back"><a href="/x/linux" data-act="back">${esc(this.t('back'))}</a></p>
@@ -585,14 +612,15 @@ class FerrumTixLinux extends HTMLElement {
           <button data-act="edit">${esc(this.t('edit'))}</button>
           <button data-act="remove">${esc(this.t('remove'))}</button>
         </div>`}
-        ${canAct && !p.sudo && h.user !== 'root' && (h.auth !== 'password' || st.noSudo) && st.updatesChecked && !['tile', 'alerts', 'history', 'updates'].includes(tab) ? `<p class="dim ftl-small">${esc(this.t(h.auth === 'password' ? 'sudoDenied' : 'noSudo'))}. ${esc(this.t('sudoHint', { user: h.user }))}</p>` : ''}
+        ${canAct && !p.sudo && h.user !== 'root' && (h.auth !== 'password' || st.noSudo) && st.updatesChecked && !['tile', 'alerts', 'history', 'updates', 'terminal'].includes(tab) ? `<p class="dim ftl-small">${esc(this.t(h.auth === 'password' ? 'sudoDenied' : 'noSudo'))}. ${esc(this.t('sudoHint', { user: h.user }))}</p>` : ''}
         ${this.error ? `<p class="error">${esc(this.error)}</p>` : ''}
         ${run ? `<div class="ftl-run"><div class="ftl-small"><strong>${esc(this.runTitle(run))}</strong> · ${esc(run.running ? this.t('running') : run.ok ? this.t('done') : this.t('failedRun'))}${run.error ? ' · ' + esc(this.tr.err[run.error] || run.error) : ''}</div><pre class="ftl-out ftl-run-out">${esc(run.output)}</pre></div>` : ''}
-        ${tab === 'overview' ? this.overviewHTML(p) : tab === 'tile' ? this.tileHTML(h) : tab === 'alerts' ? this.alertsHTML(h) : tab === 'updates' ? this.updatesHTML(h) : this.partHTML(tab, h)}
+        ${tab === 'overview' ? this.overviewHTML(p) : tab === 'tile' ? this.tileHTML(h) : tab === 'alerts' ? this.alertsHTML(h) : tab === 'updates' ? this.updatesHTML(h) : tab === 'terminal' ? this.terminalHTML(h) : this.partHTML(tab, h)}
       </div>`
     this.querySelector('.ftl-tabs').scrollLeft = scroll
     this.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => this.go('hosts/' + h.id + (b.dataset.tab === 'overview' ? '' : '/' + b.dataset.tab))))
     this.wirePart(h)
+    this.wireTerminal(h)
     const on = (act, fn) => this.querySelector(`[data-act="${act}"]`)?.addEventListener('click', fn)
     on('back', (e) => (e.preventDefault(), this.go('')))
     on('check', () => this.check(h))
@@ -938,6 +966,7 @@ class FerrumTixLinux extends HTMLElement {
         up ? this.doBtn(this.t('dk.restart'), { action: 'container.restart', name: x.name }) + this.doBtn(this.t('dk.stop'), { action: 'container.stop', name: x.name }, 'dk.cStop', { name: x.name })
           : this.doBtn(this.t('dk.start'), { action: 'container.start', name: x.name }) + this.doBtn(this.t('dk.remove'), { action: 'container.remove', name: x.name }, 'dk.cRemove', { name: x.name }),
         `<button class="ftl-mini" data-logs="${esc(x.name)}">${esc(this.t('dk.logs'))}</button>`,
+        up ? `<button class="ftl-mini" data-term-in="docker/${esc(encodeURIComponent(x.name))}">${esc(this.t('tm.button'))}</button>` : '',
       ].join('')
       return `<div class="ftl-item"><div class="ftl-item-main">${this.state(cls, x.name)}${badge([x.name])}<span class="dim ftl-mono">${esc(x.image)}</span><span class="dim ftl-small">${esc(x.status)}${x.project ? ' · ' + esc(x.project) : ''}${x.ports ? ' · ' + esc(x.ports) : ''}</span></div><div class="ftl-btns">${btns}</div></div>
         ${busy?.name === x.name ? `<div class="ftl-actions"><button class="ftl-mini ${busy.live ? 'ftl-on' : ''}" data-act="live" aria-pressed="${!!busy.live}">${esc(this.t(busy.live ? 'dk.liveOn' : 'dk.live'))}</button></div><pre class="ftl-out ftl-log">${esc(busy.error || (busy.data ?? this.t('loading')))}</pre>` : ''}`
@@ -966,7 +995,7 @@ class FerrumTixLinux extends HTMLElement {
           : this.doBtn(this.t('px.start'), { action: 'guest.start', ...r }),
         `<button class="ftl-mini ${open ? 'ftl-on' : ''}" data-snaps="${g.id}">${esc(this.t('px.snapshots'))}</button>`,
         `<button class="ftl-mini" data-backup="${g.id}" ${this.run?.running ? 'disabled' : ''}>${esc(this.t('px.backup'))}</button>`,
-      ]).concat(formBtn('set'), formBtn('clone')).join('')
+      ]).concat(g.type === 'lxc' && up ? `<button class="ftl-mini" data-term-in="lxc/${g.id}">${esc(this.t('tm.button'))}</button>` : '', formBtn('set'), formBtn('clone')).join('')
       const usage = up ? `CPU ${(g.cpu * 100).toFixed(0)} % / ${g.cpus} · ${esc(this.t('memory'))} ${bytes(g.mem)} / ${bytes(g.maxMem)} · ${esc(this.t('uptime'))} ${esc(this.uptime(g.uptime))}` : `${g.cpus} CPU · ${bytes(g.maxMem)}`
       const snaps = !open ? '' : `<div class="ftl-sub">${open.error ? `<p class="error">${esc(open.error)}</p>` : !open.data ? `<p class="dim">${esc(this.t('loading'))}</p>`
         : `${open.data.length ? open.data.map((x) => `<div class="ftl-item"><div class="ftl-item-main"><strong>${esc(x.name)}</strong><span class="dim ftl-small">${esc(this.when(x.at))}${x.description ? ' · ' + esc(x.description) : ''}</span></div><div class="ftl-btns">${this.doBtn(this.t('px.rollback'), { action: 'guest.rollback', ...r, name: x.name }, 'px.cRollback', { ...v, snap: x.name })}${this.doBtn(this.t('px.del'), { action: 'guest.delsnapshot', ...r, name: x.name }, 'px.cDel', { ...v, snap: x.name })}</div></div>`).join('') : `<p class="dim">${esc(this.t('px.noSnaps'))}</p>`}
@@ -1184,6 +1213,7 @@ class FerrumTixLinux extends HTMLElement {
       this.render()
     })
     const guest = (gid) => this.current()?.data?.guests?.find((g) => g.id === Number(gid))
+    each('[data-term-in]', (b) => this.go('hosts/' + h.id + '/terminal/' + b.dataset.termIn))
     each('[data-guest-set]', (b) => this.openGuest(h, guest(b.dataset.guestSet), 'set'))
     each('[data-guest-clone]', (b) => this.openGuest(h, guest(b.dataset.guestClone), 'clone'))
     this.wireGuest(h)
@@ -1301,6 +1331,278 @@ class FerrumTixLinux extends HTMLElement {
       } else this.render()
       this.pollRun()
     }, 1500)
+  }
+
+  // --- Terminal ---
+
+  // termTarget ist, worin das Terminal der offenen Seite läuft.
+  termTarget() {
+    const p = this._path.split('/')
+    return { host: p[1], kind: p[3] || '', name: decodeURIComponent(p[4] || '') }
+  }
+
+  termKey() {
+    return this._path.split('/').slice(1).join('/')
+  }
+
+  terminalHTML(h) {
+    const at = this.termTarget()
+    const where = at.kind === 'docker' ? this.t('tm.inDocker', { c: at.name }) : at.kind === 'lxc' ? this.t('tm.inLxc', { c: at.name }) : ''
+    const keys = [['Esc', 'esc'], ['Tab', 'tab'], [this.tr === T.de ? 'Strg' : 'Ctrl', 'ctrl'], ['Alt', 'alt'], ['\u2190', 'left'], ['\u2193', 'down'], ['\u2191', 'up'], ['\u2192', 'right'], ['|', '|'], ['/', '/'], ['-', '-'], ['~', '~']]
+    return `<div class="ftl-term">
+      <div class="ftl-actions"><span class="ftl-state"><span class="ftl-dot" data-term-dot></span><span data-term-state role="status"></span></span>${where ? `<span class="ftl-badge">${esc(where)}</span><button class="ftl-mini" data-act="term-host">${esc(this.t('tm.toHost'))}</button>` : ''}<span class="ftl-grow"></span>
+        <button class="ftl-mini" data-act="term-small" title="${esc(this.t('tm.smaller'))}" aria-label="${esc(this.t('tm.smaller'))}">A-</button><button class="ftl-mini" data-act="term-large" title="${esc(this.t('tm.larger'))}" aria-label="${esc(this.t('tm.larger'))}">A+</button>
+        <button class="ftl-mini" data-act="term-copy">${esc(this.t('tm.copy'))}</button><button class="ftl-mini" data-act="term-paste">${esc(this.t('tm.paste'))}</button>
+        <button class="ftl-mini" data-act="term-again" hidden></button><button class="ftl-mini" data-act="term-quit">${esc(this.t('tm.quit'))}</button></div>
+      <div data-term></div>
+      <div class="ftl-keys" role="toolbar" aria-label="${esc(this.t('tm.keys'))}">${keys.map(([label, k]) => `<button type="button" class="ftl-mini" data-key="${esc(k)}">${esc(label)}</button>`).join('')}</div>
+      <p class="dim ftl-small">${esc(this.t('tm.hint', { user: h.user }))}</p></div>`
+  }
+
+  // wireTerminal hängt das laufende Terminal in die frisch gezeichnete Seite oder öffnet es.
+  wireTerminal(h) {
+    const box = this.querySelector('[data-term]')
+    if (!box) return
+    if (!this.term) this.openTerminal(h)
+    const term = this.term
+    box.append(term.el)
+    const on = (act, fn) => this.querySelector(`[data-act="${act}"]`)?.addEventListener('click', fn)
+    on('term-host', () => this.go('hosts/' + h.id + '/terminal'))
+    on('term-small', () => this.termFont(-1))
+    on('term-large', () => this.termFont(1))
+    on('term-again', () => this.connectTerminal(term))
+    on('term-copy', async () => {
+      // Ohne Auswahl: was gerade zu sehen ist.
+      let text = term.xt.getSelection()
+      if (!text) {
+        const b = term.xt.buffer.active
+        text = Array.from({ length: term.xt.rows }, (_, i) => b.getLine(b.viewportY + i)?.translateToString(true) || '').join('\n').trimEnd()
+      }
+      try {
+        await navigator.clipboard.writeText(text)
+        this.termState(term, term.state, this.t('tm.copied'))
+        setTimeout(() => this.termState(term, term.state), 1500)
+      } catch {
+        await this.ferrumnix.ask(this.t('tm.copy'), text)
+      }
+      term.xt.focus()
+    })
+    on('term-paste', async () => {
+      let text
+      try {
+        text = await navigator.clipboard.readText()
+      } catch {
+        text = await this.ferrumnix.ask(this.t('tm.pasteAsk'), '')
+      }
+      if (text) term.xt.paste(text)
+      term.xt.focus()
+    })
+    on('term-quit', async () => {
+      if (term.state === 'open' && !(await this.ferrumnix.confirm(this.t('tm.cQuit')))) return
+      if (term.ws?.readyState === 1) term.ws.send(JSON.stringify({ type: 'close' }))
+    })
+    this.querySelectorAll('[data-key]').forEach((b) => {
+      // Der Druck darf der Eingabe den Fokus nicht nehmen, sonst klappt die Tastatur des Handys zu.
+      b.addEventListener('pointerdown', (e) => e.preventDefault())
+      b.addEventListener('click', () => this.termKeyPress(term, b.dataset.key))
+    })
+    this.termState(term, term.state)
+    term.refit()
+  }
+
+  termKeyPress(term, key) {
+    if (key === 'ctrl' || key === 'alt') {
+      term.mod = term.mod === key ? '' : key
+      this.termState(term, term.state)
+    } else {
+      const arrow = { up: 'A', down: 'B', right: 'C', left: 'D' }[key]
+      const seq = arrow ? (term.xt.modes.applicationCursorKeysMode ? '\x1bO' : '\x1b[') + arrow : { esc: '\x1b', tab: '\t' }[key] || key
+      term.type(seq)
+    }
+    term.xt.focus()
+  }
+
+  termFont(step) {
+    const size = Math.min(24, Math.max(9, this.term.xt.options.fontSize + step))
+    this.term.xt.options.fontSize = size
+    try {
+      localStorage.setItem('fnx-term-font', String(size))
+    } catch {
+      // ohne Speicher gilt die Größe bis zum Verlassen der Seite
+    }
+    this.term.refit()
+    this.term.xt.focus()
+  }
+
+  openTerminal(h) {
+    termLib ??= { Terminal: loadTerminal(), FitAddon: loadFit() }
+    const css = getComputedStyle(this)
+    const color = (name, def) => css.getPropertyValue(name).trim() || def
+    const dark = matchesDark(color('--bg', '#0d1117'))
+    let size = 14
+    try {
+      size = Number(localStorage.getItem('fnx-term-font')) || 14
+    } catch {
+      // siehe termFont
+    }
+    const el = document.createElement('div')
+    el.className = 'ftl-xterm'
+    const xt = new termLib.Terminal({ fontFamily: color('--font-mono', 'monospace'), fontSize: size, cursorBlink: true, scrollback: 5000, macOptionIsMeta: true,
+      theme: { background: color('--input', dark ? '#0d1117' : '#ffffff'), foreground: color('--text', dark ? '#e6edf3' : '#1f2328'), cursor: color('--accent', '#F08A1A'), selectionBackground: '#88888866', ...(dark ? {} : lightColors) } })
+    const fit = new termLib.FitAddon()
+    xt.loadAddon(fit)
+    // Die Schrift muss da sein, ehe das Terminal seine Zellen misst, sonst ist die letzte Spalte
+    // abgeschnitten. Kommt sie nicht, geht es nach kurzer Zeit mit der Ersatzschrift weiter.
+    let fontReady = false
+    const family = size + 'px ' + color('--font-mono', 'monospace')
+    const fonts = Promise.all([family, 'bold ' + family].map((f) => document.fonts?.load?.(f))).catch(() => {})
+    Promise.race([fonts, new Promise((done) => setTimeout(done, 2000))]).then(() => {
+      fontReady = true
+      term.refit()
+    })
+    const term = { key: this.termKey(), at: this.termTarget(), el, xt, state: '', mod: '', ws: null, tries: 0, everOpen: false, left: false }
+    this.term = term
+    try {
+      term.session = sessionStorage.getItem('fnx-term-' + term.key) || ''
+    } catch {
+      term.session = ''
+    }
+    const send = (data) => term.ws?.readyState === 1 && term.ws.send(new TextEncoder().encode(data))
+    term.type = (data) => {
+      // Strg und Alt der Leiste gelten für die nächste Taste.
+      if (term.mod === 'ctrl' && data.length === 1) {
+        const c = data.toUpperCase().charCodeAt(0)
+        if (c >= 64 && c < 96) data = String.fromCharCode(c - 64)
+        else if (data === ' ') data = '\0'
+      } else if (term.mod === 'alt') data = '\x1b' + data
+      if (term.mod) {
+        term.mod = ''
+        this.termState(term, term.state)
+      }
+      send(data)
+    }
+    xt.onData(term.type)
+    xt.onBinary((data) => term.ws?.readyState === 1 && term.ws.send(Uint8Array.from(data, (c) => c.charCodeAt(0))))
+    xt.onResize(({ cols, rows }) => term.ws?.readyState === 1 && term.ws.send(JSON.stringify({ type: 'resize', cols, rows })))
+    xt.attachCustomKeyEventHandler((e) => {
+      // Strg+V fügt über den Browser ein, Strg+C kopiert eine Auswahl; ohne Auswahl bricht es ab.
+      const mod = e.ctrlKey || e.metaKey
+      if (mod && !e.altKey && e.key.toLowerCase() === 'v') return false
+      if (mod && !e.altKey && e.key.toLowerCase() === 'c' && xt.hasSelection()) {
+        if (e.type === 'keydown') navigator.clipboard?.writeText(xt.getSelection()).then(() => xt.clearSelection(), () => {})
+        return !navigator.clipboard
+      }
+      return true
+    })
+    term.refit = () => {
+      cancelAnimationFrame(term.raf)
+      term.raf = requestAnimationFrame(() => {
+        if (!el.isConnected || !fontReady) return
+        if (!term.opened) {
+          term.opened = true
+          xt.open(el)
+          this.connectTerminal(term)
+          if (!matchMedia('(pointer: coarse)').matches) xt.focus()
+        }
+        // Mit offener Bildschirmtastatur bleibt nur der Platz darüber.
+        const vv = window.visualViewport
+        const small = vv && vv.height < window.innerHeight * 0.8
+        el.style.height = small ? Math.max(140, vv.height - 190) + 'px' : ''
+        fit.fit()
+        if (small) el.parentElement?.scrollIntoView({ block: 'start' })
+      })
+    }
+    term.watch = new ResizeObserver(() => term.refit())
+    term.watch.observe(el)
+    window.visualViewport?.addEventListener('resize', term.refit)
+    term.wake = () => {
+      if (!document.hidden && term.state === 'lost') this.connectTerminal(term)
+    }
+    document.addEventListener('visibilitychange', term.wake)
+    window.addEventListener('online', term.wake)
+  }
+
+  // connectTerminal hängt sich an die gemerkte Sitzung an oder öffnet eine neue.
+  connectTerminal(term) {
+    clearTimeout(term.retry)
+    if (term.left || (term.ws && term.ws.readyState < 2)) return
+    if (['end', 'error'].includes(term.state)) term.xt.reset()
+    this.termState(term, term.everOpen && term.state === 'lost' ? 'lost' : 'connecting')
+    const q = new URLSearchParams({ cols: term.xt.cols, rows: term.xt.rows, kind: term.at.kind, name: term.at.name, session: term.session })
+    const ws = new WebSocket(this.ferrumnix.wsUrl(`hosts/${encodeURIComponent(term.at.host)}/terminal?${q}`))
+    ws.binaryType = 'arraybuffer'
+    term.ws = ws
+    const remember = (id) => {
+      term.session = id
+      try {
+        if (id) sessionStorage.setItem('fnx-term-' + term.key, id)
+        else sessionStorage.removeItem('fnx-term-' + term.key)
+      } catch {
+        // ohne Speicher gibt es nach dem Verlassen eine neue Sitzung
+      }
+    }
+    ws.onmessage = (e) => {
+      if (term.ws !== ws) return
+      if (typeof e.data !== 'string') return term.xt.write(new Uint8Array(e.data))
+      const m = JSON.parse(e.data)
+      if (m.type === 'ready') {
+        // Die Ausgabe der Sitzung kommt noch einmal ganz.
+        term.xt.reset()
+        term.tries = 0
+        term.everOpen = true
+        remember(m.id)
+        this.termState(term, 'open')
+        ws.send(JSON.stringify({ type: 'resize', cols: term.xt.cols, rows: term.xt.rows }))
+      } else if (m.type === 'end') {
+        remember('')
+        this.termState(term, 'end', this.t(m.lost ? 'tm.endedLost' : 'tm.ended'))
+      } else if (m.type === 'taken') this.termState(term, 'taken')
+      else if (m.type === 'error') {
+        remember('')
+        this.termState(term, 'error', this.tr.err[m.error] || m.error)
+      }
+    }
+    ws.onclose = () => {
+      if (term.ws !== ws || term.left || ['end', 'taken', 'error'].includes(term.state)) return
+      term.tries++
+      if (!term.everOpen && term.tries >= 2) return this.termState(term, 'error', this.t('tm.proxy'))
+      this.termState(term, 'lost')
+      term.retry = setTimeout(() => !document.hidden && this.connectTerminal(term), Math.min(15000, 500 * 2 ** term.tries))
+    }
+  }
+
+  // termState zeigt den Zustand, ohne die Seite neu zu zeichnen.
+  termState(term, state, text = '') {
+    if (text && state !== 'open') term.note = text
+    else if (state !== term.state) term.note = ''
+    term.state = state
+    if (this.term !== term) return
+    const label = this.querySelector('[data-term-state]')
+    if (!label) return
+    label.textContent = text || term.note || (state ? this.t('tm.' + (state === 'end' ? 'ended' : state)) : '')
+    this.querySelector('[data-term-dot]').className = 'ftl-dot ' + (state === 'open' ? 'ok' : state === 'error' ? 'error' : ['lost', 'taken'].includes(state) ? 'warning' : '')
+    const again = this.querySelector('[data-act="term-again"]')
+    again.hidden = !['end', 'error', 'taken'].includes(state)
+    again.textContent = this.t(state === 'taken' ? 'tm.here' : 'tm.again')
+    this.querySelector('[data-act="term-quit"]').disabled = state !== 'open'
+    this.querySelectorAll('[data-key="ctrl"], [data-key="alt"]').forEach((b) => b.classList.toggle('ftl-on', b.dataset.key === term.mod))
+  }
+
+  // leaveTerminal löst den Browser; die Sitzung wartet im Plugin noch eine Weile.
+  leaveTerminal() {
+    const term = this.term
+    if (!term) return
+    this.term = null
+    term.left = true
+    clearTimeout(term.retry)
+    cancelAnimationFrame(term.raf)
+    term.watch.disconnect()
+    window.visualViewport?.removeEventListener('resize', term.refit)
+    document.removeEventListener('visibilitychange', term.wake)
+    window.removeEventListener('online', term.wake)
+    term.ws?.close()
+    term.xt.dispose()
+    term.el.remove()
   }
 
   // --- Formular ---
@@ -1499,6 +1801,15 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-tile { padding: 0; }
       ferrumtix-linux .ftl-tile input[type=checkbox] { width: auto; margin: 0; }
       ferrumtix-linux .ftl-editor { width: 100%; box-sizing: border-box; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.85rem; line-height: 1.5; white-space: pre; overflow: auto; resize: vertical; tab-size: 2; }
+      ${this.tab() === 'terminal' ? terminalCSS : ''}
+      ferrumtix-linux .ftl-detail:has(.ftl-term) { max-width: none; }
+      ferrumtix-linux .ftl-term { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+      ferrumtix-linux .ftl-term p { margin: 0; }
+      ferrumtix-linux .ftl-term .ftl-actions { align-items: center; }
+      ferrumtix-linux .ftl-xterm { height: clamp(260px, calc(100dvh - 420px), 900px); min-width: 0; overflow: hidden; background: var(--input); border: 1px solid var(--border); border-radius: 8px; padding: 8px; box-sizing: border-box; }
+      ferrumtix-linux .ftl-keys { display: none; gap: 6px; overflow-x: auto; }
+      ferrumtix-linux .ftl-keys button { min-width: 42px; min-height: 38px; flex: none; touch-action: manipulation; }
+      @media (pointer: coarse), (max-width: 900px) { ferrumtix-linux .ftl-keys { display: flex; } }
       ferrumtix-linux .ftl-in { margin-left: 26px; }
       ferrumtix-linux .ftl-guest { max-width: 640px; }
       ferrumtix-linux .ftl-guest p { margin: 0; }
