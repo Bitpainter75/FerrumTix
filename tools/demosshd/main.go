@@ -91,11 +91,14 @@ var diskstation = persona{
 		disk("/volume1", 14300, 9870) + "raid=md2|raid5|UUUU\npkg=dsm\nfailed=\ndocker=1\nsudo=1\n",
 	refresh: "", upgrade: "",
 	parts: map[string]string{
-		"dsm":        "pkg|ContainerManager|Container Manager|24.0.2-1535|1\npkg|HyperBackup|Hyper Backup|4.1.2-4036|1\npkg|SnapshotReplication|Snapshot Replication|7.4.6-3921|1\npkg|SynologyPhotos|Synology Photos|1.7.2-10620|\n",
-		"dsmroot":    "@@updates\n[{\"id\":\"HyperBackup\",\"version\":\"4.1.2-4040\"}]\n@@dsm\nAvailable update: DSM 7.2.2-72806 Update 2, patch type: smallupdate\n@@shares\nShare Enum Arguments: [0xF0F] ALL\n4 Listed:\ndocker\nhomes\nphoto\nprivate\n@@shareinfo\n" + dsmShares + "\n@@proxy\n" + dsmProxy + "\n",
-		"proxylist":  dsmProxy + "\n",
-		"sharesnaps": `{"data":{"snapshots":[{"time":"GMT+01-2026.12.12-03.00.02","desc":"","lock":false,"schedule_snapshot":true},{"time":"GMT+01-2026.12.11-18.20.11","desc":"FerrumTix: before sorting","lock":false,"schedule_snapshot":false},{"time":"GMT+01-2026.12.11-03.00.02","desc":"","lock":false,"schedule_snapshot":true}],"total":3},"success":true}` + "\n",
-		"webapiok":   `{"success":true}` + "\n",
+		"dsm":         "pkg|ContainerManager|Container Manager|24.0.2-1535|1\npkg|HyperBackup|Hyper Backup|4.1.2-4036|1\npkg|SnapshotReplication|Snapshot Replication|7.4.6-3921|1\npkg|SynologyPhotos|Synology Photos|1.7.2-10620|\n",
+		"dsmroot":     "@@updates\n[{\"id\":\"HyperBackup\",\"version\":\"4.1.2-4040\"}]\n@@dsm\nAvailable update: DSM 7.2.2-72806 Update 2, patch type: smallupdate\n@@shares\nShare Enum Arguments: [0xF0F] ALL\n4 Listed:\ndocker\nhomes\nphoto\nprivate\n@@shareinfo\n" + dsmShares + "\n@@proxy\n" + dsmProxy + "\n",
+		"proxylist":   dsmProxy + "\n",
+		"snaproot":    "@@ok\n/41ed|0|1764576000|./Family/\n/41ed|0|1762502400|./Garden 2026/\n/41ed|0|1755849600|./Summer holiday/\n/81a4|18432|1764662400|./index.xlsx/\n/81a4|4812|1751356800|./notes.txt/\n",
+		"snapdir":     "@@ok\n/41ed|0|1755849600|./Videos/\n/81a4|5242880|1754035200|./beach-01.jpg/\n/81a4|4928307|1754038800|./beach-02.jpg/\n/81a4|6101504|1754121600|./harbour.jpg/\n/81a4|5872025|1754208000|./lighthouse.jpg/\n/81a4|7340032|1754294400|./sunset.jpg/\n",
+		"snaprestore": "restoring to /volume1/photo/Restored 2026-12-12\n2 files restored\n",
+		"sharesnaps":  `{"data":{"snapshots":[{"time":"GMT+01-2026.12.12-03.00.02","desc":"","lock":false,"schedule_snapshot":true},{"time":"GMT+01-2026.12.11-18.20.11","desc":"FerrumTix: before sorting","lock":false,"schedule_snapshot":false},{"time":"GMT+01-2026.12.11-03.00.02","desc":"","lock":false,"schedule_snapshot":true}],"total":3},"success":true}` + "\n",
+		"webapiok":    `{"success":true}` + "\n",
 	},
 }
 
@@ -195,6 +198,15 @@ func partOf(cmd, stdin string) string {
 		return "volumes"
 	case strings.Contains(cmd, "docker container inspect"):
 		return "info"
+	case strings.Contains(cmd, "@sharesnap"):
+		// Ein Snapshot: Wiederherstellen, ein Ordner darin oder seine Wurzel.
+		switch {
+		case strings.Contains(cmd, "restoring to"):
+			return "snaprestore"
+		case strings.Contains(strings.ReplaceAll(cmd, `'\''`, "'"), "enter ''"):
+			return "snaproot"
+		}
+		return "snapdir"
 	case strings.Contains(cmd, "Share.Snapshot method=list"):
 		return "sharesnaps"
 	case strings.Contains(cmd, "ReverseProxy method=list"):

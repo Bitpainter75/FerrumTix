@@ -69,7 +69,7 @@ func fail(w http.ResponseWriter, err error) {
 	case errors.Is(err, errFileAccess):
 		ferrumnix.WriteError(w, http.StatusUnprocessableEntity, err.Error())
 	case errors.Is(err, errConnect), errors.Is(err, errAuthFailed), errors.Is(err, errHostKeyChanged),
-		errors.Is(err, errHostKeyMissing), errors.Is(err, errNoCredential), errors.Is(err, errNoSudo), errors.Is(err, errDSM), errors.Is(err, context.DeadlineExceeded):
+		errors.Is(err, errHostKeyMissing), errors.Is(err, errNoCredential), errors.Is(err, errNoSudo), errors.Is(err, errDSM), errors.Is(err, errSnapGone), errors.Is(err, context.DeadlineExceeded):
 		ferrumnix.WriteError(w, http.StatusUnprocessableEntity, errCode(err))
 	default:
 		ferrumnix.WriteError(w, http.StatusInternalServerError, "internal")
@@ -330,6 +330,19 @@ func (a *api) Handler() http.Handler {
 			return
 		}
 		res, err := a.mon.containerInfo(r.Context(), h, r.PathValue("name"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		ferrumnix.WriteJSON(w, http.StatusOK, res)
+	})
+	mux.HandleFunc("GET /api/hosts/{id}/shares/{name}/files", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		res, err := a.mon.snapFiles(r.Context(), h, r.PathValue("name"), r.URL.Query().Get("snapshot"), r.URL.Query().Get("path"))
 		if err != nil {
 			fail(w, err)
 			return

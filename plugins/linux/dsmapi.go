@@ -394,6 +394,20 @@ func proxyCommand(out string, r *ProxyRule) (cmd, old string, err error) {
 func (m *monitor) dsmAction(ctx context.Context, s *session, req actionRequest, r *actionRun) error {
 	var cmd string
 	switch req.Action {
+	case "share.restore":
+		line, stdin := sudoWrap(s.h, s.pw, pathPrefix+detached(restoreCommand(req.Name, req.Text, req.Folder, req.Paths)))
+		err := run(ctx, s.c, line, stdin, r)
+		switch out := r.output(); {
+		case err == nil:
+			return nil
+		case sudoRefused(out):
+			return errNoSudo
+		case strings.Contains(out, "@@gone"):
+			return errSnapGone
+		case strings.Contains(out, "@@space"):
+			return errNoSpace
+		}
+		return err
 	case "share.snapshot":
 		desc := snapOwner
 		if t := strings.TrimSpace(req.Text); t != "" {
@@ -456,6 +470,8 @@ func validDSM(req actionRequest) bool {
 		return validShare(req.Name) && utf8.ValidString(req.Text) && len(req.Text) <= 200 && !strings.ContainsFunc(req.Text, func(r rune) bool { return r < ' ' })
 	case "share.delsnapshot":
 		return validShare(req.Name) && validSnapTime.MatchString(req.Text)
+	case "share.restore":
+		return validRestore(req)
 	case "proxy.save":
 		return req.Proxy.valid()
 	case "proxy.delete":

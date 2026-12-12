@@ -33,6 +33,9 @@ type actionRequest struct {
 	Project *ProjectNew `json:"project,omitempty"`
 	Proxy   *ProxyRule  `json:"proxy,omitempty"`
 	Text    string      `json:"text,omitempty"`
+	// Paths und Folder gehören zu share.restore: Auswahl im Snapshot und Name des neuen Ordners.
+	Paths  []string `json:"paths,omitempty"`
+	Folder string   `json:"folder,omitempty"`
 }
 
 // label ist die Aktion für das Protokoll.
@@ -60,6 +63,9 @@ func (r actionRequest) label() string {
 	}
 	if r.Text != "" {
 		parts = append(parts, r.Text)
+	}
+	if len(r.Paths) > 0 {
+		parts = append(parts, strconv.Itoa(len(r.Paths))+" items to", r.Folder)
 	}
 	return strings.Join(parts, " ")
 }

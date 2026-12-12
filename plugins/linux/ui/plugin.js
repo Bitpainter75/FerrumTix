@@ -64,11 +64,12 @@ const T = {
       set: 'Change', clone: 'Clone', name: 'Name', cores: 'CPU cores', perSocket: 'CPU cores per socket ({n} sockets)', coresAll: 'all', memMB: 'Memory in MB', swapMB: 'Swap in MB', onboot: 'Start together with the node', order: 'Place in the start order', orderNone: 'none',
       nodeHas: 'The node has {c} cores and {m} memory.', balloon: 'Of its memory the machine gives back down to {m} when the node runs short.', vmLater: 'For a running virtual machine, cores and memory usually count only after Restart here or after switching it off and on. A restart from inside is not enough.', lxcNow: 'For a container, cores and memory count at once, the name after the next start.', pending: 'Waiting for the next start: {list}', cLower: 'Give {name} less memory while it is running? If it needs more than that, programs in it are ended.',
       cloneId: 'New number', cloneStore: 'Storage for the copy', sameStore: 'the same as the original', linked: 'Linked copy: made at once and small, but it needs the template for good', doClone: 'Clone now', cloneHint: 'The copy gets a new network address (MAC) and does not start by itself. Inside it is the same machine: give it its own name and, if the original has a fixed IP address, its own address before both are running.', cloneRunVM: 'The machine is running. The copy is then in the state as after a power cut; it is cleanest when it is switched off.', cloneRunCT: 'The container is running. The plugin takes a snapshot for the copy and removes it afterwards.' },
-    ds: { encrypted: 'encrypted', recycle: 'recycle bin', used: '{used} used', quota: '{used} of {quota}', onVolume: 'Volume', snapshots: 'Snapshots', newSnap: 'Take a snapshot', snapNote: 'Note for the snapshot (optional)', noSnaps: 'No snapshots.', snapAuto: 'by schedule', snapLocked: 'locked', snapOwn: 'by FerrumTix', del: 'Delete', cDelSnap: 'Delete the snapshot of {when}?', snapHint: 'The plugin deletes only snapshots it has taken itself. To restore one, use Snapshot Replication in DSM.',
+    ds: { encrypted: 'encrypted', recycle: 'recycle bin', used: '{used} used', quota: '{used} of {quota}', onVolume: 'Volume', snapshots: 'Snapshots', newSnap: 'Take a snapshot', snapNote: 'Note for the snapshot (optional)', noSnaps: 'No snapshots.', snapAuto: 'by schedule', snapLocked: 'locked', snapOwn: 'by FerrumTix', del: 'Delete', cDelSnap: 'Delete the snapshot of {when}?', snapHint: 'The plugin deletes only snapshots it has taken itself. To bring back single files and folders, choose Browse. To roll back the whole shared folder, use Snapshot Replication in DSM.', browse: 'Browse', allSnaps: 'All snapshots', pickAll: 'Select all', picked: '{n} selected', clear: 'Clear selection', restore: 'Restore', restoreName: 'Restored {date}', cRestore: 'Restore {n} selected items from the snapshot of {when}?', cRestoreMore: 'They go into the new folder "{folder}" in the shared folder {name}. Nothing is overwritten. The files get the permissions of the shared folder, even if they were in a folder that fewer people could see.', emptyDir: 'This folder is empty.', cut: 'Only the first {n} entries are shown.', tooMany: 'Too many single items. Select whole folders or restore in several steps.', link: 'link',
       proxy: 'Reverse proxy', proxyNone: 'No rules.', proxyFail: 'DSM does not give out the rules in the expected form. Nothing can be changed here.', newRule: 'New rule', edit: 'Edit', rule: 'Description', from: 'Reachable at', to: 'Forwards to', proto: 'Protocol', host: 'Host name', anyHost: 'any name', port: 'Port', hsts: 'HSTS: browsers only use HTTPS for this name from then on', ws: 'Pass on websockets (terminal, live updates)', timeout: 'Seconds without an answer until it gives up', headers: 'Own headers of this rule stay: {list}', access: 'access profile', accessNote: 'The access profile of this rule stays.', certHint: 'For a new name with HTTPS, choose the certificate in DSM under Control Panel, Security, Certificate, Settings. Until then DSM uses its default certificate.', cRule: 'Delete the rule {name}? The service is then no longer reachable at {from}.', cSelf: 'You are connected through this rule right now. If the new values are wrong, FerrumNix is no longer reachable at this address and you have to correct the rule in DSM. Save anyway?', cSelfDel: 'You are connected through this rule right now. Without it FerrumNix is no longer reachable at this address. Delete anyway?', packages: 'Packages', shares: 'Shared folders', start: 'Start', stop: 'Stop', running: 'running', stopped: 'stopped', update: 'update {v}', newDsm: 'New DSM version: {v}. Install it in DSM itself.', noRoot: 'Shared folders and updates need sudo (a user of the group administrators, signed in with password).', cStop: 'Stop the package {name}?' },
     tl: { hint: 'This server has its own tile in the overview of FerrumNix. Choose what it shows. Where it stands, and whether you see it, you decide under Customize in the overview.', show: 'Show a tile for this server', all: 'Use this selection for all servers', saved: 'Saved',
       f: { containers: 'Running containers (Docker)', images: 'New images (Docker)', cpu: 'CPU', health: 'Faults of drives', uptime: 'Up since', load: 'Load', memory: 'Memory', swap: 'Swap', disk: 'Fullest disk', disks: 'All disks', raid: 'Arrays (RAID, ZFS)', guests: 'Running guests (Proxmox)', updates: 'Updates', reboot: 'Restart needed', failed: 'Failed services', kernel: 'Kernel', address: 'Address', checked: 'Time of the check' } },
     err: {
+      snapshot_gone: 'The snapshot or this folder in it no longer exists.', not_enough_space: 'There is not enough free space on the volume.',
       project_exists: 'There is already a project with this name.', project_files_exist: 'The folder already has a compose file or a .env. Use the file in this folder or choose another one.', project_no_file: 'There is no compose file in this folder.', own_project: 'FerrumNix or FerrumTix run in this project. Stop or remove it directly on the server.', proxy_changed: 'The rule has changed in DSM in the meantime. Reload and open it again.', proxy_taken: 'Another rule already uses this name and port.', proxy_port_in_use: 'Another service already uses this port.', proxy_bad_host: 'DSM does not accept this host name.', dsm_refused: 'DSM refused this or answered differently than expected.',
       file_changed: 'The file has changed on the server in the meantime. Reload it.', file_too_large: 'The file is larger than 256 KB.', file_not_text: 'This is not a text file.', file_denied: 'The file cannot be read or written at this place.', compose_invalid: 'docker compose rejects this version, nothing was saved:', registry_failed: 'registry does not answer', registry_auth: 'sign-in needed',
       terminal_limit: 'Too many terminals are open. End one of them first.', terminal_failed: 'The server does not open a terminal.',
@@ -137,11 +138,12 @@ const T = {
       set: 'Ändern', clone: 'Klonen', name: 'Name', cores: 'Prozessorkerne', perSocket: 'Prozessorkerne je Sockel ({n} Sockel)', coresAll: 'alle', memMB: 'Speicher in MB', swapMB: 'Auslagerung in MB', onboot: 'Zusammen mit dem Knoten starten', order: 'Platz in der Startreihenfolge', orderNone: 'keiner',
       nodeHas: 'Der Knoten hat {c} Kerne und {m} Speicher.', balloon: 'Wird es auf dem Knoten knapp, gibt die Maschine Speicher bis auf {m} zurück.', vmLater: 'Bei einer laufenden virtuellen Maschine gelten Kerne und Speicher meist erst nach Neu starten hier im Plugin oder nach Aus- und Einschalten. Ein Neustart von innen genügt nicht.', lxcNow: 'Bei einem Container gelten Kerne und Speicher sofort, der Name nach dem nächsten Start.', pending: 'Wartet auf den nächsten Start: {list}', cLower: '{name} im laufenden Betrieb weniger Speicher geben? Braucht er mehr, werden Programme darin beendet.',
       cloneId: 'Neue Nummer', cloneStore: 'Speicher für die Kopie', sameStore: 'derselbe wie beim Original', linked: 'Verknüpfte Kopie: sofort fertig und klein, braucht aber dauerhaft die Vorlage', doClone: 'Jetzt klonen', cloneHint: 'Die Kopie bekommt eine neue Netzwerkadresse (MAC) und startet nicht von selbst. Innen ist sie derselbe Rechner: Gib ihr einen eigenen Namen und, wenn das Original eine feste IP-Adresse hat, eine eigene Adresse, bevor beide laufen.', cloneRunVM: 'Die Maschine läuft. Die Kopie ist dann in einem Zustand wie nach einem Stromausfall; am saubersten ist sie, wenn die Maschine aus ist.', cloneRunCT: 'Der Container läuft. Das Plugin legt für die Kopie einen Snapshot an und entfernt ihn danach.' },
-    ds: { encrypted: 'verschlüsselt', recycle: 'Papierkorb', used: '{used} belegt', quota: '{used} von {quota}', onVolume: 'Volume', snapshots: 'Snapshots', newSnap: 'Snapshot anlegen', snapNote: 'Notiz zum Snapshot (freiwillig)', noSnaps: 'Keine Snapshots.', snapAuto: 'nach Zeitplan', snapLocked: 'gesperrt', snapOwn: 'von FerrumTix', del: 'Löschen', cDelSnap: 'Snapshot von {when} löschen?', snapHint: 'Das Plugin löscht nur Snapshots, die es selbst angelegt hat. Zurückspielen kannst du sie in DSM mit Snapshot Replication.',
+    ds: { encrypted: 'verschlüsselt', recycle: 'Papierkorb', used: '{used} belegt', quota: '{used} von {quota}', onVolume: 'Volume', snapshots: 'Snapshots', newSnap: 'Snapshot anlegen', snapNote: 'Notiz zum Snapshot (freiwillig)', noSnaps: 'Keine Snapshots.', snapAuto: 'nach Zeitplan', snapLocked: 'gesperrt', snapOwn: 'von FerrumTix', del: 'Löschen', cDelSnap: 'Snapshot von {when} löschen?', snapHint: 'Das Plugin löscht nur Snapshots, die es selbst angelegt hat. Einzelne Dateien und Ordner holst du über Durchsuchen zurück. Die ganze Freigabe zurückspielen kannst du in DSM mit Snapshot Replication.', browse: 'Durchsuchen', allSnaps: 'Alle Snapshots', pickAll: 'Alle auswählen', picked: '{n} ausgewählt', clear: 'Auswahl aufheben', restore: 'Wiederherstellen', restoreName: 'Wiederhergestellt {date}', cRestore: 'Auswahl ({n}) aus dem Snapshot von {when} wiederherstellen?', cRestoreMore: 'Sie kommt in den neuen Ordner "{folder}" in der Freigabe {name}. Überschrieben wird nichts. Die Dateien bekommen die Rechte der Freigabe, auch wenn sie in einem Ordner lagen, den weniger Leute sehen durften.', emptyDir: 'Dieser Ordner ist leer.', cut: 'Nur die ersten {n} Einträge werden gezeigt.', tooMany: 'Zu viele einzelne Einträge. Wähle ganze Ordner oder stelle in mehreren Schritten wieder her.', link: 'Verknüpfung',
       proxy: 'Reverse Proxy', proxyNone: 'Keine Regeln.', proxyFail: 'DSM gibt die Regeln nicht in der erwarteten Form heraus. Hier lässt sich deshalb nichts ändern.', newRule: 'Neue Regel', edit: 'Bearbeiten', rule: 'Beschreibung', from: 'Erreichbar unter', to: 'Leitet weiter an', proto: 'Protokoll', host: 'Hostname', anyHost: 'jeder Name', port: 'Port', hsts: 'HSTS: Browser benutzen für diesen Namen fortan nur noch HTTPS', ws: 'Websockets weiterreichen (Terminal, Live-Anzeigen)', timeout: 'Sekunden ohne Antwort, bis er aufgibt', headers: 'Eigene Kopfzeilen dieser Regel bleiben: {list}', access: 'Zugriffsprofil', accessNote: 'Das Zugriffsprofil dieser Regel bleibt.', certHint: 'Für einen neuen Namen mit HTTPS wählst du das Zertifikat in DSM unter Systemsteuerung, Sicherheit, Zertifikat, Einstellungen. Bis dahin nimmt DSM sein Standardzertifikat.', cRule: 'Regel {name} löschen? Der Dienst ist dann unter {from} nicht mehr erreichbar.', cSelf: 'Über diese Regel bist du gerade verbunden. Stimmen die neuen Angaben nicht, ist FerrumNix unter dieser Adresse nicht mehr erreichbar, und du musst die Regel in DSM richtigstellen. Trotzdem speichern?', cSelfDel: 'Über diese Regel bist du gerade verbunden. Ohne sie ist FerrumNix unter dieser Adresse nicht mehr erreichbar. Trotzdem löschen?', packages: 'Pakete', shares: 'Freigaben', start: 'Starten', stop: 'Stoppen', running: 'läuft', stopped: 'gestoppt', update: 'Update {v}', newDsm: 'Neue DSM-Fassung: {v}. Bitte in DSM selbst einspielen.', noRoot: 'Freigaben und Updates brauchen sudo (ein Benutzer der Gruppe administrators, angemeldet mit Kennwort).', cStop: 'Paket {name} stoppen?' },
     tl: { hint: 'Dieser Server hat in der Übersicht von FerrumNix seine eigene Kachel. Wähle, was sie zeigt. Wo sie steht und ob du sie siehst, legst du in der Übersicht unter Anpassen fest.', show: 'Kachel für diesen Server zeigen', all: 'Auswahl für alle Server übernehmen', saved: 'Gespeichert',
       f: { containers: 'Laufende Container (Docker)', images: 'Neue Images (Docker)', cpu: 'CPU', health: 'Fehler der Laufwerke', uptime: 'Läuft seit', load: 'Last', memory: 'Speicher', swap: 'Auslagerung', disk: 'Vollste Platte', disks: 'Alle Platten', raid: 'Verbünde (RAID, ZFS)', guests: 'Laufende Gäste (Proxmox)', updates: 'Updates', reboot: 'Neustart nötig', failed: 'Fehlgeschlagene Dienste', kernel: 'Kernel', address: 'Adresse', checked: 'Zeit der Prüfung' } },
     err: {
+      snapshot_gone: 'Den Snapshot oder diesen Ordner darin gibt es nicht mehr.', not_enough_space: 'Auf dem Volume ist nicht genug Platz frei.',
       project_exists: 'Ein Projekt mit diesem Namen gibt es schon.', project_files_exist: 'Im Ordner liegt schon eine compose-Datei oder eine .env. Übernimm die Datei im Ordner oder wähle einen anderen.', project_no_file: 'In diesem Ordner liegt keine compose-Datei.', own_project: 'In diesem Projekt laufen FerrumNix oder FerrumTix. Stoppe oder entferne es direkt auf dem Server.', proxy_changed: 'Die Regel hat sich in DSM inzwischen geändert. Lade neu und öffne sie noch einmal.', proxy_taken: 'Eine andere Regel benutzt diesen Namen und Port schon.', proxy_port_in_use: 'Ein anderer Dienst benutzt diesen Port schon.', proxy_bad_host: 'DSM nimmt diesen Hostnamen nicht an.', dsm_refused: 'DSM hat das abgelehnt oder anders geantwortet als erwartet.',
       file_changed: 'Die Datei hat sich auf dem Server inzwischen geändert. Lade sie neu.', file_too_large: 'Die Datei ist größer als 256 KB.', file_not_text: 'Das ist keine Textdatei.', file_denied: 'Die Datei lässt sich an diesem Ort nicht lesen oder schreiben.', compose_invalid: 'docker compose lehnt diese Fassung ab, es wurde nichts gespeichert:', registry_failed: 'Registry antwortet nicht', registry_auth: 'Anmeldung nötig',
       terminal_limit: 'Es sind zu viele Terminals offen. Beende erst eines.', terminal_failed: 'Der Server öffnet kein Terminal.',
@@ -293,7 +295,7 @@ class FerrumTixLinux extends HTMLElement {
 
   // editing: gerade füllt jemand ein Formular aus oder liest eine Kurve oder ein Log; dann nicht neu zeichnen.
   editing() {
-    return this.form || ['files', 'set', 'clone', 'new', 'proxy', 'unit', 'logs', 'info'].includes(this.sub?.kind) || ['tile', 'alerts', 'history', 'updates'].includes(this.tab()) || this._path.endsWith('/docker/auto')
+    return this.form || this.sub?.browse || ['files', 'set', 'clone', 'new', 'proxy', 'unit', 'logs', 'info'].includes(this.sub?.kind) || ['tile', 'alerts', 'history', 'updates'].includes(this.tab()) || this._path.endsWith('/docker/auto')
   }
 
   async load(quiet = false, tick = false) {
@@ -1427,12 +1429,116 @@ class FerrumTixLinux extends HTMLElement {
   }
 
   shareSnapsHTML(sub) {
+    if (sub.browse) return this.browseHTML(sub)
     const wait = this.subState(sub)
     if (wait) return wait
     return `<div class="ftl-sub">${sub.data.map((x) => `<div class="ftl-item"><div class="ftl-item-main"><strong>${esc(this.snapWhen(x.time))}</strong>${x.own ? `<span class="ftl-badge">${esc(this.t('ds.snapOwn'))}</span>` : ''}${x.auto ? `<span class="ftl-badge">${esc(this.t('ds.snapAuto'))}</span>` : ''}${x.locked ? `<span class="ftl-badge">${esc(this.t('ds.snapLocked'))}</span>` : ''}<span class="dim ftl-small">${esc((x.desc || '').replace(/^FerrumTix(: )?/, ''))}</span></div>
-      ${x.own && !x.locked ? `<div class="ftl-btns">${this.doBtn(this.t('ds.del'), { action: 'share.delsnapshot', name: sub.name, text: x.time }, 'ds.cDelSnap', { when: this.snapWhen(x.time) })}</div>` : ''}</div>`).join('') || `<p class="dim">${esc(this.t('ds.noSnaps'))}</p>`}
+      <div class="ftl-btns"><button class="ftl-mini" data-browse="${esc(x.time)}">${esc(this.t('ds.browse'))}</button>${x.own && !x.locked ? this.doBtn(this.t('ds.del'), { action: 'share.delsnapshot', name: sub.name, text: x.time }, 'ds.cDelSnap', { when: this.snapWhen(x.time) }) : ''}</div></div>`).join('') || `<p class="dim">${esc(this.t('ds.noSnaps'))}</p>`}
       <div class="ftl-actions"><button class="ftl-mini" data-snapshare="${esc(sub.name)}" ${this.run?.running ? 'disabled' : ''}>${esc(this.t('ds.newSnap'))}</button></div>
       <p class="dim ftl-small">${esc(this.t('ds.snapHint'))}</p></div>`
+  }
+
+  // covered: der Eintrag gehört zu einem schon gewählten Ordner darüber.
+  covered(b, path) {
+    return [...b.picked].some((p) => path.startsWith(p + '/'))
+  }
+
+  // browseHTML zeigt einen Ordner eines Snapshots; die Auswahl bleibt beim Wechsel des Ordners.
+  browseHTML(sub) {
+    const b = sub.browse
+    const parts = b.path ? b.path.split('/') : []
+    const crumb = (path, name, here) => (here ? `<strong>${esc(name)}</strong>` : `<button class="ftl-link" data-dir="${esc(path)}">${esc(name)}</button>`)
+    const crumbs = [crumb('', sub.name, !parts.length), ...parts.map((x, i) => crumb(parts.slice(0, i + 1).join('/'), x, i === parts.length - 1))].join('<span class="dim">/</span>')
+    const inside = !!b.path && (b.picked.has(b.path) || this.covered(b, b.path))
+    const row = (x) => {
+      const path = b.path ? b.path + '/' + x.name : x.name
+      const name = x.dir ? `<button class="ftl-link" data-dir="${esc(path)}">${esc(x.name)}/</button>` : `<span>${esc(x.name)}</span>`
+      return `<div class="ftl-pick"><input type="checkbox" data-pick="${esc(path)}" aria-label="${esc(x.name)}" ${inside || b.picked.has(path) ? 'checked' : ''} ${inside ? 'disabled' : ''}><span class="ftl-pick-name">${name}${x.link ? ` <span class="ftl-badge">${esc(this.t('ds.link'))}</span>` : ''}</span><span class="dim ftl-small">${x.dir || x.link ? '' : esc(bytes(x.size))}</span><span class="dim ftl-small">${esc(this.when(x.mtime * 1000))}</span></div>`
+    }
+    const list = b.error
+      ? `<p class="error">${esc(b.error)}</p>`
+      : !b.data
+        ? `<p class="dim">${esc(this.t('loading'))}</p>`
+        : !b.data.entries.length
+          ? `<p class="dim">${esc(this.t('ds.emptyDir'))}</p>`
+          : `<label class="ftl-pick dim"><input type="checkbox" data-pickall ${inside ? 'checked disabled' : ''}><span class="ftl-pick-name">${esc(this.t('ds.pickAll'))}</span></label>${b.data.entries.map(row).join('')}${b.data.truncated ? `<p class="dim ftl-small">${esc(this.t('ds.cut', { n: b.data.entries.length }))}</p>` : ''}`
+    return `<div class="ftl-sub"><div class="ftl-actions"><button class="ftl-mini" data-allsnaps>${esc(this.t('ds.allSnaps'))}</button><strong>${esc(this.snapWhen(b.time))}</strong></div>
+      <div class="ftl-crumbs">${crumbs}</div>
+      <div class="ftl-picks">${list}</div>
+      <div class="ftl-actions"><button class="accent" data-restore>${esc(this.t('ds.restore'))}</button><button class="ftl-mini" data-unpick>${esc(this.t('ds.clear'))}</button><span class="dim ftl-small" data-picked></span></div></div>`
+  }
+
+  async openDir(h, sub, path) {
+    const b = sub.browse
+    Object.assign(b, { path, data: null, error: '' })
+    this.render()
+    let data = null
+    let error = ''
+    try {
+      data = await this.ferrumnix.get(`/hosts/${encodeURIComponent(h.id)}/shares/${encodeURIComponent(sub.name)}/files?snapshot=${encodeURIComponent(b.time)}&path=${encodeURIComponent(path)}`)
+    } catch (err) {
+      error = this.errText(err)
+    }
+    if (this.sub !== sub || sub.browse !== b || b.path !== path) return // inzwischen woanders
+    Object.assign(b, { data, error })
+    this.render()
+  }
+
+  wireBrowse(h) {
+    const sub = this.sub
+    const b = sub?.browse
+    if (!b || !this.querySelector('[data-restore]')) return
+    const on = (sel, fn) => this.querySelectorAll(sel).forEach((x) => x.addEventListener('click', () => fn(x)))
+    const boxes = [...this.querySelectorAll('[data-pick]')]
+    const all = this.querySelector('[data-pickall]')
+    const button = this.querySelector('[data-restore]')
+    // Nur Zahl und Häkchen auffrischen, sonst spränge die Liste bei jedem Klick.
+    const show = () => {
+      const list = [...b.picked]
+      const tooMany = list.length > 500 || list.reduce((n, p) => n + new TextEncoder().encode(p).length + 30 + 39 * (p.split("'").length - 1), 0) >= 99 * 1024 // wie validRestore
+      const free = boxes.filter((x) => !x.disabled)
+      if (all && !all.disabled) {
+        all.checked = free.length > 0 && free.every((x) => x.checked)
+        all.indeterminate = !all.checked && free.some((x) => x.checked)
+      }
+      button.disabled = !list.length || tooMany || !!this.run?.running
+      this.querySelector('[data-unpick]').hidden = !list.length
+      this.querySelector('[data-picked]').textContent = tooMany ? this.t('ds.tooMany') : list.length ? this.t('ds.picked', { n: list.length }) : ''
+    }
+    const pick = (path, yes) => {
+      if (!yes) return b.picked.delete(path)
+      // Ein gewählter Ordner schließt ein, was darin schon einzeln gewählt war.
+      for (const p of b.picked) if (p.startsWith(path + '/')) b.picked.delete(p)
+      b.picked.add(path)
+    }
+    boxes.forEach((x) =>
+      x.addEventListener('change', () => {
+        pick(x.dataset.pick, x.checked)
+        show()
+      }),
+    )
+    all?.addEventListener('change', () => {
+      boxes.forEach((x) => {
+        x.checked = all.checked
+        pick(x.dataset.pick, all.checked)
+      })
+      show()
+    })
+    on('[data-dir]', (x) => this.openDir(h, sub, x.dataset.dir))
+    on('[data-allsnaps]', () => this.openShareSnaps(h, sub.name, true))
+    on('[data-unpick]', () => {
+      b.picked.clear()
+      this.render()
+    })
+    on('[data-restore]', async () => {
+      const d = new Date()
+      const two = (n) => String(n).padStart(2, '0')
+      const folder = this.t('ds.restoreName', { date: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}` })
+      const paths = [...b.picked]
+      if (!(await this.ferrumnix.confirm(this.t('ds.cRestore', { n: paths.length, when: this.snapWhen(b.time) }), { details: this.t('ds.cRestoreMore', { folder, name: sub.name }) }))) return
+      this.action(h, { action: 'share.restore', name: sub.name, text: b.time, paths, folder })
+    })
+    show()
   }
 
   ruleURL(x, side) {
@@ -1477,6 +1583,11 @@ class FerrumTixLinux extends HTMLElement {
     const each = (sel, fn) => this.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => fn(b)))
     const rule = (uuid) => this.current()?.data?.proxy?.find((x) => x.uuid === uuid)
     each('[data-sharesnaps]', (b) => this.openShareSnaps(h, b.dataset.sharesnaps))
+    each('[data-browse]', (b) => {
+      this.sub.browse = { time: b.dataset.browse, path: '', picked: new Set() }
+      this.openDir(h, this.sub, '')
+    })
+    this.wireBrowse(h)
     each('[data-snapshare]', async (b) => {
       const note = await this.ferrumnix.ask(this.t('ds.snapNote'), '')
       if (note !== null && note !== undefined) this.action(h, { action: 'share.snapshot', name: b.dataset.snapshare, text: note.trim() })
@@ -1746,6 +1857,8 @@ class FerrumTixLinux extends HTMLElement {
       }
       if (!this.run) return
       if (!this.run.running) {
+        // Nach einem Fehler bleibt die Auswahl aus dem Snapshot stehen.
+        if (this.run.ok && this.run.action === 'share.restore') this.sub?.browse?.picked.clear()
         await this.load(true)
         // Was die Aktion geändert hat, im offenen Bereich gleich zeigen.
         if (this.current()) await this.loadPart()
@@ -1763,7 +1876,8 @@ class FerrumTixLinux extends HTMLElement {
           this.render()
         }
         const here = this.hostById(this._path.split('/')[1])
-        if (this.sub?.kind === 'sharesnaps' && here) this.openShareSnaps(here, this.sub.name, true)
+        // Beim Stöbern in einem Snapshot bleibt der Ordner offen.
+        if (this.sub?.kind === 'sharesnaps' && !this.sub.browse && here) this.openShareSnaps(here, this.sub.name, true)
         if (this.sub?.kind === 'snapshots') {
           const g = this.current()?.data?.guests?.find((x) => x.id === this.sub.guest)
           this.openSnaps(this.hostById(this._path.split('/')[1]), g, true)
@@ -2252,6 +2366,15 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-keys button { min-width: 42px; min-height: 38px; flex: none; touch-action: manipulation; }
       @media (pointer: coarse), (max-width: 900px) { ferrumtix-linux .ftl-keys { display: flex; } }
       ferrumtix-linux .ftl-in { margin-left: 26px; }
+      ferrumtix-linux .ftl-item + .ftl-actions { margin-top: 10px; }
+      ferrumtix-linux .ftl-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 10px 0 6px; overflow-wrap: anywhere; }
+      ferrumtix-linux .ftl-link { background: none; border: none; padding: 2px 0; min-height: 0; color: var(--accent); cursor: pointer; text-align: left; font: inherit; overflow-wrap: anywhere; }
+      ferrumtix-linux .ftl-link:hover { text-decoration: underline; }
+      ferrumtix-linux .ftl-picks { max-height: 55vh; overflow: auto; margin-bottom: 10px; }
+      ferrumtix-linux .ftl-pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; padding: 5px 6px 5px 2px; margin: 0; border-bottom: 1px solid var(--border); font-size: inherit; }
+      ferrumtix-linux .ftl-pick input { margin: 0; width: auto; }
+      ferrumtix-linux .ftl-pick-name { overflow-wrap: anywhere; }
+      @media (max-width: 600px) { ferrumtix-linux .ftl-pick { grid-template-columns: auto minmax(0, 1fr) auto; } ferrumtix-linux .ftl-pick > :nth-child(4) { grid-column: 2 / -1; } }
       ferrumtix-linux .ftl-unit { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 14px; width: 100%; padding: 7px 0; background: none; border: none; border-bottom: 1px solid var(--border); border-radius: 0; text-align: left; font-size: 0.88rem; overflow-wrap: anywhere; }
       ferrumtix-linux .ftl-unit:hover { background: var(--surface-2); }
       ferrumtix-linux .ftl-unit .ftl-state { min-width: 0; }
