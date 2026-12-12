@@ -19,6 +19,7 @@ const T = {
     keyMissing: 'There is no SSH key yet. Create it under Settings, Plugins, Linux servers, Details, SSH key.',
     sudoHint: 'Updates and restart need sudo without a password for this user, for example a file in /etc/sudoers.d with: {user} ALL=(root) NOPASSWD: ALL. With password sign-in the password is used for sudo.',
     freeOf: '{free} free of {total}',
+    confirmFirst: 'Please compare the fingerprint of the server below, tick the box and save again. The host key identifies the server, it is needed with password sign-in too.',
     os: 'System', kernel: 'Kernel', uptime: 'Up', load: 'Load', memory: 'Memory', swap: 'Swap', disks: 'Disks',
     updates: 'Updates', security: '{n} security', noUpdates: 'Up to date', rebootNeeded: 'Restart needed', failed: 'Failed services',
     checked: 'Checked {when}', never: 'Not checked yet', offline: 'Not reachable', since: 'last seen {when}',
@@ -48,6 +49,7 @@ const T = {
     keyMissing: 'Es gibt noch keinen SSH-Schlüssel. Erzeuge ihn unter Einstellungen, Plugins, Linux-Server, Einzelheiten, SSH-Schlüssel.',
     sudoHint: 'Updates und Neustart brauchen sudo ohne Kennwort für diesen Benutzer, etwa eine Datei in /etc/sudoers.d mit: {user} ALL=(root) NOPASSWD: ALL. Bei Anmeldung mit Kennwort wird das Kennwort für sudo verwendet.',
     freeOf: '{free} frei von {total}',
+    confirmFirst: 'Bitte vergleiche unten den Fingerabdruck des Servers, setze den Haken und speichere erneut. Der Host-Schlüssel weist den Server aus, er ist auch bei Anmeldung mit Kennwort nötig.',
     os: 'System', kernel: 'Kernel', uptime: 'Läuft seit', load: 'Last', memory: 'Speicher', swap: 'Auslagerung', disks: 'Platten',
     updates: 'Updates', security: '{n} Sicherheit', noUpdates: 'Aktuell', rebootNeeded: 'Neustart nötig', failed: 'Fehlgeschlagene Dienste',
     checked: 'Geprüft {when}', never: 'Noch nicht geprüft', offline: 'Nicht erreichbar', since: 'zuletzt gesehen {when}',
@@ -428,25 +430,38 @@ class FerrumTixLinux extends HTMLElement {
     this.querySelector('[data-act="copy"]')?.addEventListener('click', () => navigator.clipboard?.writeText(this.key.publicKey))
     this.querySelector('[data-act="scan"]').addEventListener('click', async () => {
       sync()
-      this.error = ''
-      try {
-        const res = await this.ferrumnix.post('/scan', { address: f.address, port: f.port })
-        f.hostKey = res.hostKey
-        f.fingerprint = res.fingerprint
-        f.confirmed = false
-        f.keep = false
-      } catch (err) {
-        this.error = this.errText(err)
-      }
+      await this.scanKey()
       this.render()
     })
+  }
+
+  // scanKey holt den Host-Schlüssel und zeigt den Fingerabdruck zur Bestätigung.
+  async scanKey() {
+    const f = this.form
+    this.error = ''
+    try {
+      const res = await this.ferrumnix.post('/scan', { address: f.address, port: f.port })
+      f.hostKey = res.hostKey
+      f.fingerprint = res.fingerprint
+      f.confirmed = false
+      f.keep = false
+      return true
+    } catch (err) {
+      this.error = this.errText(err)
+      return false
+    }
   }
 
   async save() {
     const f = this.form
     this.error = ''
-    if (!f.keep && (!f.hostKey || !f.confirmed)) {
-      this.error = this.tr.err.host_key_unconfirmed
+    if (!f.keep && !f.hostKey) {
+      // Noch nicht geprüft: jetzt prüfen und um die Bestätigung bitten.
+      if (await this.scanKey()) this.error = this.t('confirmFirst')
+      return this.render()
+    }
+    if (!f.keep && !f.confirmed) {
+      this.error = this.t('confirmFirst')
       return this.render()
     }
     const body = { name: f.name, address: f.address, port: f.port, user: f.user, auth: f.auth, hostKey: f.keep ? '' : f.hostKey, password: f.auth === 'password' ? f.password : '' }
