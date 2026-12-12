@@ -141,6 +141,24 @@ func TestEvaluate(t *testing.T) {
 	if k := kinds(evaluate(h, &st, true, now.Add(2*time.Minute))); k != "host_down" {
 		t.Fatal("not back after the restart:", k)
 	}
+	// Hier heruntergefahren: antwortet kurz noch, dann kein Ausfall, auch nach Tagen nicht.
+	off := Status{Online: true, LastOnline: now, Off: now}
+	evaluate(h, &off, false, now.Add(5*time.Second))
+	off.Online = false
+	for _, d := range []time.Duration{time.Minute, 2 * time.Minute, 72 * time.Hour} {
+		if k := kinds(evaluate(h, &off, true, now.Add(d))); k != "" || off.Off.IsZero() {
+			t.Fatal("switched off on purpose:", k)
+		}
+	}
+	off.Online = true
+	if k := kinds(evaluate(h, &off, false, now.Add(73*time.Hour))); k != "" || !off.Off.IsZero() {
+		t.Fatal("back on:", k, off.Off)
+	}
+	off.Online = false
+	evaluate(h, &off, true, now.Add(74*time.Hour))
+	if k := kinds(evaluate(h, &off, true, now.Add(75*time.Hour))); k != "host_down" {
+		t.Fatal("a later outage:", k)
+	}
 	never := Status{}
 	evaluate(h, &never, true, now)
 	if k := kinds(evaluate(h, &never, true, now)); k != "" {

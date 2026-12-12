@@ -361,7 +361,7 @@ func session(ch ssh.Channel, reqs <-chan *ssh.Request, p persona) {
 			}
 		case partOf(cmd, "") != "":
 			out = p.parts[partOf(cmd, "")]
-		case strings.Contains(cmd, "reboot") || strings.Contains(cmd, "shutdown"):
+		case strings.Contains(cmd, "reboot") || strings.Contains(cmd, "shutdown") || strings.Contains(cmd, "poweroff"):
 			out = ""
 		case strings.Contains(cmd, "upgrade") || strings.Contains(cmd, "update --auto") || strings.Contains(cmd, "-Syu"):
 			out = p.upgrade

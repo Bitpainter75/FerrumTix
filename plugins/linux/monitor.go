@@ -46,6 +46,8 @@ type Status struct {
 	Fails      int       `json:"fails,omitempty"`
 	FailSince  time.Time `json:"failSince,omitzero"`
 	QuietUntil time.Time `json:"quietUntil,omitzero"`
+	// Off: hier heruntergefahren; bis das Gerät wieder da ist, kein Hinweis auf einen Ausfall.
+	Off time.Time `json:"off,omitzero"`
 	// Images: Vergleich mit den Registrys (images.go).
 	Images *ImageState `json:"images,omitempty"`
 	// AutoTried: Beginn der letzten automatischen Updates.

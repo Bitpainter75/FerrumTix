@@ -399,6 +399,7 @@ func TestCommands(t *testing.T) {
 		{actionRequest{Action: "refresh"}, nil, ""},
 		{actionRequest{Action: "container.stop", Name: "web-1"}, apt, "docker stop 'web-1'"},
 		{actionRequest{Action: "container.stop", Name: "web; reboot"}, apt, ""},
+		{actionRequest{Action: "shutdown"}, apt, "systemctl poweroff || shutdown -h now"},
 		{actionRequest{Action: "container.stop", Name: "--help"}, apt, ""},
 		{actionRequest{Action: "container.kill", Name: "web"}, apt, ""},
 		{actionRequest{Action: "guest.shutdown", Type: "lxc", ID: 101}, apt, "pct shutdown 101 --timeout 180"},

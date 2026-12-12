@@ -102,6 +102,8 @@ func command(r actionRequest, p *Probe) (cmd string, docker bool, err error) {
 	switch {
 	case r.Action == "reboot":
 		cmd, ok = "systemctl reboot || shutdown -r now", true
+	case r.Action == "shutdown":
+		cmd, ok = "systemctl poweroff || shutdown -h now", true
 	case r.Action == "refresh":
 		// Leer bei pacman: doAction sagt, dass nichts zu tun ist.
 		var uc struct{ refresh, upgrade, autoremove string }
@@ -240,6 +242,9 @@ func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, 
 		if err == nil {
 			m.quietContainers(h.ID, req)
 		}
+		if req.Action == "shutdown" && err == nil {
+			m.turnedOff(h.ID)
+		}
 		if req.Action == "reboot" && err == nil {
 			m.quiet(h.ID, rebootQuiet)
 		}
@@ -249,7 +254,7 @@ func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, 
 		}
 		// Erst den neuen Stand holen, dann die Aktion als beendet melden: die Oberfläche lädt ihn
 		// genau dann.
-		if req.Action != "reboot" {
+		if req.Action != "reboot" && req.Action != "shutdown" {
 			if strings.HasPrefix(req.Action, "project.") || strings.HasPrefix(req.Action, "container.") {
 				m.askContainers(h.ID)
 			}
@@ -385,8 +390,8 @@ func (m *monitor) doAction(ctx context.Context, h Host, req actionRequest, r *ac
 		line, stdin = "sh -c "+shQuote(pathPrefix+cmd), ""
 	}
 	err = run(ctx, s.c, line, stdin, r)
-	if req.Action == "reboot" && err != nil && strings.Contains(err.Error(), "without exit status") {
-		// Die Verbindung bricht beim Neustart ab: das ist der Erfolg.
+	if (req.Action == "reboot" || req.Action == "shutdown") && err != nil && strings.Contains(err.Error(), "without exit status") {
+		// Die Verbindung bricht dabei ab: das ist der Erfolg.
 		return nil
 	}
 	if err != nil && sudoRefused(r.output()) {

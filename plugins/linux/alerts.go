@@ -78,13 +78,18 @@ func evaluate(h Host, st *Status, unreachable bool, now time.Time) []ferrumnix.N
 			if st.Fails++; st.Fails == 1 {
 				st.FailSince = now
 			}
-			if a.Down && st.Fails >= downAfter && now.Sub(st.FailSince) >= downFor && !st.NotifiedDown && !now.Before(st.QuietUntil) {
+			if a.Down && st.Fails >= downAfter && now.Sub(st.FailSince) >= downFor && !st.NotifiedDown && !now.Before(st.QuietUntil) && st.Off.IsZero() {
 				st.NotifiedDown = true
 				add("host_down")
 			}
 		}
 		st.HighSince = nil
 		return notes
+	}
+	// Kurz nach dem Befehl antwortet das Gerät oft noch; erst nach einer Lücke ist es wieder an. Geht
+	// es gar nicht aus, gilt es nach einer Weile wieder als eingeschaltet.
+	if st.Fails > 0 || now.Sub(st.Off) > rebootQuiet {
+		st.Off = time.Time{}
 	}
 	st.Fails = 0
 	if st.NotifiedDown {
@@ -172,6 +177,17 @@ func evaluate(h Host, st *Status, unreachable bool, now time.Time) []ferrumnix.N
 
 func without(list []string, s string) []string {
 	return slices.DeleteFunc(slices.Clone(list), func(x string) bool { return x == s })
+}
+
+// turnedOff vermerkt, dass das Gerät hier heruntergefahren wurde.
+func (m *monitor) turnedOff(id string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if st, ok := m.status[id]; ok {
+		st.Off, st.Fails = m.now(), 0
+		m.status[id] = st
+		m.saveLocked()
+	}
 }
 
 // quiet unterdrückt den Hinweis auf einen Ausfall für eine Weile (Neustart aus dem Plugin).

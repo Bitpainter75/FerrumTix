@@ -12,7 +12,7 @@
 const T = {
   en: {
     add: 'Add server', refreshAll: 'Check all', none: 'No servers yet. Add the first one.',
-    back: 'All servers', check: 'Check now', refresh: 'Search for updates', upgrade: 'Install updates', reboot: 'Restart',
+    back: 'All servers', check: 'Check now', refresh: 'Search for updates', upgrade: 'Install updates', reboot: 'Restart', shutdown: 'Shut down',
     edit: 'Edit', remove: 'Remove', save: 'Save', cancel: 'Cancel',
     name: 'Name', address: 'Address', port: 'Port', user: 'User', auth: 'Sign in with', authKey: 'SSH key', authPassword: 'Password',
     password: 'Password', passwordKeep: 'Leave empty to keep the stored password',
@@ -28,7 +28,7 @@ const T = {
     updates: 'Updates', security: '{n} security', noUpdates: 'Up to date', rebootNeeded: 'Restart needed', failed: 'Failed services',
     checked: 'Checked {when}', never: 'Not checked yet', offline: 'Not reachable', since: 'last seen {when}',
     days: '{n} d', hours: '{n} h', minutes: '{n} min',
-    confirmUpgrade: 'Install all updates on {name} now?', confirmReboot: 'Restart {name} now? Type the name to confirm.',
+    confirmUpgrade: 'Install all updates on {name} now?', confirmReboot: 'Restart {name} now?', confirmShutdown: 'Shut down {name} now?', confirmOff: 'The server is off afterwards and has to be switched on at the device itself.', confirmOwn: 'Careful: FerrumNix runs on this server and cannot be reached then.', confirmOwnGuest: 'Careful: FerrumNix runs on {name}, a guest of this server, and cannot be reached then.', confirmGuests: 'Its {n} running guests go down with it.', confirmType: 'Type "{name}" to confirm', wrongName: 'The name did not match, nothing was done.', off: 'shut down here', ownHere: 'FerrumNix runs here',
     confirmRemove: 'Remove {name}? Its stored credentials are deleted as well.', running: 'Running', done: 'Done', failedRun: 'Failed', of: '{n} of {m} running', lost: 'Connection lost. The action goes on, look at the state again in a moment.',
     noSudo: 'sudo without password not available', sudoDenied: 'sudo refused the stored password',
     autoremove: 'Remove unneeded packages', autoremoveN: 'Remove unneeded packages ({n})', confirmAutoremove: 'Remove packages on {name} that are no longer needed?',
@@ -86,7 +86,7 @@ const T = {
   },
   de: {
     add: 'Server hinzufügen', refreshAll: 'Alle prüfen', none: 'Noch keine Server. Füge den ersten hinzu.',
-    back: 'Alle Server', check: 'Jetzt prüfen', refresh: 'Updates suchen', upgrade: 'Updates einspielen', reboot: 'Neu starten',
+    back: 'Alle Server', check: 'Jetzt prüfen', refresh: 'Updates suchen', upgrade: 'Updates einspielen', reboot: 'Neu starten', shutdown: 'Herunterfahren',
     edit: 'Bearbeiten', remove: 'Entfernen', save: 'Speichern', cancel: 'Abbrechen',
     name: 'Name', address: 'Adresse', port: 'Port', user: 'Benutzer', auth: 'Anmelden mit', authKey: 'SSH-Schlüssel', authPassword: 'Kennwort',
     password: 'Kennwort', passwordKeep: 'Leer lassen, um das gespeicherte Kennwort zu behalten',
@@ -102,7 +102,7 @@ const T = {
     updates: 'Updates', security: '{n} Sicherheit', noUpdates: 'Aktuell', rebootNeeded: 'Neustart nötig', failed: 'Fehlgeschlagene Dienste',
     checked: 'Geprüft {when}', never: 'Noch nicht geprüft', offline: 'Nicht erreichbar', since: 'zuletzt gesehen {when}',
     days: '{n} T', hours: '{n} Std', minutes: '{n} Min',
-    confirmUpgrade: 'Alle Updates auf {name} jetzt einspielen?', confirmReboot: '{name} jetzt neu starten? Gib zur Bestätigung den Namen ein.',
+    confirmUpgrade: 'Alle Updates auf {name} jetzt einspielen?', confirmReboot: '{name} jetzt neu starten?', confirmShutdown: '{name} jetzt herunterfahren?', confirmOff: 'Danach ist der Server aus und muss am Gerät selbst wieder eingeschaltet werden.', confirmOwn: 'Achtung: Auf diesem Server läuft FerrumNix, es ist dann nicht mehr erreichbar.', confirmOwnGuest: 'Achtung: FerrumNix läuft auf {name}, einem Gast dieses Servers, und ist dann nicht mehr erreichbar.', confirmGuests: 'Seine {n} laufenden Gäste gehen mit aus.', confirmType: 'Zur Bestätigung "{name}" eingeben', wrongName: 'Der Name stimmte nicht, es ist nichts passiert.', off: 'hier heruntergefahren', ownHere: 'Hier läuft FerrumNix',
     confirmRemove: '{name} entfernen? Die gespeicherten Zugänge werden mit gelöscht.', running: 'Läuft', done: 'Fertig', failedRun: 'Fehlgeschlagen', of: '{n} von {m} laufen', lost: 'Verbindung unterbrochen. Die Aktion läuft weiter, sieh gleich noch einmal nach dem Stand.',
     noSudo: 'sudo ohne Kennwort nicht verfügbar', sudoDenied: 'sudo hat das gespeicherte Kennwort abgelehnt',
     autoremove: 'Unnötige Pakete entfernen', autoremoveN: 'Unnötige Pakete entfernen ({n})', confirmAutoremove: 'Nicht mehr benötigte Pakete auf {name} entfernen?',
@@ -455,6 +455,7 @@ class FerrumTixLinux extends HTMLElement {
     const p = st.probe
     if (!st.checked) return `<span class="dim">${esc(this.t('never'))}</span>`
     if (!st.online) {
+      if (st.off) return `<span class="dim">${esc(this.t('off'))}, ${esc(this.when(st.off))}</span>`
       const why = st.error ? this.tr.err[st.error] || st.error : this.t('offline')
       return `<span class="ftl-err">${esc(why)}</span>${st.lastOnline ? ` <span class="dim">${esc(this.t('since', { when: this.when(st.lastOnline) }))}</span>` : ''}`
     }
@@ -705,9 +706,9 @@ class FerrumTixLinux extends HTMLElement {
           <button data-act="upgrade" ${canAct ? '' : 'disabled'}>${esc(this.t('upgrade'))}</button>`}
           ${apt ? `<button data-act="autoremove" ${canAct ? '' : 'disabled'}>${esc(p.removable?.length ? this.t('autoremoveN', { n: p.removable.length }) : this.t('autoremove'))}</button>` : ''}
           <button data-act="reboot" ${canAct ? '' : 'disabled'}>${esc(this.t('reboot'))}</button>
-          <span class="ftl-grow"></span>
-          <button data-act="edit">${esc(this.t('edit'))}</button>
-          <button data-act="remove">${esc(this.t('remove'))}</button>
+          <button data-act="shutdown" ${canAct ? '' : 'disabled'}>${esc(this.t('shutdown'))}</button>
+          <span class="ftl-btns ftl-last"><button data-act="edit">${esc(this.t('edit'))}</button>
+          <button data-act="remove">${esc(this.t('remove'))}</button></span>
         </div>`}
         ${canAct && !p.sudo && h.user !== 'root' && (h.auth !== 'password' || st.noSudo) && st.updatesChecked && !['tile', 'alerts', 'history', 'updates', 'terminal'].includes(tab) ? `<p class="dim ftl-small">${esc(this.t(h.auth === 'password' ? 'sudoDenied' : 'noSudo'))}. ${esc(this.t('sudoHint', { user: h.user }))}</p>` : ''}
         ${this.error ? `<p class="error">${esc(this.error)}</p>` : ''}
@@ -737,10 +738,8 @@ class FerrumTixLinux extends HTMLElement {
       const list = p.removable || []
       if (await this.ferrumnix.confirm(this.t('confirmAutoremove', { name: h.name }), { details: list.slice(0, 40).join(', ') + (list.length > 40 ? ' ...' : '') })) this.action(h, 'autoremove')
     })
-    on('reboot', async () => {
-      const typed = await this.ferrumnix.ask(this.t('confirmReboot', { name: h.name }), '')
-      if (typed !== null && typed.trim() === h.name) this.action(h, 'reboot')
-    })
+    on('reboot', () => this.powerAction(h, 'reboot', 'confirmReboot'))
+    on('shutdown', () => this.powerAction(h, 'shutdown', 'confirmShutdown'))
     on('edit', () => this.go('hosts/' + h.id + '/edit'))
     on('remove', async () => {
       if (!(await this.ferrumnix.confirm(this.t('confirmRemove', { name: h.name }), { danger: true }))) return
@@ -754,6 +753,25 @@ class FerrumTixLinux extends HTMLElement {
     })
     const out = this.querySelector('.ftl-run-out')
     if (out) out.scrollTop = out.scrollHeight
+  }
+
+  // runsCore: auf diesem Gerät laufen FerrumNix oder dieses Plugin.
+  runsCore(h) {
+    return !!h?.status?.probe?.ownProjects?.length
+  }
+
+  // powerAction fragt vor Neustart und Herunterfahren nach dem Namen und sagt, was mit ausgeht.
+  async powerAction(h, action, ask) {
+    const guest = this.hosts?.find((x) => x.updates?.node === h.id && this.runsCore(x))
+    const up = h.status?.probe?.guestsUp
+    // Erst die Warnung, dann der Name: das Feld für den Namen hat nur Platz für eine kurze Frage.
+    const more = [action === 'shutdown' ? this.t('confirmOff') : '', this.runsCore(h) ? this.t('confirmOwn') : guest ? this.t('confirmOwnGuest', { name: guest.name }) : '', up ? this.t('confirmGuests', { n: up }) : '']
+    if (!(await this.ferrumnix.confirm(this.t(ask, { name: h.name }), { danger: true, details: more.filter(Boolean).join(' ') }))) return
+    const typed = await this.ferrumnix.ask(this.t('confirmType', { name: h.name }), '')
+    if (typed === null || typed === undefined) return
+    if (typed.trim() === h.name) return this.action(h, action)
+    this.error = this.t('wrongName')
+    this.render()
   }
 
   // --- Bereiche eines Geräts ---
@@ -1974,8 +1992,11 @@ class FerrumTixLinux extends HTMLElement {
     const at = this.termTarget()
     const where = at.kind === 'docker' ? this.t('tm.inDocker', { c: at.name }) : at.kind === 'lxc' ? this.t('tm.inLxc', { c: at.name }) : ''
     const keys = [['Esc', 'esc'], ['Tab', 'tab'], [this.tr === T.de ? 'Strg' : 'Ctrl', 'ctrl'], ['Alt', 'alt'], ['\u2190', 'left'], ['\u2193', 'down'], ['\u2191', 'up'], ['\u2192', 'right'], ['|', '|'], ['/', '/'], ['-', '-'], ['~', '~']]
+    // Jeder Server behält seine Farbe, damit ein falsches Fenster auffällt.
+    const hue = [...h.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7)
     return `<div class="ftl-term">
-      <div class="ftl-actions"><span class="ftl-state"><span class="ftl-dot" data-term-dot></span><span data-term-state role="status"></span></span>${where ? `<span class="ftl-badge">${esc(where)}</span><button class="ftl-mini" data-act="term-host">${esc(this.t('tm.toHost'))}</button>` : ''}<span class="ftl-grow"></span>
+      <div class="ftl-term-host" style="--hue:${hue}"><strong>${esc(h.name)}</strong><span class="ftl-mono">${esc(h.user)}@${esc(h.address)}</span>${where ? `<span>${esc(where)}</span>` : ''}${this.runsCore(h) ? `<span class="ftl-badge warn">${esc(this.t('ownHere'))}</span>` : ''}</div>
+      <div class="ftl-actions"><span class="ftl-state"><span class="ftl-dot" data-term-dot></span><span data-term-state role="status"></span></span>${where ? `<button class="ftl-mini" data-act="term-host">${esc(this.t('tm.toHost'))}</button>` : ''}<span class="ftl-grow"></span>
         <button class="ftl-mini" data-act="term-small" title="${esc(this.t('tm.smaller'))}" aria-label="${esc(this.t('tm.smaller'))}">A-</button><button class="ftl-mini" data-act="term-large" title="${esc(this.t('tm.larger'))}" aria-label="${esc(this.t('tm.larger'))}">A+</button>
         <button class="ftl-mini" data-act="term-copy">${esc(this.t('tm.copy'))}</button><button class="ftl-mini" data-act="term-paste">${esc(this.t('tm.paste'))}</button>
         <button class="ftl-mini" data-act="term-again" hidden></button><button class="ftl-mini" data-act="term-quit">${esc(this.t('tm.quit'))}</button></div>
@@ -2433,6 +2454,8 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-detail:has(.ftl-term) { max-width: none; }
       ferrumtix-linux .ftl-term { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
       ferrumtix-linux .ftl-term p { margin: 0; }
+      ferrumtix-linux .ftl-term-host { --host: hsl(var(--hue) 75% 50%); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 8px; padding: 8px 12px; border-left: 4px solid var(--host); border-radius: 8px; background: color-mix(in srgb, var(--host) 14%, transparent); }
+      ferrumtix-linux .ftl-term-host strong { font-size: 1.15rem; color: var(--text); overflow-wrap: anywhere; }
       ferrumtix-linux .ftl-term .ftl-actions { align-items: center; }
       ferrumtix-linux .ftl-xterm { height: clamp(260px, calc(100dvh - 420px), 900px); min-width: 0; overflow: hidden; background: var(--input); border: 1px solid var(--border); border-radius: 8px; padding: 8px; box-sizing: border-box; }
       ferrumtix-linux .ftl-keys { display: none; gap: 6px; overflow-x: auto; }
@@ -2440,6 +2463,7 @@ class FerrumTixLinux extends HTMLElement {
       @media (pointer: coarse), (max-width: 900px) { ferrumtix-linux .ftl-keys { display: flex; } }
       ferrumtix-linux .ftl-in { margin-left: 26px; }
       ferrumtix-linux .ftl-item + .ftl-actions { margin-top: 10px; }
+      ferrumtix-linux .ftl-last { margin-left: auto; }
       ferrumtix-linux .ftl-box { margin: 0; width: auto; flex: none; }
       ferrumtix-linux .ftl-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 10px 0 6px; overflow-wrap: anywhere; }
       ferrumtix-linux .ftl-link { background: none; border: none; padding: 2px 0; min-height: 0; color: var(--accent); cursor: pointer; text-align: left; font: inherit; overflow-wrap: anywhere; }
