@@ -276,7 +276,7 @@ func contains(list []string, s string) bool {
 }
 
 func errCode(err error) string {
-	for _, e := range []error{errSnapshot, errNoCredential, errHostKeyChanged, errHostKeyMissing, errAuthFailed, errConnect, errNoSudo, errBadAction} {
+	for _, e := range []error{errGuestChanged, errTooMuch, errSnapshot, errNoCredential, errHostKeyChanged, errHostKeyMissing, errAuthFailed, errConnect, errNoSudo, errBadAction} {
 		if errors.Is(err, e) {
 			return e.Error()
 		}

@@ -124,13 +124,17 @@ var nasParts = map[string]string{
 	"logs":     "2026-12-12T08:00:01Z starting up\n2026-12-12T08:00:02Z configuration loaded\n2026-12-12T08:00:03Z ready\n",
 }
 
-const pveGuests = `[{"type":"qemu","vmid":100,"name":"diskstation","node":"pve1","status":"running","cpu":0.062,"maxcpu":4,"mem":5368709120,"maxmem":8589934592,"maxdisk":34359738368,"uptime":2683000},{"type":"lxc","vmid":101,"name":"dns","node":"pve1","status":"running","cpu":0.004,"maxcpu":1,"mem":92274688,"maxmem":536870912,"uptime":2683000},{"type":"lxc","vmid":102,"name":"media","node":"pve1","status":"running","cpu":0.21,"maxcpu":6,"mem":2147483648,"maxmem":4294967296,"uptime":190800},{"type":"qemu","vmid":103,"name":"webserver","node":"pve1","status":"running","maxcpu":2,"maxmem":4294967296},{"type":"qemu","vmid":110,"name":"testing","node":"pve1","status":"stopped","maxcpu":2,"maxmem":4294967296},{"type":"qemu","vmid":9000,"name":"ubuntu-template","node":"pve1","status":"stopped","maxcpu":2,"maxmem":2147483648,"template":1}]` + "\n"
+const pveGuests = `[{"type":"qemu","vmid":100,"name":"diskstation","node":"pve1","status":"running","cpu":0.062,"maxcpu":4,"mem":5368709120,"maxmem":8589934592,"maxdisk":34359738368,"uptime":2683000},{"type":"lxc","vmid":101,"name":"dns","node":"pve1","status":"running","cpu":0.004,"maxcpu":1,"mem":92274688,"maxmem":536870912,"uptime":2683000},{"type":"lxc","vmid":102,"name":"media","node":"pve1","status":"running","cpu":0.21,"maxcpu":6,"mem":2147483648,"maxmem":4294967296,"uptime":190800},{"type":"qemu","vmid":103,"name":"webserver","node":"pve1","status":"running","cpu":0.031,"maxcpu":2,"mem":1901994240,"maxmem":4294967296,"uptime":488102},{"type":"qemu","vmid":110,"name":"testing","node":"pve1","status":"stopped","maxcpu":2,"maxmem":4294967296},{"type":"qemu","vmid":9000,"name":"ubuntu-template","node":"pve1","status":"stopped","maxcpu":2,"maxmem":2147483648,"template":1}]` + "\n"
 
 var pveParts = map[string]string{
 	"guests": pveGuests,
 	"proxmox": "@@node\npve1\n@@version\n8.3.2\n@@guests\n" + pveGuests +
 		"@@storage\n" + `[{"storage":"local","type":"dir","content":"iso,vztmpl,backup","used":33285996544,"total":100861726720,"active":1},{"storage":"local-zfs","type":"zfspool","content":"images,rootdir","used":892864825344,"total":1992864825344,"active":1},{"storage":"nas","type":"nfs","content":"backup","used":5497558138880,"total":8001563222016,"active":1}]` +
 		"\n@@tasks\n" + `[{"starttime":1796958000,"endtime":1796958840,"status":"OK","id":"100","user":"root@pam"},{"starttime":1796957400,"endtime":1796957610,"status":"OK","id":"102","user":"root@pam"}]` + "\n",
+	"nextid": "\"111\"\n",
+	"config": "@@config\n" + `{"name":"webserver","cores":2,"sockets":1,"memory":"4096","balloon":2048,"onboot":1,"startup":"order=3,up=30","digest":"4f2b1c0d9e8a7766554433221100ffeeddccbbaa"}` +
+		"\n@@pending\n" + `[{"key":"memory","value":"4096"}]` + "\n",
+	"clone":     "create full clone of drive scsi0 (local-zfs:vm-103-disk-0)\ntransferred 0.0 B of 32.0 GiB (0.00%)\ntransferred 16.0 GiB of 32.0 GiB (50.00%)\ntransferred 32.0 GiB of 32.0 GiB (100.00%)\nupdate VM 111: -onboot 0\n",
 	"snapshots": `[{"name":"before_update","snaptime":1796853600,"description":"FerrumNix"},{"name":"current","description":"You are here!"}]` + "\n",
 }
 
@@ -143,6 +147,12 @@ func partOf(cmd, stdin string) string {
 	switch {
 	case strings.Contains(cmd, "synopkg checkupdateall"):
 		return "dsmroot"
+	case strings.Contains(cmd, "/cluster/nextid"):
+		return "nextid"
+	case strings.Contains(cmd, "@@pending"):
+		return "config"
+	case strings.Contains(cmd, " clone "):
+		return "clone"
 	case strings.Contains(cmd, "/snapshot --output"):
 		return "snapshots"
 	case strings.Contains(cmd, "@@tasks"):

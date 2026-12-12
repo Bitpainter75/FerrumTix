@@ -397,6 +397,20 @@ func (a *api) Handler() http.Handler {
 		}
 		ferrumnix.WriteJSON(w, http.StatusOK, res)
 	})
+	mux.HandleFunc("GET /api/hosts/{id}/guests/{type}/{vmid}/config", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		vmid, _ := strconv.Atoi(r.PathValue("vmid"))
+		res, err := a.mon.guestConfig(r.Context(), h, r.PathValue("type"), vmid)
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		ferrumnix.WriteJSON(w, http.StatusOK, res)
+	})
 	mux.HandleFunc("GET /api/hosts/{id}/containers/{name}/logs", func(w http.ResponseWriter, r *http.Request) {
 		h, ok := a.hosts.get(r.PathValue("id"))
 		if !ok {

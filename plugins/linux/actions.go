@@ -24,6 +24,9 @@ type actionRequest struct {
 	ID      int    `json:"id,omitempty"`
 	Name    string `json:"name,omitempty"`
 	Storage string `json:"storage,omitempty"`
+	// Set und Clone gehören zu guest.set und guest.clone (guests.go).
+	Set   *GuestSet   `json:"set,omitempty"`
+	Clone *GuestClone `json:"clone,omitempty"`
 }
 
 // label ist die Aktion für das Protokoll.
@@ -36,6 +39,12 @@ func (r actionRequest) label() string {
 		if s != "" {
 			parts = append(parts, s)
 		}
+	}
+	if r.Set != nil {
+		parts = append(parts, r.Set.changes())
+	}
+	if r.Clone != nil {
+		parts = append(parts, "to", strconv.Itoa(r.Clone.ID), r.Clone.Name, r.Clone.Storage)
 	}
 	return strings.Join(parts, " ")
 }
@@ -53,7 +62,8 @@ var updateCommands = map[string]struct{ refresh, upgrade, autoremove string }{
 }
 
 // command baut den Befehl einer Aktion. docker sagt, dass er nur Rechte an Docker braucht.
-// Projekte fehlen hier: ihre Dateien nennt erst das Gerät (doAction).
+// Projekte und guest.set fehlen hier: ihr Befehl entsteht erst aus dem, was das Gerät nennt
+// (doAction).
 func command(r actionRequest, p *Probe) (cmd string, docker bool, err error) {
 	pkg := ""
 	if p != nil {
@@ -145,6 +155,10 @@ var errSnapshot = errors.New("snapshot_failed")
 func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, audit func(context.Context, ferrumnix.Claims, string) error) (*actionRun, error) {
 	if strings.HasPrefix(req.Action, "project.") {
 		if _, ok := projectCommand(req.Action, Project{}); !ok || !validProject.MatchString(req.Name) {
+			return nil, errBadAction
+		}
+	} else if req.Action == "guest.set" {
+		if !validGuest(req.Type, req.ID) || !req.Set.valid() {
 			return nil, errBadAction
 		}
 	} else if _, _, err := command(req, m.get(h.ID).Probe); err != nil {
@@ -246,6 +260,18 @@ func (m *monitor) doAction(ctx context.Context, h Host, req actionRequest, r *ac
 			return errBadAction
 		}
 		docker = true
+	} else if req.Action == "guest.set" {
+		cfg, err := m.readGuest(ctx, s, req.Type, req.ID)
+		if err != nil {
+			return err
+		}
+		if cmd, err = cfg.setCommand(req.Type, req.ID, req.Set); err != nil {
+			return err
+		}
+		if cmd == "" {
+			fmt.Fprintln(r, "nothing to change")
+			return nil
+		}
 	} else if cmd, docker, err = command(req, m.get(h.ID).Probe); err != nil {
 		return err
 	}
@@ -254,7 +280,9 @@ func (m *monitor) doAction(ctx context.Context, h Host, req actionRequest, r *ac
 		return nil
 	}
 	fmt.Fprintf(r, "$ %s\n", cmd)
-	if req.Action == "upgrade" || req.Action == "autoremove" {
+	switch req.Action {
+	case "upgrade", "autoremove", "guest.clone", "guest.backup":
+		// Läuft lange und darf nicht halb fertig stehen bleiben, wenn die Verbindung abreißt.
 		cmd = detached(cmd)
 	}
 	line, stdin := sudoWrap(h, s.pw, pathPrefix+cmd)

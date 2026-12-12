@@ -49,12 +49,16 @@ const T = {
       cStop: 'Stop the container {name}?', cRemove: 'Remove the container {name}? Its volumes stay.', cUpdate: 'Fetch new images for {name} and recreate changed containers?', cPStop: 'Stop all containers of {name}?', cPrune: 'Remove all images that no container uses?' },
     px: { guests: 'Virtual machines and containers', storage: 'Storage', backups: 'Latest backups', none: 'No guests on this node.', start: 'Start', shutdown: 'Shut down', stop: 'Power off', reboot: 'Restart', snapshots: 'Snapshots', backup: 'Back up', running: 'running', stopped: 'off', template: 'template',
       newSnap: 'New snapshot', snapName: 'Name of the snapshot (letters, digits, _ and -)', noSnaps: 'No snapshots.', rollback: 'Roll back', del: 'Delete', chooseStorage: 'Where should the backup of {name} go?', noStorage: 'No storage of this node accepts backups.',
-      cShutdown: 'Shut down {name}?', cStop: 'Power off {name} at once? Unsaved data in it is lost.', cReboot: 'Restart {name}?', cRollback: 'Roll {name} back to the snapshot {snap}? Everything since then is lost.', cDel: 'Delete the snapshot {snap} of {name}?' },
+      cShutdown: 'Shut down {name}?', cStop: 'Power off {name} at once? Unsaved data in it is lost.', cReboot: 'Restart {name}?', cRollback: 'Roll {name} back to the snapshot {snap}? Everything since then is lost.', cDel: 'Delete the snapshot {snap} of {name}?',
+      set: 'Change', clone: 'Clone', name: 'Name', cores: 'CPU cores', perSocket: 'CPU cores per socket ({n} sockets)', coresAll: 'all', memMB: 'Memory in MB', swapMB: 'Swap in MB', onboot: 'Start together with the node', order: 'Place in the start order', orderNone: 'none',
+      nodeHas: 'The node has {c} cores and {m} memory.', balloon: 'Of its memory the machine gives back down to {m} when the node runs short.', vmLater: 'For a running virtual machine, cores and memory usually count only after Restart here or after switching it off and on. A restart from inside is not enough.', lxcNow: 'For a container, cores and memory count at once, the name after the next start.', pending: 'Waiting for the next start: {list}', cLower: 'Give {name} less memory while it is running? If it needs more than that, programs in it are ended.',
+      cloneId: 'New number', cloneStore: 'Storage for the copy', sameStore: 'the same as the original', linked: 'Linked copy: made at once and small, but it needs the template for good', doClone: 'Clone now', cloneHint: 'The copy gets a new network address (MAC) and does not start by itself. Inside it is the same machine: give it its own name and, if the original has a fixed IP address, its own address before both are running.', cloneRunVM: 'The machine is running. The copy is then in the state as after a power cut; it is cleanest when it is switched off.', cloneRunCT: 'The container is running. The plugin takes a snapshot for the copy and removes it afterwards.' },
     ds: { packages: 'Packages', shares: 'Shared folders', start: 'Start', stop: 'Stop', running: 'running', stopped: 'stopped', update: 'update {v}', newDsm: 'New DSM version: {v}. Install it in DSM itself.', noRoot: 'Shared folders and updates need sudo (a user of the group administrators, signed in with password).', cStop: 'Stop the package {name}?' },
     tl: { hint: 'This server has its own tile in the overview of FerrumNix. Choose what it shows. Where it stands, and whether you see it, you decide under Customize in the overview.', show: 'Show a tile for this server', all: 'Use this selection for all servers', saved: 'Saved',
       f: { images: 'New images (Docker)', cpu: 'CPU', health: 'Faults of drives', uptime: 'Up since', load: 'Load', memory: 'Memory', swap: 'Swap', disk: 'Fullest disk', disks: 'All disks', raid: 'Arrays (RAID, ZFS)', guests: 'Running guests (Proxmox)', updates: 'Updates', reboot: 'Restart needed', failed: 'Failed services', kernel: 'Kernel', address: 'Address', checked: 'Time of the check' } },
     err: {
       file_changed: 'The file has changed on the server in the meantime. Reload it.', file_too_large: 'The file is larger than 256 KB.', file_not_text: 'This is not a text file.', file_denied: 'The file cannot be read or written at this place.', compose_invalid: 'docker compose rejects this version, nothing was saved:', registry_failed: 'registry does not answer', registry_auth: 'sign-in needed',
+      guest_changed: 'The settings of this guest have changed in the meantime, nothing was saved. Open them again.', guest_too_much: 'The node does not have that many cores or that much memory.',
       updates_invalid: 'Please check the time window and the guest.', snapshot_failed: 'The snapshot failed, nothing was installed. See the output.',
       alerts_invalid: 'Thresholds go from 50 to 100 percent, the time from 1 to 240 minutes.',
       host_exists: 'A server with this name exists already.', host_invalid: 'Please check name, address, port and user.',
@@ -106,12 +110,16 @@ const T = {
       cStop: 'Container {name} stoppen?', cRemove: 'Container {name} entfernen? Seine Volumes bleiben.', cUpdate: 'Neue Images für {name} holen und geänderte Container neu erstellen?', cPStop: 'Alle Container von {name} stoppen?', cPrune: 'Alle Images entfernen, die kein Container benutzt?' },
     px: { guests: 'Virtuelle Maschinen und Container', storage: 'Speicher', backups: 'Letzte Sicherungen', none: 'Keine Gäste auf diesem Knoten.', start: 'Starten', shutdown: 'Herunterfahren', stop: 'Ausschalten', reboot: 'Neu starten', snapshots: 'Snapshots', backup: 'Sichern', running: 'läuft', stopped: 'aus', template: 'Vorlage',
       newSnap: 'Neuer Snapshot', snapName: 'Name des Snapshots (Buchstaben, Ziffern, _ und -)', noSnaps: 'Keine Snapshots.', rollback: 'Zurückspielen', del: 'Löschen', chooseStorage: 'Wohin soll {name} gesichert werden?', noStorage: 'Kein Speicher dieses Knotens nimmt Sicherungen auf.',
-      cShutdown: '{name} herunterfahren?', cStop: '{name} sofort ausschalten? Nicht gespeicherte Daten darin gehen verloren.', cReboot: '{name} neu starten?', cRollback: '{name} auf den Snapshot {snap} zurückspielen? Alles seitdem geht verloren.', cDel: 'Snapshot {snap} von {name} löschen?' },
+      cShutdown: '{name} herunterfahren?', cStop: '{name} sofort ausschalten? Nicht gespeicherte Daten darin gehen verloren.', cReboot: '{name} neu starten?', cRollback: '{name} auf den Snapshot {snap} zurückspielen? Alles seitdem geht verloren.', cDel: 'Snapshot {snap} von {name} löschen?',
+      set: 'Ändern', clone: 'Klonen', name: 'Name', cores: 'Prozessorkerne', perSocket: 'Prozessorkerne je Sockel ({n} Sockel)', coresAll: 'alle', memMB: 'Speicher in MB', swapMB: 'Auslagerung in MB', onboot: 'Zusammen mit dem Knoten starten', order: 'Platz in der Startreihenfolge', orderNone: 'keiner',
+      nodeHas: 'Der Knoten hat {c} Kerne und {m} Speicher.', balloon: 'Wird es auf dem Knoten knapp, gibt die Maschine Speicher bis auf {m} zurück.', vmLater: 'Bei einer laufenden virtuellen Maschine gelten Kerne und Speicher meist erst nach Neu starten hier im Plugin oder nach Aus- und Einschalten. Ein Neustart von innen genügt nicht.', lxcNow: 'Bei einem Container gelten Kerne und Speicher sofort, der Name nach dem nächsten Start.', pending: 'Wartet auf den nächsten Start: {list}', cLower: '{name} im laufenden Betrieb weniger Speicher geben? Braucht er mehr, werden Programme darin beendet.',
+      cloneId: 'Neue Nummer', cloneStore: 'Speicher für die Kopie', sameStore: 'derselbe wie beim Original', linked: 'Verknüpfte Kopie: sofort fertig und klein, braucht aber dauerhaft die Vorlage', doClone: 'Jetzt klonen', cloneHint: 'Die Kopie bekommt eine neue Netzwerkadresse (MAC) und startet nicht von selbst. Innen ist sie derselbe Rechner: Gib ihr einen eigenen Namen und, wenn das Original eine feste IP-Adresse hat, eine eigene Adresse, bevor beide laufen.', cloneRunVM: 'Die Maschine läuft. Die Kopie ist dann in einem Zustand wie nach einem Stromausfall; am saubersten ist sie, wenn die Maschine aus ist.', cloneRunCT: 'Der Container läuft. Das Plugin legt für die Kopie einen Snapshot an und entfernt ihn danach.' },
     ds: { packages: 'Pakete', shares: 'Freigaben', start: 'Starten', stop: 'Stoppen', running: 'läuft', stopped: 'gestoppt', update: 'Update {v}', newDsm: 'Neue DSM-Fassung: {v}. Bitte in DSM selbst einspielen.', noRoot: 'Freigaben und Updates brauchen sudo (ein Benutzer der Gruppe administrators, angemeldet mit Kennwort).', cStop: 'Paket {name} stoppen?' },
     tl: { hint: 'Dieser Server hat in der Übersicht von FerrumNix seine eigene Kachel. Wähle, was sie zeigt. Wo sie steht und ob du sie siehst, legst du in der Übersicht unter Anpassen fest.', show: 'Kachel für diesen Server zeigen', all: 'Auswahl für alle Server übernehmen', saved: 'Gespeichert',
       f: { images: 'Neue Images (Docker)', cpu: 'CPU', health: 'Fehler der Laufwerke', uptime: 'Läuft seit', load: 'Last', memory: 'Speicher', swap: 'Auslagerung', disk: 'Vollste Platte', disks: 'Alle Platten', raid: 'Verbünde (RAID, ZFS)', guests: 'Laufende Gäste (Proxmox)', updates: 'Updates', reboot: 'Neustart nötig', failed: 'Fehlgeschlagene Dienste', kernel: 'Kernel', address: 'Adresse', checked: 'Zeit der Prüfung' } },
     err: {
       file_changed: 'Die Datei hat sich auf dem Server inzwischen geändert. Lade sie neu.', file_too_large: 'Die Datei ist größer als 256 KB.', file_not_text: 'Das ist keine Textdatei.', file_denied: 'Die Datei lässt sich an diesem Ort nicht lesen oder schreiben.', compose_invalid: 'docker compose lehnt diese Fassung ab, es wurde nichts gespeichert:', registry_failed: 'Registry antwortet nicht', registry_auth: 'Anmeldung nötig',
+      guest_changed: 'Die Einstellungen dieses Gasts haben sich inzwischen geändert, es wurde nichts gespeichert. Öffne sie noch einmal.', guest_too_much: 'So viele Kerne oder so viel Speicher hat der Knoten nicht.',
       updates_invalid: 'Bitte prüfe Zeitfenster und Gast.', snapshot_failed: 'Der Snapshot ist fehlgeschlagen, es wurde nichts eingespielt. Siehe Ausgabe.',
       alerts_invalid: 'Schwellen gehen von 50 bis 100 Prozent, die Zeit von 1 bis 240 Minuten.',
       host_exists: 'Einen Server mit diesem Namen gibt es schon.', host_invalid: 'Bitte prüfe Name, Adresse, Port und Benutzer.',
@@ -167,7 +175,7 @@ class FerrumTixLinux extends HTMLElement {
     this.batch = null // laufende oder letzte Reihe
     this.drafts = new Map() // nicht gespeicherte Dateien: Gerät und Pfad zu Text
     this.guests = null // Gäste aller Proxmox-Knoten
-    this.sub = null // aufgeklappt: {key, kind: 'logs' | 'snapshots', name, guest, data, error}
+    this.sub = null // aufgeklappt: {key, kind: 'logs' | 'snapshots' | 'files' | 'set' | 'clone', name, guest, data, error}
   }
 
   get tr() {
@@ -216,7 +224,7 @@ class FerrumTixLinux extends HTMLElement {
     this.load()
     this.timer = setInterval(() => {
       // Formulare und Kurven nicht unter den Fingern neu zeichnen.
-      if (!this.form && !document.hidden && this.sub?.kind !== 'files' && this._path !== 'updates' && !['tile', 'alerts', 'history', 'updates'].includes(this.tab())) this.load(true)
+      if (!this.form && !document.hidden && !['files', 'set', 'clone'].includes(this.sub?.kind) && this._path !== 'updates' && !['tile', 'alerts', 'history', 'updates'].includes(this.tab())) this.load(true)
     }, 30000)
   }
 
@@ -225,6 +233,7 @@ class FerrumTixLinux extends HTMLElement {
     clearTimeout(this.runTimer)
     clearTimeout(this.batchTimer)
     clearTimeout(this.logTimer)
+    clearTimeout(this.lagTimer)
   }
 
   async load(quiet = false) {
@@ -950,21 +959,117 @@ class FerrumTixLinux extends HTMLElement {
       const r = { type: g.type, id: g.id }
       const up = g.status === 'running'
       const open = this.sub?.kind === 'snapshots' && this.sub.guest === g.id ? this.sub : null
-      const btns = g.template ? '' : [
+      const form = ['set', 'clone'].includes(this.sub?.kind) && this.sub.guest === g.id ? this.sub : null
+      const formBtn = (kind) => `<button class="ftl-mini ${form?.kind === kind ? 'ftl-on' : ''}" data-guest-${kind}="${g.id}" ${this.run?.running ? 'disabled' : ''}>${esc(this.t('px.' + kind))}</button>`
+      const btns = (g.template ? [] : [
         up ? this.doBtn(this.t('px.shutdown'), { action: 'guest.shutdown', ...r }, 'px.cShutdown', v) + this.doBtn(this.t('px.reboot'), { action: 'guest.reboot', ...r }, 'px.cReboot', v) + this.doBtn(this.t('px.stop'), { action: 'guest.stop', ...r }, 'px.cStop', v)
           : this.doBtn(this.t('px.start'), { action: 'guest.start', ...r }),
         `<button class="ftl-mini ${open ? 'ftl-on' : ''}" data-snaps="${g.id}">${esc(this.t('px.snapshots'))}</button>`,
         `<button class="ftl-mini" data-backup="${g.id}" ${this.run?.running ? 'disabled' : ''}>${esc(this.t('px.backup'))}</button>`,
-      ].join('')
+      ]).concat(formBtn('set'), formBtn('clone')).join('')
       const usage = up ? `CPU ${(g.cpu * 100).toFixed(0)} % / ${g.cpus} · ${esc(this.t('memory'))} ${bytes(g.mem)} / ${bytes(g.maxMem)} · ${esc(this.t('uptime'))} ${esc(this.uptime(g.uptime))}` : `${g.cpus} CPU · ${bytes(g.maxMem)}`
       const snaps = !open ? '' : `<div class="ftl-sub">${open.error ? `<p class="error">${esc(open.error)}</p>` : !open.data ? `<p class="dim">${esc(this.t('loading'))}</p>`
         : `${open.data.length ? open.data.map((x) => `<div class="ftl-item"><div class="ftl-item-main"><strong>${esc(x.name)}</strong><span class="dim ftl-small">${esc(this.when(x.at))}${x.description ? ' · ' + esc(x.description) : ''}</span></div><div class="ftl-btns">${this.doBtn(this.t('px.rollback'), { action: 'guest.rollback', ...r, name: x.name }, 'px.cRollback', { ...v, snap: x.name })}${this.doBtn(this.t('px.del'), { action: 'guest.delsnapshot', ...r, name: x.name }, 'px.cDel', { ...v, snap: x.name })}</div></div>`).join('') : `<p class="dim">${esc(this.t('px.noSnaps'))}</p>`}
           <div><button class="ftl-mini" data-newsnap="${g.id}" ${this.run?.running ? 'disabled' : ''}>${esc(this.t('px.newSnap'))}</button></div>`}</div>`
-      return `<div class="ftl-item"><div class="ftl-item-main">${this.state(up ? 'ok' : '', `${g.id} ${g.name}`)}<span class="ftl-badge">${g.type === 'lxc' ? 'LXC' : 'VM'}</span>${g.template ? `<span class="ftl-badge">${esc(this.t('px.template'))}</span>` : ''}${g.lock ? `<span class="ftl-badge warn">${esc(g.lock)}</span>` : ''}<span class="dim ftl-small">${usage}</span></div><div class="ftl-btns">${btns}</div></div>${snaps}`
+      return `<div class="ftl-item"><div class="ftl-item-main">${this.state(up ? 'ok' : '', `${g.id} ${g.name}`)}<span class="ftl-badge">${g.type === 'lxc' ? 'LXC' : 'VM'}</span>${g.template ? `<span class="ftl-badge">${esc(this.t('px.template'))}</span>` : ''}${g.lock ? `<span class="ftl-badge warn">${esc(g.lock)}</span>` : ''}<span class="dim ftl-small">${usage}</span></div><div class="ftl-btns">${btns}</div></div>${snaps}${form ? this.guestForm(form, g, d) : ''}`
     })
     return `${this.h3(`${this.t('px.guests')} (${d.guests.length})`)}${guests.join('') || `<p class="dim">${esc(this.t('px.none'))}</p>`}
       ${d.storage.length ? this.h3(this.t('px.storage')) + d.storage.map((x) => `<div class="ftl-row"><span class="ftl-dot ${x.active ? 'ok' : 'error'}"></span><span class="ftl-lbl">${esc(x.name)}</span>${x.total ? this.bar(x.used, x.total) : ''}<span class="dim">${esc(x.type)}${x.total ? ', ' + esc(this.t('freeOf', { free: bytes(x.total - x.used), total: bytes(x.total) })) : ''}</span></div>`).join('') : ''}
       ${d.backups.length ? this.h3(this.t('px.backups')) + this.table(null, d.backups.map((x) => [esc(this.when(x.start)), esc(x.id || ''), x.end ? this.state(x.status === 'OK' ? 'ok' : 'error', x.status) : esc(this.t('running'))])) : ''}`
+  }
+
+  // guestForm ist das Formular zum Ändern oder Klonen eines Gasts. Eingaben stehen in sub.draft und
+  // überstehen so das Neuzeichnen.
+  guestForm(sub, g, d) {
+    if (sub.error) return `<div class="ftl-sub"><p class="error">${esc(sub.error)}</p></div>`
+    if (!sub.data) return `<div class="ftl-sub"><p class="dim">${esc(this.t('loading'))}</p></div>`
+    const c = sub.data
+    const v = sub.draft
+    const lxc = g.type === 'lxc'
+    const up = g.status === 'running'
+    const num = (name, label, min, max, more = '') => `<label>${esc(label)}<input type="number" name="${name}" min="${min}" ${max ? `max="${max}"` : ''} value="${esc(v[name])}" ${more}></label>`
+    const name = `<label class="ftl-wide">${esc(this.t('px.name'))}<input name="name" ${sub.kind === 'clone' || c.name ? 'required' : ''} maxlength="253" pattern="[A-Za-z0-9]([A-Za-z0-9\\-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9\\-]*[A-Za-z0-9])?)*" value="${esc(v.name)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`
+    const hint = (text) => `<p class="dim ftl-small">${esc(text)}</p>`
+    const end = (label) => `<div class="ftl-actions"><button type="submit" class="accent" ${this.run?.running ? 'disabled' : ''}>${esc(label)}</button><button type="button" class="ftl-mini" data-act="guest-close">${esc(this.t('cancel'))}</button></div>`
+    if (sub.kind === 'clone') {
+      const stores = d.storage.filter((x) => x.active && (lxc ? x.rootdir : x.images))
+      return `<form class="ftl-sub ftl-form ftl-guest" data-guest-form>
+        <div class="ftl-cols">${name}${num('id', this.t('px.cloneId'), 100, 999999999, 'required')}</div>
+        ${g.template ? `<label class="ftl-check"><input type="checkbox" name="linked" ${v.linked ? 'checked' : ''}> ${esc(this.t('px.linked'))}</label>` : ''}
+        <label>${esc(this.t('px.cloneStore'))}<select name="storage" ${v.linked ? 'disabled' : ''}><option value="">${esc(this.t('px.sameStore'))}</option>${stores.map((x) => `<option value="${esc(x.name)}" ${v.storage === x.name ? 'selected' : ''}>${esc(`${x.name} (${this.t('freeOf', { free: bytes(x.total - x.used), total: bytes(x.total) })})`)}</option>`).join('')}</select></label>
+        ${up ? hint(this.t(lxc ? 'px.cloneRunCT' : 'px.cloneRunVM')) : ''}${hint(this.t('px.cloneHint'))}
+        ${end(this.t('px.doClone'))}</form>`
+    }
+    const cores = c.maxCores ? Math.max(c.cores, Math.floor(c.maxCores / Math.max(1, c.sockets))) : 0
+    return `<form class="ftl-sub ftl-form ftl-guest" data-guest-form>
+      ${c.pending.length ? `<p><span class="ftl-badge warn">${esc(this.t('px.pending', { list: c.pending.map((k) => ({ cores: this.t('px.cores'), memory: this.t('memory'), name: this.t('px.name'), hostname: this.t('px.name') })[k] || k).join(', ') }))}</span></p>` : ''}
+      <div class="ftl-cols">${name}</div>
+      <div class="ftl-cols">${num('cores', c.sockets > 1 ? this.t('px.perSocket', { n: c.sockets }) : this.t('px.cores'), 1, cores, lxc ? `placeholder="${esc(this.t('px.coresAll'))}"` : 'required')}${num('memory', this.t('px.memMB'), 16, c.maxMemory ? Math.max(c.memory, c.maxMemory) : 0, 'required')}${lxc ? num('swap', this.t('px.swapMB'), 0, 0, 'required') : ''}</div>
+      <label class="ftl-check"><input type="checkbox" name="onboot" ${v.onboot ? 'checked' : ''}> ${esc(this.t('px.onboot'))}</label>
+      <div class="ftl-cols">${num('order', this.t('px.order'), 0, 9999, `placeholder="${esc(this.t('px.orderNone'))}"`)}</div>
+      ${c.maxCores ? hint(this.t('px.nodeHas', { c: c.maxCores, m: bytes(c.maxMemory * 1048576) }) + (c.balloon && c.balloon < c.memory ? ' ' + this.t('px.balloon', { m: bytes(c.balloon * 1048576) }) : '')) : ''}
+      ${up ? hint(this.t(lxc ? 'px.lxcNow' : 'px.vmLater')) : ''}
+      ${end(this.t('save'))}</form>`
+  }
+
+  // openGuest öffnet das Formular; derselbe Knopf schließt es wieder.
+  openGuest(h, g, kind) {
+    if (!g) return
+    if (this.sub?.kind === kind && this.sub.guest === g.id) {
+      this.sub = null
+      return this.render()
+    }
+    const base = `/hosts/${encodeURIComponent(h.id)}`
+    const sub = { kind, guest: g.id }
+    this.openSub(sub, async () => {
+      if (kind === 'clone') {
+        const { id } = await this.ferrumnix.get(base + '/nextid')
+        sub.draft = { name: (g.name || 'guest') + (g.template ? '' : '-2'), id: id || '', linked: !!g.template, storage: '' }
+        return { id }
+      }
+      const c = await this.ferrumnix.get(`${base}/guests/${g.type}/${g.id}/config`)
+      sub.draft = { name: c.name, cores: c.cores || '', memory: c.memory, swap: c.swap, onboot: c.onboot, order: c.order < 0 ? '' : c.order }
+      return c
+    })
+  }
+
+  wireGuest(h) {
+    const form = this.querySelector('[data-guest-form]')
+    const sub = this.sub
+    const g = this.current()?.data?.guests?.find((x) => x.id === sub?.guest)
+    if (!form || !g) return
+    form.addEventListener('input', (e) => {
+      sub.draft[e.target.name] = e.target.type === 'checkbox' ? e.target.checked : e.target.value
+      if (e.target.name === 'linked') this.render()
+    })
+    this.querySelector('[data-act="guest-close"]').addEventListener('click', () => {
+      this.sub = null
+      this.render()
+    })
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      const v = sub.draft
+      const name = v.name.trim()
+      const req = { action: 'guest.' + sub.kind, type: g.type, id: g.id }
+      if (sub.kind === 'clone') req.clone = { id: Number(v.id), name, linked: !!v.linked, storage: v.linked ? '' : v.storage }
+      else {
+        const c = sub.data
+        // Nur, was sich geändert hat: so bleibt auch ein Name stehen, den Proxmox heute anders schriebe.
+        const next = { name, cores: Number(v.cores), memory: Number(v.memory), onboot: !!v.onboot, order: v.order === '' ? -1 : Number(v.order), ...(g.type === 'lxc' ? { swap: Number(v.swap) } : {}) }
+        req.set = { digest: c.digest }
+        for (const k of Object.keys(next)) if (next[k] !== c[k]) req.set[k] = next[k]
+        if (Object.keys(req.set).length === 1) {
+          this.sub = null
+          return this.render()
+        }
+        if (g.type === 'lxc' && g.status === 'running' && req.set.memory < c.memory && !(await this.ferrumnix.confirm(this.t('px.cLower', { name: g.name || g.id })))) return
+      }
+      await this.action(h, req)
+      if (!this.error && this.sub === sub) {
+        this.sub = null
+        this.render()
+      }
+    })
   }
 
   dsmHTML(d) {
@@ -1079,6 +1184,9 @@ class FerrumTixLinux extends HTMLElement {
       this.render()
     })
     const guest = (gid) => this.current()?.data?.guests?.find((g) => g.id === Number(gid))
+    each('[data-guest-set]', (b) => this.openGuest(h, guest(b.dataset.guestSet), 'set'))
+    each('[data-guest-clone]', (b) => this.openGuest(h, guest(b.dataset.guestClone), 'clone'))
+    this.wireGuest(h)
     each('[data-snaps]', (b) => this.openSnaps(h, guest(b.dataset.snaps)))
     each('[data-newsnap]', async (b) => {
       const g = guest(b.dataset.newsnap)
@@ -1179,6 +1287,13 @@ class FerrumTixLinux extends HTMLElement {
         await this.load(true)
         // Was die Aktion geändert hat, im offenen Bereich gleich zeigen.
         if (this.current()) await this.loadPart()
+        // Proxmox frischt seine Liste der Gäste nur alle paar Sekunden auf: noch einmal holen.
+        if (String(this.run?.action).startsWith('guest.')) {
+          clearTimeout(this.lagTimer)
+          this.lagTimer = setTimeout(() => {
+            if (this.isConnected && this.tab() === 'proxmox' && !['set', 'clone'].includes(this.sub?.kind)) this.loadPart()
+          }, 12000)
+        }
         if (this.sub?.kind === 'snapshots') {
           const g = this.current()?.data?.guests?.find((x) => x.id === this.sub.guest)
           this.openSnaps(this.hostById(this._path.split('/')[1]), g, true)
@@ -1385,6 +1500,10 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-tile input[type=checkbox] { width: auto; margin: 0; }
       ferrumtix-linux .ftl-editor { width: 100%; box-sizing: border-box; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.85rem; line-height: 1.5; white-space: pre; overflow: auto; resize: vertical; tab-size: 2; }
       ferrumtix-linux .ftl-in { margin-left: 26px; }
+      ferrumtix-linux .ftl-guest { max-width: 640px; }
+      ferrumtix-linux .ftl-guest p { margin: 0; }
+      ferrumtix-linux .ftl-guest .ftl-cols { flex-wrap: wrap; align-items: flex-end; }
+      ferrumtix-linux .ftl-guest .ftl-cols label { flex: 1 1 150px; min-width: 0; }
       ferrumtix-linux .ftl-days { gap: 8px 18px; margin-top: 6px; }
       ferrumtix-linux .ftl-tile input[type=time] { width: 130px; }
       ferrumtix-linux .ftl-tile select { max-width: 420px; }

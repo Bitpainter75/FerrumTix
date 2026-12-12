@@ -490,6 +490,8 @@ func (m *monitor) details(ctx context.Context, h Host, part string) (any, error)
 		return s.docker(ctx, m.dockerDirect(h))
 	case "proxmox":
 		return s.proxmox(ctx)
+	case "nextid":
+		return s.nextID(ctx)
 	case "dsm":
 		return s.dsm(ctx)
 	}

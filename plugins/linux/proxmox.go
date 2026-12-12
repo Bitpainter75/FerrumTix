@@ -40,6 +40,9 @@ type PVEStorage struct {
 	Total  int64  `json:"total"`
 	Active bool   `json:"active"`
 	Backup bool   `json:"backup"` // nimmt Sicherungen auf
+	// Images und Rootdir: nimmt Platten von VMs bzw. von Containern auf.
+	Images  bool `json:"images"`
+	Rootdir bool `json:"rootdir"`
 }
 
 // PVETask ist ein Lauf einer Sicherung.
@@ -63,7 +66,7 @@ type Proxmox struct {
 const proxmoxCommand = `g=$(pvesh get /cluster/resources --type vm --output-format json) || exit 1
 echo "@@node"; hostname -s
 echo "@@version"; pveversion | cut -d/ -f2
-echo "@@guests"; echo "$g"
+echo "@@guests"; printf '%s\n' "$g"
 echo "@@storage"; pvesh get /nodes/localhost/storage --output-format json
 echo; echo "@@tasks"; pvesh get /nodes/localhost/tasks --typefilter vzdump --limit 10 --output-format json
 true`
@@ -86,7 +89,8 @@ func parseProxmox(out string) Proxmox {
 	for _, x := range st {
 		used, _ := x.Used.Float64()
 		total, _ := x.Total.Float64()
-		p.Storage = append(p.Storage, PVEStorage{Name: x.Storage, Type: x.Type, Used: int64(used), Total: int64(total), Active: x.Active == 1, Backup: strings.Contains(x.Content, "backup")})
+		p.Storage = append(p.Storage, PVEStorage{Name: x.Storage, Type: x.Type, Used: int64(used), Total: int64(total), Active: x.Active == 1,
+			Backup: strings.Contains(x.Content, "backup"), Images: strings.Contains(x.Content, "images"), Rootdir: strings.Contains(x.Content, "rootdir")})
 	}
 	sort.Slice(p.Storage, func(i, j int) bool { return p.Storage[i].Name < p.Storage[j].Name })
 	var tasks []struct {
@@ -188,10 +192,7 @@ func guestCommand(r actionRequest) (string, bool) {
 	if !validGuest(r.Type, r.ID) {
 		return "", false
 	}
-	tool := "qm"
-	if r.Type == "lxc" {
-		tool = "pct"
-	}
+	tool := guestTool(r.Type)
 	id := strconv.Itoa(r.ID)
 	switch r.Action {
 	case "guest.start":
@@ -202,6 +203,8 @@ func guestCommand(r actionRequest) (string, bool) {
 		return tool + " stop " + id, true
 	case "guest.reboot":
 		return tool + " reboot " + id, true
+	case "guest.clone":
+		return cloneCommand(r)
 	case "guest.backup":
 		if !validStorage.MatchString(r.Storage) {
 			return "", false
