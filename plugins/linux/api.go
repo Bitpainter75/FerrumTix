@@ -501,7 +501,7 @@ func (a *api) Handler() http.Handler {
 			return
 		}
 		pub := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(signer.PublicKey())))
-		ferrumnix.WriteJSON(w, http.StatusOK, map[string]any{"set": true, "publicKey": pub + " ferrumtix-linux", "fingerprint": ssh.FingerprintSHA256(signer.PublicKey())})
+		ferrumnix.WriteJSON(w, http.StatusOK, map[string]any{"set": true, "publicKey": pub + " ferrumtix", "fingerprint": ssh.FingerprintSHA256(signer.PublicKey())})
 	})
 	return mux
 }

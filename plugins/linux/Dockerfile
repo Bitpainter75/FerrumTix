@@ -1,5 +1,5 @@
-# Plugin "linux" für FerrumNix. Bauen aus der Wurzel von FerrumTix:
-#   docker build -f plugins/linux/Dockerfile -t ghcr.io/bitpainter75/ferrumtix-linux .
+# Plugin FerrumTix für FerrumNix. Bauen aus der Wurzel von FerrumTix:
+#   docker build -f plugins/linux/Dockerfile -t ghcr.io/bitpainter75/ferrumtix .
 FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.27-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -19,5 +19,5 @@ COPY plugins/linux/entrypoint.sh /entrypoint.sh
 ENV PUID=1000 PGID=1000 FERRUMTIX_DATA=/data FERRUMTIX_LISTEN=:8080 FERRUMNIX_URL=http://ferrumnix:8080
 VOLUME /data
 EXPOSE 8080
-LABEL org.opencontainers.image.title="FerrumTix Linux plugin" org.opencontainers.image.licenses="AGPL-3.0-or-later" org.opencontainers.image.source="https://github.com/Bitpainter75/FerrumTix"
+LABEL org.opencontainers.image.title="FerrumTix" org.opencontainers.image.licenses="AGPL-3.0-or-later" org.opencontainers.image.source="https://github.com/Bitpainter75/FerrumTix"
 ENTRYPOINT ["/entrypoint.sh", "/usr/local/bin/ferrumtix-linux"]

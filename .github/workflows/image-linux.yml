@@ -1,5 +1,5 @@
-# Baut das Container-Abbild des Plugins "linux" und legt es in der GitHub Container Registry ab
-# (ghcr.io/bitpainter75/ferrumtix-linux). Ausgelöst durch einen Tag linux-v* oder von Hand.
+# Baut das Container-Abbild des Plugins FerrumTix und legt es in der GitHub Container Registry ab
+# (ghcr.io/bitpainter75/ferrumtix). Ausgelöst durch einen Tag linux-v* oder von Hand.
 # Die Versionsnummer kommt aus der Datei VERSION; Tags: <Version> und latest. Bau zählt wie pkgrel
 # die Abbilder derselben Version (1, 2, ...): erfolgreiche Läufe dieses Workflows seit dem letzten
 # Commit, der VERSION geändert hat, plus eins.
@@ -51,10 +51,10 @@ jobs:
           build-args: |
             VERSION=${{ steps.ver.outputs.version }}-${{ steps.rel.outputs.rel }}
           tags: |
-            ghcr.io/bitpainter75/ferrumtix-linux:${{ steps.ver.outputs.version }}
-            ghcr.io/bitpainter75/ferrumtix-linux:latest
+            ghcr.io/bitpainter75/ferrumtix:${{ steps.ver.outputs.version }}
+            ghcr.io/bitpainter75/ferrumtix:latest
           labels: |
-            org.opencontainers.image.title=FerrumTix Linux plugin
+            org.opencontainers.image.title=FerrumTix
             org.opencontainers.image.version=${{ steps.ver.outputs.version }}-${{ steps.rel.outputs.rel }}
             org.opencontainers.image.licenses=AGPL-3.0-or-later
             org.opencontainers.image.source=https://github.com/${{ github.repository }}

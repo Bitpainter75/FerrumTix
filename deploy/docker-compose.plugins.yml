@@ -1,22 +1,22 @@
-# Plugins von FerrumTix neben FerrumNix. Fertige Vorlage zum Ergänzen der Compose-Datei von
+# FerrumTix neben FerrumNix. Fertige Vorlage zum Ergänzen der Compose-Datei von
 # FerrumNix: docker-compose.ferrumtix.yml im Repository FerrumNix. Den Dienst in die docker-compose.yml von FerrumNix
 # übernehmen (gleiches Netz, kein eigener Port nach außen), dann:
-#   docker compose up -d ferrumtix-linux
-#   docker compose logs ferrumtix-linux      (Kopplungscode, 15 Minuten gültig)
-# und in FerrumNix unter Einstellungen, Plugins mit der Adresse http://ferrumtix-linux:8080
+#   docker compose up -d ferrumtix
+#   docker compose logs ferrumtix      (Kopplungscode, 15 Minuten gültig)
+# und in FerrumNix unter Einstellungen, Plugins mit der Adresse http://ferrumtix:8080
 # koppeln.
 services:
-  ferrumtix-linux:
-    image: ghcr.io/bitpainter75/ferrumtix-linux:latest
+  ferrumtix:
+    image: ghcr.io/bitpainter75/ferrumtix:latest
     build:
       context: ../FerrumTix
       dockerfile: plugins/linux/Dockerfile
-    container_name: ferrumtix-linux
+    container_name: ferrumtix
     restart: unless-stopped
     volumes:
       # Unterordner des Datenordners von FerrumNix: mit ihm gesichert, auch von "FerrumNix selbst
       # sichern". PUID und PGID wie bei FerrumNix.
-      - ./data/plugins/linux:/data
+      - ./data/plugins/ferrumtix:/data
     environment:
       PUID: "1000"
       PGID: "1000"

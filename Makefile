@@ -14,9 +14,9 @@ test:
 vet:
 	go vet ./...
 
-# Abbild des Plugins "linux" lokal bauen (docker oder podman).
+# Abbild des Plugins lokal bauen (docker oder podman).
 image-linux:
-	$(shell command -v docker || command -v podman) build -f plugins/linux/Dockerfile --build-arg VERSION=$(VERSION) -t ghcr.io/bitpainter75/ferrumtix-linux:$(VERSION) .
+	$(shell command -v docker || command -v podman) build -f plugins/linux/Dockerfile --build-arg VERSION=$(VERSION) -t ghcr.io/bitpainter75/ferrumtix:$(VERSION) .
 
 # Sichern: Skript im privaten Repository FerrumBuild (FerrumTix, FerrumBuild, FerrumNix).
 backup:
