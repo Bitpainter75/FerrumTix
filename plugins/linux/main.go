@@ -55,12 +55,19 @@ func manifest() ferrumnix.Manifest {
 		},
 		Nav:   []ferrumnix.NavEntry{{Path: "", Label: ferrumnix.Text{"en": "Servers", "de": "Server"}, Icon: "server"}},
 		Tiles: []ferrumnix.Tile{{ID: "server", Kind: "facts", PerDevice: true, Label: ferrumnix.Text{"en": "Server", "de": "Server"}}},
-		Jobs:  []ferrumnix.JobSpec{{ID: "refresh", Every: "1m", Label: ferrumnix.Text{"en": "Check servers", "de": "Server prüfen"}}},
+		Jobs: []ferrumnix.JobSpec{{ID: "refresh", Every: "1m", Label: ferrumnix.Text{"en": "Check servers", "de": "Server prüfen"}},
+			{ID: "history", Every: "10m", Label: ferrumnix.Text{"en": "Save measurements", "de": "Messwerte speichern"}}},
 		Notifications: map[string]ferrumnix.Text{
-			"host_down":     {"en": "{host} is not reachable", "de": "{host} ist nicht erreichbar"},
-			"host_up":       {"en": "{host} is reachable again", "de": "{host} ist wieder erreichbar"},
-			"disk_full":     {"en": "{host}: {mount} is {pct} % full", "de": "{host}: {mount} ist zu {pct} % voll"},
-			"raid_degraded": {"en": "{host}: array {name} is degraded ({state})", "de": "{host}: Verbund {name} ist beeinträchtigt ({state})"},
+			"host_down":      {"en": "{host} is not reachable", "de": "{host} ist nicht erreichbar"},
+			"host_up":        {"en": "{host} is reachable again", "de": "{host} ist wieder erreichbar"},
+			"disk_full":      {"en": "{host}: {mount} is {pct} % full", "de": "{host}: {mount} ist zu {pct} % voll"},
+			"service_failed": {"en": "{host}: failed services: {units}", "de": "{host}: fehlgeschlagene Dienste: {units}"},
+			"cpu_high":       {"en": "{host}: CPU at {pct} % for {minutes} minutes", "de": "{host}: CPU seit {minutes} Minuten bei {pct} %"},
+			"memory_high":    {"en": "{host}: memory at {pct} % for {minutes} minutes", "de": "{host}: Speicher seit {minutes} Minuten zu {pct} % belegt"},
+			"disk_failing":   {"en": "{host}: drive {disk} fails its self-check, replace it", "de": "{host}: Laufwerk {disk} besteht die Selbstprüfung nicht mehr, bitte ersetzen"},
+			"disk_errors":    {"en": "{host}: drive {disk} reports new errors ({count})", "de": "{host}: Laufwerk {disk} meldet neue Fehler ({count})"},
+			"pool_errors":    {"en": "{host}: {pool} reports data errors ({count})", "de": "{host}: {pool} meldet Datenfehler ({count})"},
+			"raid_degraded":  {"en": "{host}: array {name} is degraded ({state})", "de": "{host}: Verbund {name} ist beeinträchtigt ({state})"},
 		},
 		TimeoutSec: 120,
 		UI:         &ferrumnix.UI{Element: "ferrumtix-linux"},
@@ -91,6 +98,7 @@ func runPlugin(log *slog.Logger) error {
 		Log:      log,
 		Jobs: map[string]ferrumnix.JobFunc{
 			"refresh": func(ctx context.Context) (string, error) { return mon.refreshAll(ctx) },
+			"history": func(context.Context) (string, error) { return "", mon.history.save() },
 		},
 		API: lazyHandler(func() http.Handler { return a.Handler() }),
 	})
@@ -101,7 +109,11 @@ func runPlugin(log *slog.Logger) error {
 	a = &api{hosts: hosts, mon: mon, core: p.Core}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return p.ListenAndServe(ctx, env("FERRUMTIX_LISTEN", ":8080"))
+	err = p.ListenAndServe(ctx, env("FERRUMTIX_LISTEN", ":8080"))
+	if serr := mon.history.save(); serr != nil {
+		log.Warn("history not saved", "error", serr)
+	}
+	return err
 }
 
 // lazyHandler baut den Handler beim ersten Aufruf: die API braucht das Plugin (Rückkanal), das

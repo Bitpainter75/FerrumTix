@@ -2,7 +2,7 @@
 // Element in seine Seite /x/linux/... und setzt:
 //   el.ferrumnix  Bausteine des Kerns (get, post, api, confirm, ask, navigate, errorText, lang)
 //   el.path       Unterpfad: "" Liste, "add" neues Gerät, "hosts/<id>" Gerät, "hosts/<id>/edit",
-//                 "hosts/<id>/<bereich>" (hardware, processes, services, docker, proxmox, dsm, tile)
+//                 "hosts/<id>/<bereich>" (history, alerts, hardware, processes, services, docker, proxmox, dsm, tile)
 // Die Bereiche docker, proxmox und dsm erscheinen nur, wenn die Abfrage sie auf dem Gerät findet.
 // Ohne Shadow DOM, damit Farben und Knöpfe von FerrumNix gelten; eigene Regeln tragen den
 // Elementnamen als Präfix.
@@ -32,7 +32,10 @@ const T = {
     autoremove: 'Remove unneeded packages', autoremoveN: 'Remove unneeded packages ({n})', confirmAutoremove: 'Remove packages on {name} that are no longer needed?',
     counted: 'updates counted {when}', raid: 'Arrays', raidOk: 'healthy', raidBad: 'degraded ({s})', notTracked: 'reported only, install it in DSM', noData: 'Nothing found.',
     reload: 'Refresh', loading: 'Loading from the server ...',
-    tab: { overview: 'Overview', hardware: 'Hardware', processes: 'Processes', services: 'Services', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', tile: 'Overview tile' },
+    hi: { day: 'Day', week: 'Week', month: 'Month', year: 'Year', cpu: 'CPU', mem: 'Memory', swap: 'Swap', load: 'Load', net: 'Network', rx: 'received', tx: 'sent', disks: 'Disks', empty: 'No measurements for this period yet. The server is measured every minute.', stats: 'now {now}, average {avg}, highest {max}', more: '{n} more disks are not shown.' },
+    al: { hint: 'What this server reports to the administrators in the bell and on their devices. Each state reports once, and again only after it has passed.', down: 'Server not reachable, and back again', services: 'Failed services', health: 'Faults of drives, arrays and pools', disk: 'Disk fuller than', cpu: 'CPU busier than', memory: 'Memory fuller than', minutes: 'CPU and memory only after', min: 'minutes', off: 'never', all: 'Use these settings for all servers', saved: 'Saved' },
+    he: { title: 'Health of the drives', check: 'Check drives now', checked: 'Checked {when}', never: 'Not checked yet. The check needs sudo and runs every few hours.', noSmart: 'smartctl is missing on the server (package smartmontools). Without it there are no values of the drives.', noneFound: 'No drive reports health values (usual for virtual disks).', ok: 'healthy', warning: 'errors found', error: 'self-check failed', standby: 'asleep, not woken', unknown: 'unknown', hours: '{n} hours', wear: '{n} % worn', realloc: '{n} replaced sectors', pending: '{n} pending sectors', uncorr: '{n} unreadable sectors', media: '{n} data errors', poolErr: '{n} errors' },
+    tab: { history: 'History', alerts: 'Alerts', overview: 'Overview', hardware: 'Hardware', processes: 'Processes', services: 'Services', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', tile: 'Overview tile' },
     hw: { product: 'Device', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualization', cpu: 'Processor', cores: '{c} cores, {t} threads', memory: 'Memory', disks: 'Disks', nets: 'Network', pci: 'Cards and controllers', temps: 'Temperatures', hdd: 'Hard disk', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtual', down: 'not connected' },
     proc: { total: '{n} processes, the busiest are shown. 100 % CPU is one full core.', byCpu: 'By CPU', byMem: 'By memory', user: 'User', cpu: 'CPU', mem: 'Memory', age: 'Running for', cmd: 'Command' },
     svc: { versions: 'Programs and versions', hint: 'Programs installed on the server itself. What runs in containers is listed under Docker.', units: 'Running services', active: 'running', inactive: 'stopped', failed: 'failed' },
@@ -43,8 +46,9 @@ const T = {
       cShutdown: 'Shut down {name}?', cStop: 'Power off {name} at once? Unsaved data in it is lost.', cReboot: 'Restart {name}?', cRollback: 'Roll {name} back to the snapshot {snap}? Everything since then is lost.', cDel: 'Delete the snapshot {snap} of {name}?' },
     ds: { packages: 'Packages', shares: 'Shared folders', start: 'Start', stop: 'Stop', running: 'running', stopped: 'stopped', update: 'update {v}', newDsm: 'New DSM version: {v}. Install it in DSM itself.', noRoot: 'Shared folders and updates need sudo (a user of the group administrators, signed in with password).', cStop: 'Stop the package {name}?' },
     tl: { hint: 'This server has its own tile in the overview of FerrumNix. Choose what it shows. Where it stands, and whether you see it, you decide under Customize in the overview.', show: 'Show a tile for this server', all: 'Use this selection for all servers', saved: 'Saved',
-      f: { uptime: 'Up since', load: 'Load', memory: 'Memory', swap: 'Swap', disk: 'Fullest disk', disks: 'All disks', raid: 'Arrays (RAID, ZFS)', guests: 'Running guests (Proxmox)', updates: 'Updates', reboot: 'Restart needed', failed: 'Failed services', kernel: 'Kernel', address: 'Address', checked: 'Time of the check' } },
+      f: { cpu: 'CPU', health: 'Faults of drives', uptime: 'Up since', load: 'Load', memory: 'Memory', swap: 'Swap', disk: 'Fullest disk', disks: 'All disks', raid: 'Arrays (RAID, ZFS)', guests: 'Running guests (Proxmox)', updates: 'Updates', reboot: 'Restart needed', failed: 'Failed services', kernel: 'Kernel', address: 'Address', checked: 'Time of the check' } },
     err: {
+      alerts_invalid: 'Thresholds go from 50 to 100 percent, the time from 1 to 240 minutes.',
       host_exists: 'A server with this name exists already.', host_invalid: 'Please check name, address, port and user.',
       host_not_found: 'The server was not found.', connect_failed: 'No connection to the server.', auth_failed: 'Sign-in failed.',
       host_key_changed: 'The host key of the server has changed. If that is expected, edit the server and confirm the new key.',
@@ -77,7 +81,10 @@ const T = {
     autoremove: 'Unnötige Pakete entfernen', autoremoveN: 'Unnötige Pakete entfernen ({n})', confirmAutoremove: 'Nicht mehr benötigte Pakete auf {name} entfernen?',
     counted: 'Updates gezählt {when}', raid: 'Verbünde', raidOk: 'in Ordnung', raidBad: 'beeinträchtigt ({s})', notTracked: 'nur gemeldet, bitte in DSM einspielen', noData: 'Nichts gefunden.',
     reload: 'Aktualisieren', loading: 'Wird vom Server geladen ...',
-    tab: { overview: 'Überblick', hardware: 'Hardware', processes: 'Prozesse', services: 'Dienste', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', tile: 'Kachel' },
+    hi: { day: 'Tag', week: 'Woche', month: 'Monat', year: 'Jahr', cpu: 'CPU', mem: 'Speicher', swap: 'Auslagerung', load: 'Last', net: 'Netzwerk', rx: 'empfangen', tx: 'gesendet', disks: 'Platten', empty: 'Für diesen Zeitraum gibt es noch keine Messwerte. Gemessen wird jede Minute.', stats: 'jetzt {now}, Mittel {avg}, höchstens {max}', more: '{n} weitere Platten sind nicht gezeigt.' },
+    al: { hint: 'Was dieser Server den Administratoren in der Glocke und auf ihren Geräten meldet. Jeder Zustand meldet sich einmal und erst wieder, nachdem er vorbei war.', down: 'Server nicht erreichbar und wieder da', services: 'Fehlgeschlagene Dienste', health: 'Fehler von Laufwerken, Verbünden und Pools', disk: 'Platte voller als', cpu: 'CPU stärker ausgelastet als', memory: 'Speicher voller als', minutes: 'CPU und Speicher erst nach', min: 'Minuten', off: 'nie', all: 'Für alle Server übernehmen', saved: 'Gespeichert' },
+    he: { title: 'Gesundheit der Laufwerke', check: 'Laufwerke jetzt prüfen', checked: 'Geprüft {when}', never: 'Noch nicht geprüft. Die Prüfung braucht sudo und läuft alle paar Stunden.', noSmart: 'Auf dem Server fehlt smartctl (Paket smartmontools). Ohne es gibt es keine Werte der Laufwerke.', noneFound: 'Kein Laufwerk liefert Werte (bei virtuellen Platten üblich).', ok: 'in Ordnung', warning: 'Fehler gefunden', error: 'Selbstprüfung fehlgeschlagen', standby: 'schläft, nicht geweckt', unknown: 'unbekannt', hours: '{n} Stunden', wear: '{n} % abgenutzt', realloc: '{n} ersetzte Sektoren', pending: '{n} wartende Sektoren', uncorr: '{n} nicht lesbare Sektoren', media: '{n} Datenfehler', poolErr: '{n} Fehler' },
+    tab: { history: 'Verlauf', alerts: 'Hinweise', overview: 'Überblick', hardware: 'Hardware', processes: 'Prozesse', services: 'Dienste', docker: 'Docker', proxmox: 'Proxmox', dsm: 'DSM', tile: 'Kachel' },
     hw: { product: 'Gerät', board: 'Mainboard', bios: 'BIOS', virt: 'Virtualisierung', cpu: 'Prozessor', cores: '{c} Kerne, {t} Threads', memory: 'Arbeitsspeicher', disks: 'Laufwerke', nets: 'Netzwerk', pci: 'Karten und Controller', temps: 'Temperaturen', hdd: 'Festplatte', ssd: 'SSD', nvme: 'NVMe', virtual: 'virtuell', down: 'nicht verbunden' },
     proc: { total: '{n} Prozesse, gezeigt sind die mit der meisten Last. 100 % CPU ist ein voller Kern.', byCpu: 'Nach CPU', byMem: 'Nach Speicher', user: 'Benutzer', cpu: 'CPU', mem: 'Speicher', age: 'Läuft seit', cmd: 'Befehl' },
     svc: { versions: 'Programme und Versionen', hint: 'Programme, die auf dem Server selbst installiert sind. Was in Containern läuft, steht unter Docker.', units: 'Laufende Dienste', active: 'läuft', inactive: 'gestoppt', failed: 'fehlgeschlagen' },
@@ -88,8 +95,9 @@ const T = {
       cShutdown: '{name} herunterfahren?', cStop: '{name} sofort ausschalten? Nicht gespeicherte Daten darin gehen verloren.', cReboot: '{name} neu starten?', cRollback: '{name} auf den Snapshot {snap} zurückspielen? Alles seitdem geht verloren.', cDel: 'Snapshot {snap} von {name} löschen?' },
     ds: { packages: 'Pakete', shares: 'Freigaben', start: 'Starten', stop: 'Stoppen', running: 'läuft', stopped: 'gestoppt', update: 'Update {v}', newDsm: 'Neue DSM-Fassung: {v}. Bitte in DSM selbst einspielen.', noRoot: 'Freigaben und Updates brauchen sudo (ein Benutzer der Gruppe administrators, angemeldet mit Kennwort).', cStop: 'Paket {name} stoppen?' },
     tl: { hint: 'Dieser Server hat in der Übersicht von FerrumNix seine eigene Kachel. Wähle, was sie zeigt. Wo sie steht und ob du sie siehst, legst du in der Übersicht unter Anpassen fest.', show: 'Kachel für diesen Server zeigen', all: 'Auswahl für alle Server übernehmen', saved: 'Gespeichert',
-      f: { uptime: 'Läuft seit', load: 'Last', memory: 'Speicher', swap: 'Auslagerung', disk: 'Vollste Platte', disks: 'Alle Platten', raid: 'Verbünde (RAID, ZFS)', guests: 'Laufende Gäste (Proxmox)', updates: 'Updates', reboot: 'Neustart nötig', failed: 'Fehlgeschlagene Dienste', kernel: 'Kernel', address: 'Adresse', checked: 'Zeit der Prüfung' } },
+      f: { cpu: 'CPU', health: 'Fehler der Laufwerke', uptime: 'Läuft seit', load: 'Last', memory: 'Speicher', swap: 'Auslagerung', disk: 'Vollste Platte', disks: 'Alle Platten', raid: 'Verbünde (RAID, ZFS)', guests: 'Laufende Gäste (Proxmox)', updates: 'Updates', reboot: 'Neustart nötig', failed: 'Fehlgeschlagene Dienste', kernel: 'Kernel', address: 'Adresse', checked: 'Zeit der Prüfung' } },
     err: {
+      alerts_invalid: 'Schwellen gehen von 50 bis 100 Prozent, die Zeit von 1 bis 240 Minuten.',
       host_exists: 'Einen Server mit diesem Namen gibt es schon.', host_invalid: 'Bitte prüfe Name, Adresse, Port und Benutzer.',
       host_not_found: 'Der Server wurde nicht gefunden.', connect_failed: 'Keine Verbindung zum Server.', auth_failed: 'Anmeldung fehlgeschlagen.',
       host_key_changed: 'Der Host-Schlüssel des Servers hat sich geändert. Wenn das so sein soll, bearbeite den Server und bestätige den neuen Schlüssel.',
@@ -102,6 +110,9 @@ const T = {
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
+// locale: Sprache der Seite, für Dezimalzeichen (gesetzt bei jedem Zeichnen).
+let locale
+
 function bytes(n) {
   if (!n) return '0 B'
   const u = ['B', 'KB', 'MB', 'GB', 'TB']
@@ -110,7 +121,16 @@ function bytes(n) {
     n /= 1024
     i++
   }
-  return (n >= 10 || i === 0 ? n.toFixed(0) : n.toFixed(1)) + ' ' + u[i]
+  return n.toLocaleString(locale, n >= 10 || i === 0 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' ' + u[i]
+}
+
+// niceMax rundet den größten Wert auf eine glatte obere Grenze der Achse (base 1024 für Byte).
+function niceMax(v, base = 1000) {
+  if (v <= 0) return base === 1024 ? 1024 : 1
+  let unit = 1
+  if (base === 1024) while (v / unit >= 1024) unit *= 1024
+  const p = 10 ** Math.floor(Math.log10(v / unit))
+  return ([1, 2, 4, 6, 8, 10].find((m) => m * p >= v / unit) || 10) * p * unit
 }
 
 class FerrumTixLinux extends HTMLElement {
@@ -125,6 +145,7 @@ class FerrumTixLinux extends HTMLElement {
     this.timer = null
     this.area = null // geladener Bereich {key, data, error, loading}
     this.procSort = 'cpu'
+    this.range = 'day' // Zeitraum des Verlaufs
     this.sub = null // aufgeklappt: {key, kind: 'logs' | 'snapshots', name, guest, data, error}
   }
 
@@ -155,6 +176,7 @@ class FerrumTixLinux extends HTMLElement {
     this.sub = null
     this.form = null
     this.error = ''
+    this.healthError = ''
     if (!this.isConnected) return // connectedCallback lädt
     // Bekannte Geräte gleich zeigen und den Bereich sofort holen, ohne auf die Geräteliste zu warten.
     const parts = next.split('/')
@@ -172,8 +194,8 @@ class FerrumTixLinux extends HTMLElement {
   connectedCallback() {
     this.load()
     this.timer = setInterval(() => {
-      // Die Auswahl der Kachel nicht unter den Fingern neu zeichnen.
-      if (!this.form && !document.hidden && this.tab() !== 'tile') this.load(true)
+      // Formulare und Kurven nicht unter den Fingern neu zeichnen.
+      if (!this.form && !document.hidden && !['tile', 'alerts', 'history'].includes(this.tab())) this.load(true)
     }, 30000)
   }
 
@@ -212,14 +234,14 @@ class FerrumTixLinux extends HTMLElement {
   // Bereichs werden verworfen.
   async loadPart() {
     const tab = this.tab()
-    if (!['hardware', 'processes', 'services', 'docker', 'proxmox', 'dsm'].includes(tab)) return
+    if (!['history', 'hardware', 'processes', 'services', 'docker', 'proxmox', 'dsm'].includes(tab)) return
     const id = this._path.split('/')[1]
     const key = id + '/' + tab
     const part = { key, data: this.area?.key === key ? this.area.data : null, error: '', loading: true }
     this.area = part
     this.render()
     try {
-      part.data = await this.ferrumnix.get('/hosts/' + encodeURIComponent(id) + '/' + tab)
+      part.data = await this.ferrumnix.get('/hosts/' + encodeURIComponent(id) + '/' + tab + (tab === 'history' ? '?range=' + this.range : ''))
     } catch (err) {
       part.error = this.errText(err)
       part.data = null
@@ -239,6 +261,7 @@ class FerrumTixLinux extends HTMLElement {
   // --- Darstellung ---
 
   render() {
+    locale = this.ferrumnix?.lang || undefined
     if (this.form) return this.renderForm()
     const parts = this._path.split('/')
     if (parts[0] === 'hosts' && parts[1]) return this.renderHost(this.hostById(parts[1]))
@@ -345,7 +368,7 @@ class FerrumTixLinux extends HTMLElement {
     const run = this.run
     const apt = p?.pkg === 'apt'
     const dsm = p?.pkg === 'dsm'
-    const tabs = ['overview', 'hardware', 'processes', 'services', ...(p?.docker ? ['docker'] : []), ...(p?.pve ? ['proxmox'] : []), ...(p?.dsm ? ['dsm'] : []), 'tile']
+    const tabs = ['overview', 'history', 'hardware', 'processes', 'services', ...(p?.docker ? ['docker'] : []), ...(p?.pve ? ['proxmox'] : []), ...(p?.dsm ? ['dsm'] : []), 'alerts', 'tile']
     const scroll = this.querySelector('.ftl-tabs')?.scrollLeft || 0
     this.innerHTML = `${this.styles()}
       <p class="ftl-back"><a href="/x/linux" data-act="back">${esc(this.t('back'))}</a></p>
@@ -363,10 +386,10 @@ class FerrumTixLinux extends HTMLElement {
           <button data-act="edit">${esc(this.t('edit'))}</button>
           <button data-act="remove">${esc(this.t('remove'))}</button>
         </div>`}
-        ${canAct && !p.sudo && h.user !== 'root' && (h.auth !== 'password' || st.noSudo) && st.updatesChecked && tab !== 'tile' ? `<p class="dim ftl-small">${esc(this.t(h.auth === 'password' ? 'sudoDenied' : 'noSudo'))}. ${esc(this.t('sudoHint', { user: h.user }))}</p>` : ''}
+        ${canAct && !p.sudo && h.user !== 'root' && (h.auth !== 'password' || st.noSudo) && st.updatesChecked && !['tile', 'alerts', 'history'].includes(tab) ? `<p class="dim ftl-small">${esc(this.t(h.auth === 'password' ? 'sudoDenied' : 'noSudo'))}. ${esc(this.t('sudoHint', { user: h.user }))}</p>` : ''}
         ${this.error ? `<p class="error">${esc(this.error)}</p>` : ''}
         ${run ? `<div class="ftl-run"><div class="ftl-small"><strong>${esc(this.runTitle(run))}</strong> · ${esc(run.running ? this.t('running') : run.ok ? this.t('done') : this.t('failedRun'))}${run.error ? ' · ' + esc(this.tr.err[run.error] || run.error) : ''}</div><pre class="ftl-out ftl-run-out">${esc(run.output)}</pre></div>` : ''}
-        ${tab === 'overview' ? this.overviewHTML(p) : tab === 'tile' ? this.tileHTML(h) : this.partHTML(tab)}
+        ${tab === 'overview' ? this.overviewHTML(p) : tab === 'tile' ? this.tileHTML(h) : tab === 'alerts' ? this.alertsHTML(h) : this.partHTML(tab, h)}
       </div>`
     this.querySelector('.ftl-tabs').scrollLeft = scroll
     this.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => this.go('hosts/' + h.id + (b.dataset.tab === 'overview' ? '' : '/' + b.dataset.tab))))
@@ -410,6 +433,7 @@ class FerrumTixLinux extends HTMLElement {
     facts.push([this.t('kernel'), esc(`${p.kernel} (${p.arch})`)])
     facts.push([this.t('uptime'), esc(this.uptime(p.uptimeSec))])
     facts.push([this.t('load'), esc((p.load || []).map((x) => x.toFixed(2)).join(' ') + (p.cpus ? ` / ${p.cpus} CPU` : ''))])
+    if (p.cpuPct !== undefined) facts.push([this.t('proc.cpu'), this.bar(p.cpuPct, 100)])
     if (p.memTotal) facts.push([this.t('memory'), this.bar(p.memTotal - p.memAvail, p.memTotal) + ` <span class="dim">${bytes(p.memTotal - p.memAvail)} / ${bytes(p.memTotal)}</span>`])
     if (p.swapTotal) facts.push([this.t('swap'), this.bar(p.swapTotal - p.swapFree, p.swapTotal)])
     facts.push([this.t('updates'), p.dsmUpdate ? `<span class="ftl-badge warn">${esc(p.dsmUpdate)}</span> <span class="dim">${esc(this.t('notTracked'))}</span>` : p.updates > 0 ? `${p.updates}${p.security ? ' (' + esc(this.t('security', { n: p.security })) + ')' : ''}` : esc(this.t('noUpdates'))])
@@ -423,13 +447,14 @@ class FerrumTixLinux extends HTMLElement {
       ${raids ? `<h3 class="ftl-h3">${esc(this.t('raid'))}</h3>${raids}` : ''}`
   }
 
-  partHTML(tab) {
+  partHTML(tab, h) {
     const part = this.current()
-    const head = `<div class="ftl-actions"><button data-act="reload" ${part?.loading ? 'disabled' : ''}>${esc(this.t('reload'))}</button>${part?.loading ? `<span class="dim ftl-small">${esc(this.t('loading'))}</span>` : ''}</div>`
+    const ranges = tab === 'history' ? ['day', 'week', 'month', 'year'].map((r) => `<button class="${r === this.range ? 'ftl-on' : ''}" data-range="${r}">${esc(this.t('hi.' + r))}</button>`).join('') : ''
+    const head = `<div class="ftl-actions">${ranges}<button data-act="reload" ${part?.loading ? 'disabled' : ''}>${esc(this.t('reload'))}</button>${part?.loading ? `<span class="dim ftl-small">${esc(this.t('loading'))}</span>` : ''}</div>`
     if (part?.error) return head + `<p class="error">${esc(part.error)}</p>`
     const d = part?.data
     if (!d) return head
-    return head + this[tab + 'HTML'](d)
+    return head + this[tab + 'HTML'](d, h)
   }
 
   h3(text) {
@@ -451,7 +476,134 @@ class FerrumTixLinux extends HTMLElement {
     return `<span class="ftl-state"><span class="ftl-dot ${cls}"></span>${esc(text)}</span>`
   }
 
-  hardwareHTML(d) {
+  // healthHTML zeigt den letzten Befund der Laufwerke und Pools (aus dem Zustand des Geräts).
+  healthHTML(h) {
+    const x = h.status?.health
+    const cls = { ok: 'ok', warning: 'warning', error: 'error' }
+    const n = (v) => Number(v).toLocaleString(this.ferrumnix?.lang || undefined)
+    const facts = (d) =>
+      [d.temp ? d.temp + ' °C' : '', d.hours ? this.t('he.hours', { n: n(d.hours) }) : '', d.wear ? this.t('he.wear', { n: d.wear }) : '',
+        ...[['realloc', d.reallocated], ['pending', d.pending], ['uncorr', d.uncorrectable], ['media', d.mediaErrors]].map(([k, v]) => (v ? this.t('he.' + k, { n: n(v) }) : ''))].filter(Boolean).join(', ')
+    const rows = (x?.drives || []).map((d) => [this.state(cls[d.state] || '', d.dev), esc(d.model), esc(this.t('he.' + d.state)), `<span class="dim">${esc(facts(d))}</span>`])
+    for (const p of x?.pools || []) rows.push([this.state(p.ok ? 'ok' : 'warning', p.name), p.kind === 'zfs' ? 'ZFS' : 'BTRFS', esc(p.errors ? this.t('he.poolErr', { n: n(p.errors) }) : p.ok ? this.t('he.ok') : p.state), `<span class="dim">${esc(p.detail)}</span>`])
+    return `${this.h3(this.t('he.title'))}
+      <div class="ftl-actions"><button class="ftl-mini" data-act="health" ${this.healthBusy ? 'disabled' : ''}>${esc(this.t('he.check'))}</button><span class="dim ftl-small">${esc(x ? this.t('he.checked', { when: this.when(x.checked) }) : this.t('he.never'))}</span></div>
+      ${this.healthError ? `<p class="error">${esc(this.healthError)}</p>` : ''}
+      ${x?.noSmart ? `<p class="dim ftl-small">${esc(this.t('he.noSmart'))}</p>` : x && !x.drives.length ? `<p class="dim ftl-small">${esc(this.t('he.noneFound'))}</p>` : ''}
+      ${rows.length ? this.table(null, rows) : ''}`
+  }
+
+  // --- Verlauf ---
+
+  // charts baut die Diagramme aus der Antwort: je Messgröße eines, nie zwei Maßstäbe in einem.
+  charts(d) {
+    const s = d.series
+    const pct = (v) => Math.round(v) + ' %'
+    const list = []
+    if (s.cpu) list.push({ id: 'cpu', title: this.t('hi.cpu'), fmt: pct, max: 100, lines: [['', s.cpu]] })
+    if (s.mem) list.push({ id: 'mem', title: this.t('hi.mem'), fmt: pct, max: 100, lines: s.swap?.some((v) => v > 0) ? [[this.t('hi.mem'), s.mem], [this.t('hi.swap'), s.swap]] : [['', s.mem]] })
+    if (s.load) list.push({ id: 'load', title: this.t('hi.load'), fmt: (v) => v.toLocaleString(this.ferrumnix?.lang || undefined, { maximumFractionDigits: 2 }), lines: [['', s.load]] })
+    if (s.rx) list.push({ id: 'net', title: this.t('hi.net'), fmt: (v) => bytes(v) + '/s', base: 1024, lines: [[this.t('hi.rx'), s.rx], [this.t('hi.tx'), s.tx]] })
+    // Feste Reihenfolge nach Namen, damit eine Platte ihre Farbe behält.
+    const disks = Object.keys(s).filter((k) => k.startsWith('disk:')).sort()
+    if (disks.length) list.push({ id: 'disks', title: this.t('hi.disks'), fmt: pct, max: 100, lines: disks.slice(0, 4).map((k) => [k.slice(5), s[k]]), more: Math.max(0, disks.length - 4) })
+    return list
+  }
+
+  historyHTML(d) {
+    const list = this.charts(d)
+    return list.length ? `<div class="ftl-charts">${list.map((c) => this.chartHTML(c, d)).join('')}</div>` : `<p class="dim">${esc(this.t('hi.empty'))}</p>`
+  }
+
+  chartHTML(c, d) {
+    const W = 520
+    const H = 150
+    const top = c.max || niceMax(Math.max(0, ...c.lines.flatMap(([, v]) => v.filter((x) => x !== null))), c.base)
+    const x = (i) => (d.count > 1 ? (i / (d.count - 1)) * W : 0)
+    const y = (v) => H - (Math.min(v, top) / top) * H
+    const path = (v) => {
+      let out = ''
+      let open = false
+      v.forEach((p, i) => {
+        if (p === null) return (open = false)
+        // Ein einzelner Wert zwischen Lücken wird ein Punkt (runde Enden zeichnen ihn).
+        out += (open ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p).toFixed(1) + (open || (v[i + 1] ?? null) !== null ? '' : 'h0.1')
+        open = true
+      })
+      return out
+    }
+    const stat = (v) => {
+      const has = v.filter((p) => p !== null)
+      return has.length ? this.t('hi.stats', { now: c.fmt(has.at(-1)), avg: c.fmt(has.reduce((a, b) => a + b, 0) / has.length), max: c.fmt(Math.max(...has)) }) : ''
+    }
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => this.tickText(d, Math.round(f * (d.count - 1))))
+    return `<figure class="ftl-chart" data-chart="${c.id}">
+      <figcaption><strong>${esc(c.title)}</strong>${c.lines.map(([name, v], i) => `<span class="ftl-key-row">${name ? `<i class="ftl-s${i + 1}"></i><span>${esc(name)}</span>` : ''}<span class="dim">${esc(stat(v))}</span></span>`).join('')}</figcaption>
+      <div class="ftl-plot">
+        <div class="ftl-y"><span>${esc(c.fmt(top))}</span><span>${esc(c.fmt(top / 2))}</span><span>${esc(c.fmt(0))}</span></div>
+        <div class="ftl-canvas">
+          <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(c.title)}">
+            ${[0, 0.5, 1].map((f) => `<line class="ftl-grid" x1="0" x2="${W}" y1="${f * H}" y2="${f * H}"/>`).join('')}
+            ${c.lines.map(([, v], i) => `<path class="ftl-line ftl-l${i + 1}" d="${path(v)}"/>`).join('')}
+          </svg>
+          <div class="ftl-cross" hidden></div><div class="ftl-tip" hidden></div>
+        </div>
+      </div>
+      <div class="ftl-x">${ticks.map((x) => `<span>${esc(x)}</span>`).join('')}</div>
+      ${c.more ? `<p class="dim ftl-small">${esc(this.t('hi.more', { n: c.more }))}</p>` : ''}
+    </figure>`
+  }
+
+  tickText(d, i, full = false) {
+    const at = new Date((d.from + i * d.step) * 1000)
+    const lang = this.ferrumnix?.lang || undefined
+    if (full) return d.step >= 86400 ? at.toLocaleDateString(lang, { dateStyle: 'medium' }) : at.toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' })
+    if (this.range === 'day') return at.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
+    return at.toLocaleDateString(lang, this.range === 'year' ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'numeric' })
+  }
+
+  // wireCharts: Zeiger oder Finger über einem Diagramm zeigt die Werte dieses Zeitpunkts, in allen
+  // Diagrammen zugleich die Linie.
+  wireCharts() {
+    const d = this.current()?.data
+    if (!d || this.tab() !== 'history') return
+    const list = this.charts(d)
+    const plots = [...this.querySelectorAll('[data-chart]')].map((f) => ({ c: list.find((x) => x.id === f.dataset.chart), box: f.querySelector('.ftl-canvas'), cross: f.querySelector('.ftl-cross'), tip: f.querySelector('.ftl-tip') }))
+    const hide = () => plots.forEach((p) => (p.cross.hidden = p.tip.hidden = true))
+    for (const p of plots) {
+      p.box.addEventListener('pointermove', (e) => {
+        const r = p.box.getBoundingClientRect()
+        const i = Math.max(0, Math.min(d.count - 1, Math.round(((e.clientX - r.left) / r.width) * (d.count - 1))))
+        const left = (i / Math.max(1, d.count - 1)) * 100
+        for (const q of plots) {
+          q.cross.hidden = false
+          q.cross.style.left = left + '%'
+          q.tip.hidden = q !== p
+        }
+        p.tip.innerHTML = `<div class="dim">${esc(this.tickText(d, i, true))}</div>` + p.c.lines.map(([name, v], k) => `<div>${name ? `<i class="ftl-s${k + 1}"></i>` : ''}<strong>${v[i] === null ? '-' : esc(p.c.fmt(v[i]))}</strong> ${esc(name)}</div>`).join('')
+        p.tip.style.left = left + '%'
+        p.tip.style.transform = left > 55 ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)'
+      })
+      p.box.addEventListener('pointerleave', hide)
+    }
+  }
+
+  // --- Hinweise ---
+
+  alertsHTML(h) {
+    const a = h.alertsNow
+    const tick = (k) => `<label class="ftl-check"><input type="checkbox" name="${k}" ${a[k] ? 'checked' : ''}> ${esc(this.t('al.' + k))}</label>`
+    const limit = (k, def) => `<label class="ftl-check"><input type="checkbox" name="${k}On" ${a[k] ? 'checked' : ''}> <span class="ftl-limit">${esc(this.t('al.' + k))}</span> <input type="number" name="${k}" min="50" max="100" value="${a[k] || def}"> %</label>`
+    return `<form class="ftl-form ftl-tile" data-alerts>
+      <p class="dim ftl-small">${esc(this.t('al.hint'))}</p>
+      ${tick('down')}${tick('services')}${tick('health')}${limit('disk', 90)}${limit('cpu', 90)}${limit('memory', 90)}
+      <label class="ftl-check"><span class="ftl-limit">${esc(this.t('al.minutes'))}</span> <input type="number" name="minutes" min="1" max="240" value="${a.minutes}"> ${esc(this.t('al.min'))}</label>
+      <label class="ftl-check"><input type="checkbox" name="all"> ${esc(this.t('al.all'))}</label>
+      <div class="ftl-actions"><button type="submit" class="accent">${esc(this.t('save'))}</button><span class="dim ftl-small" data-saved></span></div>
+    </form>`
+  }
+
+  hardwareHTML(d, h) {
     const f = []
     const add = (k, v) => v && f.push([this.t('hw.' + k), v])
     add('product', esc([d.vendor, d.product].filter(Boolean).join(' ')))
@@ -462,6 +614,7 @@ class FerrumTixLinux extends HTMLElement {
     add('memory', d.memory ? esc(bytes(d.memory)) : '')
     return `<dl class="ftl-facts">${f.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>
       ${d.disks.length ? this.h3(this.t('hw.disks')) + this.table(null, d.disks.map((x) => [`<span class="ftl-mono">${esc(x.name)}</span>`, esc(x.model), esc(this.t('hw.' + x.kind)), esc(bytes(x.size))])) : ''}
+      ${this.healthHTML(h)}
       ${d.nets.length ? this.h3(this.t('hw.nets')) + this.table(null, d.nets.map((x) => [this.state(x.up ? 'ok' : '', x.name), x.addrs.length ? x.addrs.map(esc).join('<br>') : `<span class="dim">${x.up ? '' : esc(this.t('hw.down'))}</span>`, x.speed ? (x.speed >= 1000 ? x.speed / 1000 + ' Gbit/s' : x.speed + ' Mbit/s') : '', `<span class="ftl-mono dim">${esc(x.mac)}</span>`])) : ''}
       ${d.temps.length ? this.h3(this.t('hw.temps')) + this.table(null, d.temps.map((x) => [esc(x.name), esc(x.value.toFixed(0)) + ' °C'])) : ''}
       ${d.pci.length ? this.h3(this.t('hw.pci')) + `<ul class="ftl-ul">${d.pci.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`
@@ -562,6 +715,36 @@ class FerrumTixLinux extends HTMLElement {
     const id = encodeURIComponent(h.id)
     const each = (sel, fn) => this.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => fn(b)))
     each('[data-act="reload"]', () => this.loadPart())
+    each('[data-range]', (b) => {
+      this.range = b.dataset.range
+      this.loadPart()
+    })
+    this.wireCharts()
+    each('[data-act="health"]', async () => {
+      this.healthBusy = true
+      this.healthError = ''
+      this.render()
+      try {
+        Object.assign(h, await this.ferrumnix.post(`/hosts/${id}/health`))
+      } catch (err) {
+        this.healthError = this.errText(err)
+      }
+      this.healthBusy = false
+      this.render()
+    })
+    this.querySelector('[data-alerts]')?.addEventListener('submit', async (e) => {
+      e.preventDefault()
+      const d = new FormData(e.target)
+      const on = (k) => d.get(k) === 'on'
+      const saved = this.querySelector('[data-saved]')
+      const limit = (k) => (on(k + 'On') ? Number(d.get(k)) || 0 : 0)
+      try {
+        Object.assign(h, await this.ferrumnix.api('PUT', `/hosts/${id}/alerts`, { down: on('down'), services: on('services'), health: on('health'), disk: limit('disk'), cpu: limit('cpu'), memory: limit('memory'), minutes: Number(d.get('minutes')) || 0, all: on('all') }))
+        saved.textContent = this.t('al.saved')
+      } catch (err) {
+        saved.textContent = this.errText(err)
+      }
+    })
     each('[data-sort]', (b) => {
       this.procSort = b.dataset.sort
       this.render()
@@ -874,6 +1057,29 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-ul { margin: 0; padding-left: 18px; font-size: 0.88rem; }
       ferrumtix-linux .ftl-tile { padding: 0; }
       ferrumtix-linux .ftl-tile input[type=checkbox] { width: auto; margin: 0; }
+      ferrumtix-linux .ftl-limit { min-width: 230px; }
+      ferrumtix-linux .ftl-tile input[type=number] { width: 84px; }
+      ferrumtix-linux .ftl-actions > .ftl-on { border-color: var(--accent); color: var(--accent); }
+      ferrumtix-linux { --ftl-1: #338ced; --ftl-2: #e76624; --ftl-3: #00a888; --ftl-4: #d28e05; }
+      :root[data-theme='light'] ferrumtix-linux { --ftl-1: #257de0; --ftl-2: #f47230; --ftl-3: #00b894; --ftl-4: #f2a600; }
+      ferrumtix-linux .ftl-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 22px 28px; }
+      ferrumtix-linux .ftl-chart { margin: 0; min-width: 0; }
+      ferrumtix-linux .ftl-chart figcaption { display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem; margin-bottom: 8px; }
+      ferrumtix-linux .ftl-chart figcaption strong { font-size: 0.95rem; }
+      ferrumtix-linux .ftl-key-row { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; }
+      ferrumtix-linux .ftl-key-row i, ferrumtix-linux .ftl-tip i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 2px; vertical-align: middle; }
+      ferrumtix-linux .ftl-s1 { background: var(--ftl-1); } ferrumtix-linux .ftl-s2 { background: var(--ftl-2); } ferrumtix-linux .ftl-s3 { background: var(--ftl-3); } ferrumtix-linux .ftl-s4 { background: var(--ftl-4); }
+      ferrumtix-linux .ftl-plot { display: flex; gap: 8px; }
+      ferrumtix-linux .ftl-y { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; width: 62px; flex: none; font-size: 0.75rem; color: var(--text-dim); margin: -0.5em 0; white-space: nowrap; }
+      ferrumtix-linux .ftl-canvas { position: relative; flex: 1; min-width: 0; height: 150px; touch-action: pan-y; }
+      ferrumtix-linux .ftl-canvas svg { display: block; width: 100%; height: 100%; overflow: visible; }
+      ferrumtix-linux .ftl-grid { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+      ferrumtix-linux .ftl-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+      ferrumtix-linux .ftl-l1 { stroke: var(--ftl-1); } ferrumtix-linux .ftl-l2 { stroke: var(--ftl-2); } ferrumtix-linux .ftl-l3 { stroke: var(--ftl-3); } ferrumtix-linux .ftl-l4 { stroke: var(--ftl-4); }
+      ferrumtix-linux .ftl-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--text-dim); pointer-events: none; }
+      ferrumtix-linux .ftl-tip { position: absolute; top: 4px; z-index: 2; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); }
+      ferrumtix-linux .ftl-x { display: flex; justify-content: space-between; margin: 6px 0 0 70px; font-size: 0.75rem; color: var(--text-dim); }
+      ferrumtix-linux [hidden] { display: none !important; }
       ferrumtix-linux .ftl-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; padding: 6px 0 6px 26px; }
       @media (max-width: 600px) { ferrumtix-linux .ftl-list { grid-template-columns: 1fr; } ferrumtix-linux .ftl-facts { grid-template-columns: 1fr; gap: 2px; } ferrumtix-linux .ftl-facts dd { margin-bottom: 8px; flex-wrap: wrap; } }
     </style>`

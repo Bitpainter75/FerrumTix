@@ -28,6 +28,10 @@ elif [ -r /etc/os-release ]; then (. /etc/os-release; echo "os=${PRETTY_NAME:-$N
 if command -v pveversion >/dev/null 2>&1; then echo "pve=$(pveversion 2>/dev/null | cut -d/ -f2)"; fi
 echo "uptime=$(cut -d' ' -f1 /proc/uptime)"
 echo "load=$(cut -d' ' -f1-3 /proc/loadavg)"
+awk '/^cpu /{for (i=2; i<=9; i++) t+=$i; printf "cpustat=%.0f|%.0f\n", t, $5+$6}' /proc/stat
+i=$(awk '$2=="00000000" {print $1; exit}' /proc/net/route 2>/dev/null)
+for b in /sys/class/net/${i:-none}/brif/*; do b=${b##*/}; if [ -e "/sys/class/net/$b/device" ]; then i=$b; break; fi; done
+[ -n "$i" ] && awk -v i="$i" '{sub(/^ +/, ""); n=index($0, ":"); if (n>0 && substr($0, 1, n-1)==i) {split(substr($0, n+1), f, " "); printf "net=%s|%.0f|%.0f\n", i, f[1], f[9]}}' /proc/net/dev
 echo "cpus=$(nproc 2>/dev/null || grep -c ^processor /proc/cpuinfo)"
 awk '/^MemTotal:/{printf "memtotal=%.0f\n", $2*1024} /^MemAvailable:/{printf "memavail=%.0f\n", $2*1024} /^SwapTotal:/{printf "swaptotal=%.0f\n", $2*1024} /^SwapFree:/{printf "swapfree=%.0f\n", $2*1024}' /proc/meminfo
 d=$(df -P -l -B1 -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs 2>/dev/null); f=1
@@ -128,7 +132,14 @@ type Probe struct {
 	Sudo        bool     `json:"sudo"`
 	GuestsUp    int      `json:"guestsUp,omitempty"`
 	GuestsTotal int      `json:"guestsTotal,omitempty"`
-	guestsAsked bool     // diese Abfrage hat nach den Gästen gefragt
+	// Gegen die vorige Abfrage gerechnet: Auslastung des Prozessors in Prozent, Durchsatz der
+	// Schnittstelle mit der Standardroute (bei einer Bridge ihr Netzwerkanschluss) in Byte je Sekunde. Fehlen nach einem Neustart.
+	CPUPct      *float64 `json:"cpuPct,omitempty"`
+	NetIf       string   `json:"netIf,omitempty"`
+	NetRx       *float64 `json:"netRx,omitempty"`
+	NetTx       *float64 `json:"netTx,omitempty"`
+	raw         counters
+	guestsAsked bool // diese Abfrage hat nach den Gästen gefragt
 }
 
 // keepSlow übernimmt aus der vorigen Abfrage, was nur die selteneren Prüfungen liefern.
@@ -181,6 +192,14 @@ func parseInto(p *Probe, out string) {
 				if err == nil {
 					p.Load = append(p.Load, x)
 				}
+			}
+		case "cpustat":
+			if f := strings.Split(v, "|"); len(f) == 2 {
+				p.raw.cpuTotal, p.raw.cpuIdle = num(f[0]), num(f[1])
+			}
+		case "net":
+			if f := strings.Split(v, "|"); len(f) == 3 {
+				p.NetIf, p.raw.netIf, p.raw.rx, p.raw.tx = f[0], f[0], num(f[1]), num(f[2])
 			}
 		case "cpus":
 			p.CPUs = int(num(v))

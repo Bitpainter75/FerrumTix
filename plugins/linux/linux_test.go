@@ -66,8 +66,8 @@ func TestParseProbe(t *testing.T) {
 		t.Fatalf("failed %v", p.Failed)
 	}
 	st := Status{Online: true, Checked: time.Now(), Probe: &p}
-	if st.level() != "error" { // der Verbund ist beeinträchtigt
-		t.Fatalf("level %s", st.level())
+	if st.level(defaultAlerts) != "error" { // der Verbund ist beeinträchtigt
+		t.Fatalf("level %s", st.level(defaultAlerts))
 	}
 	if p.Raids[0].OK || p.Raids[1].OK != true || p.PVE != "8.2.7" {
 		t.Fatalf("raids %+v pve %q", p.Raids, p.PVE)
@@ -269,6 +269,15 @@ func TestProbeOverSSH(t *testing.T) {
 		t.Fatalf("probe over ssh: %+v %+v", st, st.Probe)
 	}
 	t.Logf("probe of this machine: os=%q pkg=%q updates=%d disks=%d reboot=%v", st.Probe.OS, st.Probe.Pkg, st.Probe.Updates, len(st.Probe.Disks), st.Probe.Reboot)
+
+	time.Sleep(1100 * time.Millisecond)
+	if st = mon.check(ctx, h, false); st.Probe.CPUPct == nil {
+		t.Fatalf("no cpu usage: %+v", st.Probe)
+	}
+	if v, _ := mon.history.view("local", time.Now(), "day"); v.Series["cpu"] == nil || v.Series["mem"] == nil {
+		t.Fatalf("history %+v", v.Series)
+	}
+	t.Logf("cpu %.1f, interface %q", *st.Probe.CPUPct, st.Probe.NetIf)
 
 	// Updates und Einzelheiten dieses Rechners: die Skripte müssen auf einer echten Shell laufen.
 	if err := mon.countUpdates(ctx, h, false); err != nil || mon.get("local").UpdatesChecked.IsZero() {

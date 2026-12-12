@@ -173,6 +173,9 @@ func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, 
 		lock.Lock()
 		defer lock.Unlock()
 		err := m.doAction(ctx, h, req, r)
+		if req.Action == "reboot" && err == nil {
+			m.quiet(h.ID, rebootQuiet)
+		}
 		after := context.WithoutCancel(ctx)
 		// Erst den neuen Stand holen, dann die Aktion als beendet melden: die Oberfläche lädt ihn
 		// genau dann.

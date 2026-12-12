@@ -21,9 +21,9 @@ type TileConfig struct {
 }
 
 // tileFields sind die wählbaren Angaben in der Reihenfolge, in der die Kachel sie zeigt.
-var tileFields = []string{"uptime", "load", "memory", "swap", "disk", "disks", "raid", "guests", "updates", "reboot", "failed", "kernel", "address", "checked"}
+var tileFields = []string{"uptime", "cpu", "load", "memory", "swap", "disk", "disks", "raid", "health", "guests", "updates", "reboot", "failed", "kernel", "address", "checked"}
 
-var defaultTileFields = []string{"uptime", "load", "memory", "disk", "raid", "guests", "updates", "reboot", "failed"}
+var defaultTileFields = []string{"uptime", "load", "memory", "disk", "raid", "health", "guests", "updates", "reboot", "failed"}
 
 func (c TileConfig) fields() []string {
 	if c.Fields == nil {
@@ -88,7 +88,7 @@ func uptimeText(sec int64) ferrumnix.Text {
 
 // tileFacts baut die Kachel eines Geräts.
 func tileFacts(h Host, st Status) ferrumnix.Facts {
-	f := ferrumnix.Facts{Title: h.Name, State: st.level(), Link: "hosts/" + h.ID, Rows: []ferrumnix.FactRow{}}
+	f := ferrumnix.Facts{Title: h.Name, State: st.level(h.alerts()), Link: "hosts/" + h.ID, Rows: []ferrumnix.FactRow{}}
 	p := st.Probe
 	if !st.Online || p == nil {
 		f.Sub = txt("Not checked yet", "Noch nicht geprüft")
@@ -133,6 +133,11 @@ func tileFacts(h Host, st Status) ferrumnix.Facts {
 				}
 				add(txt("Load", "Last"), plain(fmt.Sprintf("%.2f / %d CPU", p.Load[0], p.CPUs)), -1, state)
 			}
+		case "cpu":
+			if p.CPUPct != nil {
+				pct := int(*p.CPUPct)
+				add(txt("CPU", "CPU"), plain(fmt.Sprintf("%d %%", pct)), pct, pctState(pct))
+			}
 		case "memory":
 			usage(txt("Memory", "Speicher"), p.MemTotal-p.MemAvail, p.MemTotal)
 		case "swap":
@@ -155,6 +160,24 @@ func tileFacts(h Host, st Status) ferrumnix.Facts {
 					v, state = txt("degraded ("+r.State+")", "beeinträchtigt ("+r.State+")"), "error"
 				}
 				add(plain(r.Name+" ("+r.Level+")"), v, -1, state)
+			}
+		case "health":
+			// Nur Befunde; gesunde Laufwerke brauchen keine Zeile.
+			if st.Health == nil {
+				continue
+			}
+			for _, d := range st.Health.Drives {
+				switch d.State {
+				case "error":
+					add(plain(d.Dev), txt("self-check failed", "Selbstprüfung fehlgeschlagen"), -1, "error")
+				case "warning":
+					add(plain(d.Dev), txt("errors or worn", "Fehler oder abgenutzt"), -1, "warning")
+				}
+			}
+			for _, pool := range st.Health.Pools {
+				if pool.Errors > 0 {
+					add(plain(pool.Name), txt(fmt.Sprintf("%d errors", pool.Errors), fmt.Sprintf("%d Fehler", pool.Errors)), -1, "warning")
+				}
 			}
 		case "guests":
 			if p.GuestsTotal > 0 {

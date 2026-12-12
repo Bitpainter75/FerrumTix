@@ -2,10 +2,11 @@
 // erfundene Linux-Server vor (je Server ein Port) und beantwortet die Abfrage des Plugins
 // "linux" und dessen Aktionen mit festen Ausgaben. Er führt nie einen Befehl aus.
 //
-//	demosshd -keys <authorized_keys> -ports <datei> [-listen 127.0.0.1]
+//	demosshd -keys <authorized_keys> -ports <datei> [-listen 127.0.0.1] [-history <ordner>]
 //
 // Angemeldet werden nur Schlüssel aus der Datei -keys (bei jeder Anmeldung neu gelesen, darf
-// anfangs fehlen). In die Datei -ports schreibt er je Server "name port".
+// anfangs fehlen). In die Datei -ports schreibt er je Server "name port". Mit -history legt er
+// erfundene Verläufe an (history/ im Datenordner des Plugins, vor dessen Start).
 package main
 
 import (
@@ -97,6 +98,9 @@ var diskstation = persona{
 
 // nasParts und pveParts sind die erfundenen Einzelheiten zweier Server.
 var nasParts = map[string]string{
+	"health": "@@smart nvme0n1\nModel Number: Samsung SSD 970 EVO Plus 250GB\nSMART overall-health self-assessment test result: PASSED\nCritical Warning: 0x00\nTemperature: 38 Celsius\nPercentage Used: 4%\nPower On Hours: 21,904\nMedia and Data Integrity Errors: 0\n" +
+		"@@smart sda\nDevice Model: WDC WD40EFRX-68N\nSMART overall-health self-assessment test result: PASSED\n  9 Power_On_Hours 0x0032 048 048 000 Old_age Always - 38311\n194 Temperature_Celsius 0x0022 114 101 000 Old_age Always - 34\n" +
+		"@@smart sdb\nDevice Model: WDC WD40EFRX-68N\nSMART overall-health self-assessment test result: PASSED\n  5 Reallocated_Sector_Ct 0x0033 200 200 140 Pre-fail Always - 0\n  9 Power_On_Hours 0x0032 048 048 000 Old_age Always - 38309\n194 Temperature_Celsius 0x0022 114 101 000 Old_age Always - 35\n197 Current_Pending_Sector 0x0032 200 200 000 Old_age Always - 8\n",
 	"hardware": "@@dmi\nsys_vendor=ASRockRack\nproduct_name=X570D4U\nboard_vendor=ASRockRack\nboard_name=X570D4U\nbios_vendor=American Megatrends Inc.\nbios_version=P1.40\nbios_date=05/19/2023\nvirt=none\n" +
 		"@@cpu\nModel name: AMD Ryzen 5 PRO 4650G\nCPU(s): 12\nSocket(s): 1\nCore(s) per socket: 6\nCPU max MHz: 4308.0000\n@@mem\n16624107520\n" +
 		"@@disks\nNAME=\"nvme0n1\" SIZE=\"250059350016\" ROTA=\"0\" TYPE=\"disk\" TRAN=\"nvme\" MODEL=\"Samsung SSD 970 EVO Plus 250GB\"\nNAME=\"sda\" SIZE=\"4000787030016\" ROTA=\"1\" TYPE=\"disk\" TRAN=\"sata\" MODEL=\"WDC WD40EFRX-68N\"\nNAME=\"sdb\" SIZE=\"4000787030016\" ROTA=\"1\" TYPE=\"disk\" TRAN=\"sata\" MODEL=\"WDC WD40EFRX-68N\"\n" +
@@ -141,6 +145,8 @@ func partOf(cmd, stdin string) string {
 		return "proxmox"
 	case strings.Contains(cmd, "pvesh get /cluster"):
 		return "guests"
+	case strings.Contains(cmd, "smartctl"):
+		return "health"
 	case strings.Contains(cmd, "docker logs"):
 		return "logs"
 	case strings.Contains(cmd, "docker ps"):
@@ -154,9 +160,15 @@ func main() {
 	keysPath := flag.String("keys", "", "authorized_keys file")
 	portsPath := flag.String("ports", "", "file to write \"name port\" lines to")
 	listen := flag.String("listen", "127.0.0.1", "address to listen on")
+	history := flag.String("history", "", "directory to write invented measurements to")
 	flag.Parse()
 	if *keysPath == "" || *portsPath == "" {
 		log.Fatal("usage: demosshd -keys <authorized_keys> -ports <file>")
+	}
+	if *history != "" {
+		if err := writeHistory(*history); err != nil {
+			log.Fatal(err)
+		}
 	}
 	_, hk, _ := ed25519.GenerateKey(rand.Reader)
 	signer, err := ssh.NewSignerFromKey(hk)
@@ -241,7 +253,7 @@ func session(ch ssh.Channel, reqs <-chan *ssh.Request, p persona) {
 		case cmd == "sh -s":
 			in, _ := io.ReadAll(ch)
 			if part := partOf(cmd, string(in)); part == "status" || part == "updates" {
-				out = p.probe
+				out = p.probe + counters()
 			} else {
 				out = p.parts[part]
 			}

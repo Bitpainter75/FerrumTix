@@ -6,9 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -35,13 +35,23 @@ type Status struct {
 	// sonst stünde alle paar Stunden ein Fehlversuch im Protokoll des Geräts.
 	NoSudo bool `json:"noSudo,omitempty"`
 	// Gemeldet: was schon als Hinweis ging, damit er nicht bei jeder Prüfung wiederkommt.
-	NotifiedDown bool     `json:"notifiedDown,omitempty"`
-	NotifiedFull []string `json:"notifiedFull,omitempty"`
-	NotifiedRaid []string `json:"notifiedRaid,omitempty"`
+	NotifiedDown   bool     `json:"notifiedDown,omitempty"`
+	NotifiedFull   []string `json:"notifiedFull,omitempty"`
+	NotifiedRaid   []string `json:"notifiedRaid,omitempty"`
+	NotifiedFailed []string `json:"notifiedFailed,omitempty"`
+	NotifiedHigh   []string `json:"notifiedHigh,omitempty"`
+	// HighSince: seit wann CPU bzw. Speicher über der Schwelle liegen.
+	HighSince map[string]time.Time `json:"highSince,omitempty"`
+	// Fails: vergebliche Abfragen in Folge; QuietUntil: bis dahin kein Hinweis auf einen Ausfall.
+	Fails      int       `json:"fails,omitempty"`
+	QuietUntil time.Time `json:"quietUntil,omitzero"`
+	// Health: Zustand der Datenträger (health.go).
+	Health *Health `json:"health,omitempty"`
 }
 
-// level fasst den Zustand für Kachel und Liste zusammen: ok, warning, error, unknown.
-func (s Status) level() string {
+// level fasst den Zustand für Kachel und Liste zusammen: ok, warning, error, unknown. a liefert die
+// Schwelle für volle Platten.
+func (s Status) level(a Alerts) string {
 	switch {
 	case s.Checked.IsZero():
 		return "unknown"
@@ -57,11 +67,15 @@ func (s Status) level() string {
 			return "error"
 		}
 	}
-	if p.Reboot || len(p.Failed) > 0 || p.Security > 0 {
+	health := s.Health.level()
+	if health == "error" {
+		return health
+	}
+	if health != "" || p.Reboot || len(p.Failed) > 0 || p.Security > 0 {
 		return "warning"
 	}
 	for _, d := range p.Disks {
-		if d.UsedPct() >= diskWarnPct {
+		if a.Disk > 0 && d.UsedPct() >= a.Disk {
 			return "warning"
 		}
 	}
@@ -89,6 +103,9 @@ type monitor struct {
 	runs   map[string]*actionRun
 	order  []string
 	locks  map[string]*sync.Mutex
+	last   map[string]counters // Zählerstände der vorigen Abfrage
+
+	history *historyStore
 }
 
 // Abstände der selteneren Prüfungen; die Abfrage selbst läuft jede Minute (Job "refresh").
@@ -105,7 +122,8 @@ func newMonitor(dir string, hosts *hostStore, core coreAPI, log *slog.Logger) *m
 	cache := filepath.Join(dir, "cache")
 	os.MkdirAll(cache, 0o700)
 	m := &monitor{hosts: hosts, core: core, log: log, path: filepath.Join(cache, "status.json"), now: time.Now,
-		status: map[string]Status{}, runs: map[string]*actionRun{}, locks: map[string]*sync.Mutex{}}
+		status: map[string]Status{}, runs: map[string]*actionRun{}, locks: map[string]*sync.Mutex{},
+		last: map[string]counters{}, history: openHistory(dir)}
 	if b, err := os.ReadFile(m.path); err == nil {
 		json.Unmarshal(b, &m.status)
 	} else if b, err := os.ReadFile(filepath.Join(dir, "status.json")); err == nil {
@@ -160,8 +178,10 @@ func (m *monitor) resetSlow(id string) {
 func (m *monitor) forget(id string) {
 	m.mu.Lock()
 	delete(m.status, id)
+	delete(m.last, id)
 	m.saveLocked()
 	m.mu.Unlock()
+	m.history.forget(id)
 }
 
 func (m *monitor) saveLocked() {
@@ -187,6 +207,9 @@ func (m *monitor) check(ctx context.Context, h Host, guests bool) Status {
 	prev := m.status[h.ID]
 	st := prev
 	st.Checked = now
+	if cur, ok := m.hosts.get(h.ID); ok {
+		h.Alerts = cur.Alerts // h kann aus der Zeit vor einer Änderung stammen
+	}
 	if err != nil {
 		st.Online = false
 		st.Error = errCode(err)
@@ -197,52 +220,40 @@ func (m *monitor) check(ctx context.Context, h Host, guests bool) Status {
 			probe.GuestsUp, probe.GuestsTotal = up, total
 			st.GuestsTried = now
 		}
+		// Auslastung und Durchsatz ergeben sich erst aus dem Unterschied zur vorigen Abfrage.
+		probe.raw.at = now
+		cpu, rx, tx := probe.raw.since(m.last[h.ID])
+		m.last[h.ID] = probe.raw
+		if !math.IsNaN(cpu) {
+			probe.CPUPct = &cpu
+		}
+		if !math.IsNaN(rx) {
+			probe.NetRx, probe.NetTx = &rx, &tx
+		}
 		st.Online, st.Error, st.Probe, st.LastOnline = true, "", &probe, now
 	}
-	var notes []ferrumnix.Note
-	link := "hosts/" + h.ID
-	switch {
-	case !st.Online && prev.Online && !st.NotifiedDown && isUnreachable(err):
-		st.NotifiedDown = true
-		notes = append(notes, ferrumnix.Note{Kind: "host_down", Vars: map[string]string{"host": h.Name}, Link: link, Admins: true})
-	case st.Online && st.NotifiedDown:
-		st.NotifiedDown = false
-		notes = append(notes, ferrumnix.Note{Kind: "host_up", Vars: map[string]string{"host": h.Name}, Link: link, Admins: true})
-	}
-	if st.Online {
-		var full []string
-		for _, d := range probe.Disks {
-			if d.UsedPct() >= diskWarnPct {
-				full = append(full, d.Mount)
-				if !contains(prev.NotifiedFull, d.Mount) {
-					notes = append(notes, ferrumnix.Note{Kind: "disk_full", Vars: map[string]string{"host": h.Name, "mount": d.Mount, "pct": strconv.Itoa(d.UsedPct())}, Link: link, Admins: true})
-				}
-			}
-		}
-		st.NotifiedFull = full
-		var broken []string
-		for _, r := range probe.Raids {
-			if !r.OK {
-				broken = append(broken, r.Name)
-				if !contains(prev.NotifiedRaid, r.Name) {
-					notes = append(notes, ferrumnix.Note{Kind: "raid_degraded", Vars: map[string]string{"host": h.Name, "name": r.Name, "state": r.State}, Link: link, Admins: true})
-				}
-			}
-		}
-		st.NotifiedRaid = broken
-	}
+	notes := evaluate(h, &st, isUnreachable(err), now)
 	// Während der Abfrage entfernt: nicht wieder anlegen.
 	if _, known := m.hosts.get(h.ID); known {
 		m.status[h.ID] = st
 		m.saveLocked()
+		if err == nil {
+			m.history.add(h.ID, now, measuresOf(st.Probe))
+		}
+	} else {
+		delete(m.last, h.ID)
 	}
 	m.mu.Unlock()
+	m.send(ctx, notes)
+	return st
+}
+
+func (m *monitor) send(ctx context.Context, notes []ferrumnix.Note) {
 	for _, n := range notes {
-		if err := m.core.Notify(ctx, n); err != nil {
+		if err := m.core.Notify(context.WithoutCancel(ctx), n); err != nil {
 			m.log.Warn("notify failed", "kind", n.Kind, "error", err)
 		}
 	}
-	return st
 }
 
 // isUnreachable: nur echte Ausfälle melden, keine fehlenden Zugänge oder Fehler der Einrichtung.
@@ -326,10 +337,21 @@ func (m *monitor) maybeCountUpdates(h Host) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()
 		m.countUpdates(ctx, h, true)
+		m.healthNow(ctx, h)
 		if err := m.publishTile(ctx, h); err != nil {
 			m.log.Warn("tile not delivered", "error", err)
 		}
 	}()
+}
+
+// healthNow prüft die Datenträger, wenn das Plugin dort root werden kann.
+func (m *monitor) healthNow(ctx context.Context, h Host) {
+	if !canRoot(h, m.get(h.ID)) {
+		return
+	}
+	if err := m.checkHealth(ctx, h); err != nil {
+		m.log.Info("disks not checked", "error", err)
+	}
 }
 
 // countUpdates zählt die Updates eines Geräts; mit refresh erneuert es vorher die Paketlisten, wo

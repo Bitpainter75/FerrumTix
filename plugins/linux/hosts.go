@@ -25,6 +25,7 @@ type Host struct {
 	Created  time.Time  `json:"created"`
 	Disabled bool       `json:"disabled,omitempty"`
 	Tile     TileConfig `json:"tile,omitzero"`
+	Alerts   *Alerts    `json:"alerts,omitempty"` // nil: defaultAlerts
 }
 
 var (
@@ -176,6 +177,24 @@ func (s *hostStore) setTile(id string, t TileConfig, all bool) error {
 		for j := range s.hosts {
 			s.hosts[j].Tile.Fields = slices.Clone(t.Fields)
 		}
+	}
+	return s.saveLocked()
+}
+
+// setAlerts speichert die Hinweise eines Geräts oder, mit all, für alle Geräte.
+func (s *hostStore) setAlerts(id string, a Alerts, all bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	found := false
+	for i := range s.hosts {
+		if s.hosts[i].ID == id || all {
+			c := a
+			s.hosts[i].Alerts = &c
+			found = found || s.hosts[i].ID == id
+		}
+	}
+	if !found {
+		return errHostMissing
 	}
 	return s.saveLocked()
 }

@@ -34,12 +34,14 @@ type hostView struct {
 	Level  string `json:"level"`
 	// TileFields ist die gültige Auswahl der Kachel (auch ohne eigene).
 	TileFields []string `json:"tileFields"`
+	// AlertsNow sind die gültigen Hinweise (auch ohne eigene Einstellung).
+	AlertsNow Alerts `json:"alertsNow"`
 }
 
 func (a *api) view(h Host) hostView {
 	st := a.mon.get(h.ID)
-	st.NotifiedFull = nil
-	return hostView{Host: h, Status: st, Level: st.level(), TileFields: h.Tile.fields()}
+	st.NotifiedFull, st.NotifiedRaid, st.NotifiedFailed, st.NotifiedHigh, st.HighSince = nil, nil, nil, nil, nil
+	return hostView{Host: h, Status: st, Level: st.level(h.alerts()), TileFields: h.Tile.fields(), AlertsNow: h.alerts()}
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
@@ -125,7 +127,7 @@ func (a *api) Handler() http.Handler {
 			return
 		}
 		h := in.Host
-		h.ID, h.Tile = "", TileConfig{}
+		h.ID, h.Tile, h.Alerts = "", TileConfig{}, nil
 		if err := h.normalize(); err != nil {
 			fail(w, err)
 			return
@@ -160,7 +162,7 @@ func (a *api) Handler() http.Handler {
 			return
 		}
 		h := in.Host
-		h.ID, h.Tile, h.Disabled = old.ID, old.Tile, old.Disabled
+		h.ID, h.Tile, h.Alerts, h.Disabled = old.ID, old.Tile, old.Alerts, old.Disabled
 		if h.HostKey == "" || (h.Address == old.Address && h.Port == old.Port && strings.TrimSpace(in.HostKey) == "") {
 			h.HostKey = old.HostKey
 		}
@@ -214,6 +216,56 @@ func (a *api) Handler() http.Handler {
 	mux.HandleFunc("POST /api/check", func(w http.ResponseWriter, r *http.Request) {
 		a.mon.refreshAll(r.Context())
 		w.WriteHeader(http.StatusNoContent)
+	})
+	// Verlauf der Messwerte: range day, week, month oder year.
+	mux.HandleFunc("GET /api/hosts/{id}/history", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		v, ok := a.mon.history.view(h.ID, a.mon.now(), r.URL.Query().Get("range"))
+		if !ok {
+			ferrumnix.WriteError(w, http.StatusBadRequest, "bad_request")
+			return
+		}
+		ferrumnix.WriteJSON(w, http.StatusOK, v)
+	})
+	// Datenträger jetzt prüfen (sonst zusammen mit dem Zählen der Updates).
+	mux.HandleFunc("POST /api/hosts/{id}/health", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), detailTimeout)
+		defer cancel()
+		if err := a.mon.checkHealth(ctx, h); err != nil {
+			fail(w, err)
+			return
+		}
+		a.mon.publishTile(context.WithoutCancel(ctx), h)
+		ferrumnix.WriteJSON(w, http.StatusOK, a.view(h))
+	})
+	// Hinweise: was das Gerät meldet und ab welcher Schwelle; all übernimmt es für alle Geräte.
+	mux.HandleFunc("PUT /api/hosts/{id}/alerts", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Alerts
+			All bool `json:"all"`
+		}
+		if !decode(w, r, &in) {
+			return
+		}
+		if !in.Alerts.valid() {
+			ferrumnix.WriteError(w, http.StatusBadRequest, "alerts_invalid")
+			return
+		}
+		if err := a.hosts.setAlerts(r.PathValue("id"), in.Alerts, in.All); err != nil {
+			fail(w, err)
+			return
+		}
+		h, _ := a.hosts.get(r.PathValue("id"))
+		ferrumnix.WriteJSON(w, http.StatusOK, a.view(h))
 	})
 	// Einzelheiten, jedes Mal frisch vom Gerät.
 	mux.HandleFunc("GET /api/hosts/{id}/{part}", func(w http.ResponseWriter, r *http.Request) {
