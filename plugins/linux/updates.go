@@ -88,14 +88,22 @@ func autoDue(h Host, st Status, now time.Time) bool {
 // detached führt ein Kommando losgelöst von der SSH-Sitzung aus und zeigt seine Ausgabe. Ein
 // Update kann die Verbindung kappen (etwa wenn es Docker auf dem Gerät neu startet, auf dem dieses
 // Plugin läuft); hinge es an der Sitzung, bliebe die Paketverwaltung halb fertig stehen.
-func detached(cmd string) string {
-	return `d=$(mktemp -d /tmp/ferrumtix.XXXXXX) || exit 1
+func detached(cmd string) string { return detachedIn("", cmd) }
+
+// detachedIn nimmt einen festen Ordner und lässt ihn stehen: so findet auch ein neu gestartetes
+// Plugin das Ergebnis (projects.go, pendingRun).
+func detachedIn(dir, cmd string) string {
+	mk, rm := "d=$(mktemp -d /tmp/ferrumtix.XXXXXX) || exit 1", `rm -rf "$d"; `
+	if dir != "" {
+		mk, rm = "d="+dir+`; mkdir -m 700 "$d" || exit 1`, ""
+	}
+	return mk + `
 command -v setsid >/dev/null 2>&1 || setsid() { "$@"; }
 : >"$d/log"
 ( trap '' HUP; setsid sh -c 'sh -c "$2" >"$1/log" 2>&1 </dev/null; echo $? >"$1/rc.tmp"; mv "$1/rc.tmp" "$1/rc"' _ "$d" ` + shQuote(cmd) + ` >/dev/null 2>&1 </dev/null & )
 tail -n +1 -f "$d/log" & t=$!
 while [ ! -f "$d/rc" ]; do sleep 1; done
-sleep 1; kill $t 2>/dev/null; r=$(cat "$d/rc"); rm -rf "$d"; exit "$r"`
+sleep 1; kill $t 2>/dev/null; r=$(cat "$d/rc"); ` + rm + `exit "$r"`
 }
 
 // Eigene Snapshots tragen diesen Namen; nur solche räumt das Plugin wieder weg.
@@ -309,6 +317,11 @@ func (m *monitor) runBatch(b *Batch, user ferrumnix.Claims, audit auditFunc) {
 			count = p.Updates
 		}
 		run, err := m.startAction(h, actionRequest{Action: b.Action}, user, audit)
+		// Im Zeitfenster kann gerade ein Projekt aktualisiert werden: darauf warten.
+		for i := 0; b.Auto && err == errBusy && i < 60; i++ {
+			time.Sleep(m.pause)
+			run, err = m.startAction(h, actionRequest{Action: b.Action}, user, audit)
+		}
 		if err != nil {
 			set(i, func(x *BatchItem) { x.State, x.Error = "failed", errCode(err) })
 			if err == errBusy {

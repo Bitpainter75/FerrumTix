@@ -58,7 +58,7 @@ For requests of an account the core adds `uid`, `user`, `admin`, `lang` and `rid
 | `permissions.outbound` | Where it connects to: `home`, `internet` (shown for consent) |
 | `nav` | Rail entries: `path`, `label`, `icon` |
 | `tiles` | Overview tiles: `id`, `kind` (`status-list`, `number`, `chart`, `facts`), `label`, `perDevice` (one tile per device, see Tiles) |
-| `jobs` | Recurring jobs: `id`, `every` (at least `1m`), `label` |
+| `jobs` | Recurring jobs: `id`, `every` (at least `1m`), `label`, optionally `live` (at least `20s`): the shorter interval while someone has the overview with tiles of this plugin open |
 | `notifications` | Texts per kind and language, with `{placeholders}` |
 | `maxBody`, `timeoutSec` | Limits for passed requests |
 | `ui` | `module` (path), `sha256` of the module, `element` (custom element name) |
@@ -93,6 +93,7 @@ Only directly from private addresses and with the plugin token, under `/plugin-a
 | `DELETE /plugin-api/tiles/{tile}` | Remove a tile, for example of a device that is gone |
 | `POST /plugin-api/audit` | `{requestId, userId, username, detail}` adds to the log |
 | `POST /plugin-api/jobs/{job}/result` | `{ok, message}` |
+| `GET /plugin-api/busy` | `{busy, reason}`: whether a restart of FerrumNix would interrupt something right now, for example `backup`. Ask before a plugin updates FerrumNix itself |
 | `GET /plugin-api/users` | Accounts with id, name, admin flag and language |
 
 Credentials never leave FerrumNix towards the browser; each plugin only gets its own.

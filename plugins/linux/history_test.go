@@ -122,7 +122,11 @@ func TestEvaluate(t *testing.T) {
 	if k := kinds(evaluate(h, &st, true, now)); k != "" {
 		t.Fatal(k)
 	}
-	if k := kinds(evaluate(h, &st, true, now)) + "|" + kinds(evaluate(h, &st, true, now)); k != "host_down|" {
+	// Bei geöffneter Seite kommen die Abfragen schneller: zwei Fehlschläge in 30 Sekunden genügen nicht.
+	if k := kinds(evaluate(h, &st, true, now.Add(30*time.Second))); k != "" {
+		t.Fatal("too early:", k)
+	}
+	if k := kinds(evaluate(h, &st, true, now.Add(time.Minute))) + "|" + kinds(evaluate(h, &st, true, now.Add(2*time.Minute))); k != "host_down|" {
 		t.Fatal(k)
 	}
 	st.Online = true

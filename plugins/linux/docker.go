@@ -57,7 +57,7 @@ func (s *session) dockerRun(ctx context.Context, direct bool, cmd string) (strin
 
 func (s *session) docker(ctx context.Context, direct bool) (DockerInfo, error) {
 	out, err := s.dockerRun(ctx, direct, dockerListCommand)
-	return parseDocker(out), err
+	return parseDocker(out, s.h), err
 }
 
 // dockerDirect: der Benutzer des Geräts darf laut letzter Abfrage selbst an den Socket.
@@ -68,7 +68,7 @@ func (m *monitor) dockerDirect(h Host) bool {
 
 var healthPattern = regexp.MustCompile(`\((healthy|unhealthy|health: starting)\)`)
 
-func parseDocker(out string) DockerInfo {
+func parseDocker(out string, h Host) DockerInfo {
 	sec := sections(out)
 	d := DockerInfo{Version: strings.TrimSpace(sec["version"]), Containers: []Container{}, Projects: []Project{}}
 	for _, l := range lines(sec["ps"]) {
@@ -96,7 +96,7 @@ func parseDocker(out string) DockerInfo {
 	sort.SliceStable(d.Containers, func(i, j int) bool {
 		return strings.ToLower(d.Containers[i].Name) < strings.ToLower(d.Containers[j].Name)
 	})
-	d.Projects = parseProjects(sec["projects"])
+	d.Projects = withKnown(parseProjects(sec["projects"]), h)
 	for _, l := range lines(sec["df"]) {
 		if f := strings.Split(l, "|"); len(f) == 3 && f[0] == "Images" {
 			d.Images, _ = strconv.Atoi(f[1])
@@ -146,6 +146,10 @@ func projectCommand(action string, p Project) (string, bool) {
 		return base + " stop", true
 	case "project.restart":
 		return base + " restart", true
+	case "project.remove":
+		return base + " down --remove-orphans", true
+	case "project.wipe":
+		return base + " down --remove-orphans -v", true
 	}
 	return "", false
 }

@@ -66,7 +66,10 @@ func (m *monitor) project(ctx context.Context, s *session, h Host, name string) 
 	if err != nil {
 		return Project{}, err
 	}
-	for _, p := range parseProjects(out) {
+	if cur, ok := m.hosts.get(h.ID); ok {
+		h = cur
+	}
+	for _, p := range withKnown(parseProjects(out), h) {
 		if p.Name == name {
 			return p, nil
 		}

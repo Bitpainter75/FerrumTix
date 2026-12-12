@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -27,6 +28,11 @@ type actionRequest struct {
 	// Set und Clone gehören zu guest.set und guest.clone (guests.go).
 	Set   *GuestSet   `json:"set,omitempty"`
 	Clone *GuestClone `json:"clone,omitempty"`
+	// Project gehört zu project.create, Proxy zu proxy.save und proxy.delete, Text ist die Notiz
+	// bzw. die Kennung eines Snapshots einer Freigabe.
+	Project *ProjectNew `json:"project,omitempty"`
+	Proxy   *ProxyRule  `json:"proxy,omitempty"`
+	Text    string      `json:"text,omitempty"`
 }
 
 // label ist die Aktion für das Protokoll.
@@ -45,6 +51,15 @@ func (r actionRequest) label() string {
 	}
 	if r.Clone != nil {
 		parts = append(parts, "to", strconv.Itoa(r.Clone.ID), r.Clone.Name, r.Clone.Storage)
+	}
+	if r.Project != nil {
+		parts = append(parts, r.Project.Dir)
+	}
+	if r.Proxy != nil {
+		parts = append(parts, r.Proxy.Name, r.Proxy.FromHost)
+	}
+	if r.Text != "" {
+		parts = append(parts, r.Text)
 	}
 	return strings.Join(parts, " ")
 }
@@ -86,6 +101,8 @@ func command(r actionRequest, p *Probe) (cmd string, docker bool, err error) {
 		ok = cmd != ""
 	case r.Action == "images.prune":
 		cmd, docker, ok = "docker image prune -a -f", true, true
+	case r.Action == "volume.remove":
+		cmd, docker, ok = "docker volume rm "+shQuote(r.Name), true, validContainer.MatchString(r.Name)
 	case containerCommands[r.Action] != "":
 		cmd, docker, ok = containerCommands[r.Action]+" "+shQuote(r.Name), true, validContainer.MatchString(r.Name)
 	case strings.HasPrefix(r.Action, "guest."):
@@ -109,6 +126,7 @@ type actionRun struct {
 	OK      bool
 	Error   string
 
+	user ferrumnix.Claims
 	done chan struct{} // geschlossen am Ende
 
 	mu  sync.Mutex
@@ -153,8 +171,22 @@ var errSnapshot = errors.New("snapshot_failed")
 
 // startAction startet eine Aktion im Hintergrund. Je Gerät läuft höchstens eine.
 func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, audit func(context.Context, ferrumnix.Claims, string) error) (*actionRun, error) {
-	if strings.HasPrefix(req.Action, "project.") {
+	if req.Action == "project.create" {
+		if !validProject.MatchString(req.Name) {
+			return nil, errBadAction
+		}
+		if err := req.Project.valid(); err != nil {
+			return nil, err
+		}
+	} else if strings.HasPrefix(req.Action, "project.") {
 		if _, ok := projectCommand(req.Action, Project{}); !ok || !validProject.MatchString(req.Name) {
+			return nil, errBadAction
+		}
+		if m.ownProject(h.ID, req.Name) && (req.Action == "project.remove" || req.Action == "project.wipe" || req.Action == "project.stop") {
+			return nil, errOwnProject
+		}
+	} else if strings.HasPrefix(req.Action, "share.") || strings.HasPrefix(req.Action, "proxy.") {
+		if p := m.get(h.ID).Probe; p == nil || p.DSM == "" || !validDSM(req) {
 			return nil, errBadAction
 		}
 	} else if req.Action == "guest.set" {
@@ -166,7 +198,7 @@ func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, 
 	}
 	b := make([]byte, 8)
 	rand.Read(b)
-	r := &actionRun{ID: hex.EncodeToString(b), Host: h.ID, Request: req, Started: m.now(), done: make(chan struct{})}
+	r := &actionRun{ID: hex.EncodeToString(b), Host: h.ID, Request: req, Started: m.now(), user: user, done: make(chan struct{})}
 	m.mu.Lock()
 	for _, x := range m.runs {
 		if x.Host == h.ID && x.running() {
@@ -189,16 +221,26 @@ func (m *monitor) startAction(h Host, req actionRequest, user ferrumnix.Claims, 
 		lock := m.hostLock(h.ID)
 		lock.Lock()
 		defer lock.Unlock()
+		m.quietContainers(h.ID, req)
 		err := m.doAction(ctx, h, req, r)
+		if err == nil {
+			m.quietContainers(h.ID, req)
+		}
 		if req.Action == "reboot" && err == nil {
 			m.quiet(h.ID, rebootQuiet)
 		}
 		after := context.WithoutCancel(ctx)
+		if strings.HasPrefix(req.Action, "project.") && m.ownProject(h.ID, req.Name) {
+			m.waitCore(after)
+		}
 		// Erst den neuen Stand holen, dann die Aktion als beendet melden: die Oberfläche lädt ihn
 		// genau dann.
 		if req.Action != "reboot" {
+			if strings.HasPrefix(req.Action, "project.") || strings.HasPrefix(req.Action, "container.") {
+				m.askContainers(h.ID)
+			}
 			m.check(after, h, strings.HasPrefix(req.Action, "guest."))
-			if req.Action == "project.update" || req.Action == "container.remove" {
+			if slices.Contains([]string{"project.update", "project.start", "project.create", "project.remove", "project.wipe", "container.remove"}, req.Action) {
 				m.imagesNow(after, h)
 			}
 			if req.Action == "refresh" || req.Action == "upgrade" || req.Action == "autoremove" {
@@ -246,20 +288,23 @@ func (m *monitor) doAction(ctx context.Context, h Host, req actionRequest, r *ac
 	direct := m.dockerDirect(h)
 	var cmd string
 	docker := false
-	if strings.HasPrefix(req.Action, "project.") {
-		out, err := s.dockerRun(ctx, direct, "docker compose ls -a --format json")
-		if err != nil {
+	own := false
+	if strings.HasPrefix(req.Action, "share.") || strings.HasPrefix(req.Action, "proxy.") {
+		return m.dsmAction(ctx, s, req, r)
+	} else if strings.HasPrefix(req.Action, "project.") {
+		var p Project
+		action := req.Action
+		if action == "project.create" {
+			if p, err = m.projectNew(ctx, s, h, req.Name, req.Project, r); err != nil || req.Project.Adopt {
+				return err
+			}
+			action = "project.start"
+		} else if p, err = m.project(ctx, s, h, req.Name); err != nil {
 			return err
 		}
-		for _, p := range parseProjects(out) {
-			if p.Name == req.Name {
-				cmd, _ = projectCommand(req.Action, p)
-			}
-		}
-		if cmd == "" {
-			return errBadAction
-		}
+		cmd, _ = projectCommand(action, p)
 		docker = true
+		own = m.ownProject(h.ID, req.Name)
 	} else if req.Action == "guest.set" {
 		cfg, err := m.readGuest(ctx, s, req.Type, req.ID)
 		if err != nil {
@@ -281,9 +326,21 @@ func (m *monitor) doAction(ctx context.Context, h Host, req actionRequest, r *ac
 	}
 	fmt.Fprintf(r, "$ %s\n", cmd)
 	switch req.Action {
-	case "upgrade", "autoremove", "guest.clone", "guest.backup":
+	case "upgrade", "autoremove", "guest.clone", "guest.backup", "project.update", "project.start", "project.create", "project.restart":
 		// Läuft lange und darf nicht halb fertig stehen bleiben, wenn die Verbindung abreißt.
-		cmd = detached(cmd)
+		if !own {
+			cmd = detached(cmd)
+			break
+		}
+		// Das eigene Projekt: Docker beendet dabei vielleicht dieses Plugin. Nach dem Neustart holt
+		// finishPending das Ergebnis aus dem Ordner ab.
+		dir := "/tmp/ferrumtix." + r.ID
+		m.setPending(&pendingRun{Host: h.ID, Project: req.Name, Dir: dir, Action: req.Action, Started: m.now(), User: r.user})
+		defer func() {
+			s.dockerRun(context.WithoutCancel(ctx), direct, "rm -rf "+dir)
+			m.setPending(nil)
+		}()
+		cmd = detachedIn(dir, cmd)
 	}
 	line, stdin := sudoWrap(h, s.pw, pathPrefix+cmd)
 	if docker && direct {
@@ -297,7 +354,20 @@ func (m *monitor) doAction(ctx context.Context, h Host, req actionRequest, r *ac
 	if err != nil && sudoRefused(r.output()) {
 		return errNoSudo
 	}
+	if err == nil && (req.Action == "project.remove" || req.Action == "project.wipe") {
+		return m.hosts.setProject(h.ID, req.Name, func(o *ProjectOpt) { *o = ProjectOpt{} })
+	}
 	return err
+}
+
+// askContainers lässt die nächste Abfrage auch dort nach den Containern sehen, wo sie sudo braucht.
+func (m *monitor) askContainers(id string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if st, ok := m.status[id]; ok {
+		st.ContainersTried = time.Time{}
+		m.status[id] = st
+	}
 }
 
 func (m *monitor) runOf(id string) (*actionRun, bool) {

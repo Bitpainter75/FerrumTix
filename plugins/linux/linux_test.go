@@ -331,7 +331,9 @@ func TestProbeOverSSH(t *testing.T) {
 	down := h
 	down.Port = freePort(t)
 	mon.check(ctx, down, false)
+	mon.now = func() time.Time { return time.Now().Add(time.Minute) }
 	mon.check(ctx, down, false)
+	mon.now = time.Now
 	mon.check(ctx, h, false)
 	kinds := []string{}
 	for _, n := range core.notes {
@@ -358,7 +360,7 @@ func TestProbeOverSSH(t *testing.T) {
 	}
 
 	// Kachel.
-	if _, err := mon.refreshAll(ctx); err != nil {
+	if _, err := mon.refresh(ctx, true); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := core.tiles["server:local"]; !ok {
@@ -433,8 +435,8 @@ kaputt
 @@df
 Images|12|3.4GB (40%)
 Containers|3|0B
-`)
-	if d.Version != "27.3.1" || len(d.Containers) != 1 || d.Containers[0].Health != "healthy" || d.Containers[0].Project != "web" || d.Containers[0].ID != "0123456789ab" || len(d.Projects) != 1 || d.Images != 12 || d.Reclaim != "3.4GB (40%)" {
+`, Host{Projects: map[string]ProjectOpt{"web": {File: "/srv/web/compose.yml"}, "new": {File: "/srv/new/compose.yaml"}, "x": {Auto: true}}})
+	if d.Version != "27.3.1" || len(d.Containers) != 1 || d.Containers[0].Health != "healthy" || d.Containers[0].Project != "web" || d.Containers[0].ID != "0123456789ab" || len(d.Projects) != 2 || d.Projects[0].Name != "new" || d.Projects[1].Status != "running(1)" || d.Images != 12 || d.Reclaim != "3.4GB (40%)" {
 		t.Errorf("docker %+v", d)
 	}
 	p := parseProxmox(`@@node
@@ -466,7 +468,7 @@ Share Enum Arguments: [0xF0F] ALL
 docker
 photo
 `)
-	if len(s.Packages) != 2 || s.Packages[0].Update != "24.0.2-1543" || s.Packages[1].Name != "Plex" || s.Packages[1].Running || s.Update != "DSM 7.2.2-72806 Update 2" || strings.Join(s.Shares, ",") != "docker,photo" {
+	if len(s.Packages) != 2 || s.Packages[0].Update != "24.0.2-1543" || s.Packages[1].Name != "Plex" || s.Packages[1].Running || s.Update != "DSM 7.2.2-72806 Update 2" || len(s.Shares) != 2 || s.Shares[0].Name != "docker" || s.Proxy != nil {
 		t.Errorf("dsm %+v", s)
 	}
 	for in, want := range map[string]string{

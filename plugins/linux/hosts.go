@@ -28,6 +28,9 @@ type Host struct {
 	Alerts   *Alerts    `json:"alerts,omitempty"` // nil: defaultAlerts
 	Updates  UpdatePlan `json:"updates,omitzero"`
 	Tags     []string   `json:"tags,omitempty"`
+	// Projects und Docker gehören zu den Projekten von docker compose (projects.go).
+	Projects map[string]ProjectOpt `json:"projects,omitempty"`
+	Docker   DockerPlan            `json:"docker,omitzero"`
 }
 
 var (

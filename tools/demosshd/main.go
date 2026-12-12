@@ -49,7 +49,7 @@ var personas = []persona{
 		probe: "kernel=6.8.0-49-generic\narch=x86_64\nhostname=nas\nos=Ubuntu 24.04.1 LTS\nosid=ubuntu\nuptime=1043200.12\nload=0.42 0.38 0.31\ncpus=4\n" +
 			"memtotal=16624107520\nmemavail=9814706176\nswaptotal=4294963200\nswapfree=4294963200\n" +
 			disk("/", 234, 88) + disk("/srv/data", 7452, 6903) +
-			"raid=md0|raid5|UUUU\npkg=apt\nupdates=12\nsecurity=3\nremovable=linux-image-6.8.0-45-generic linux-modules-6.8.0-45-generic libllvm17t64\nreboot=1\nfailed=\ndocker=1\ndockersock=1\nsudo=1\n",
+			"raid=md0|raid5|UUUU\npkg=apt\nupdates=12\nsecurity=3\nremovable=linux-image-6.8.0-45-generic linux-modules-6.8.0-45-generic libllvm17t64\nreboot=1\nfailed=\ndocker=1\ndockersock=1\nsudo=1\n" + nasContainers,
 		parts:   nasParts,
 		refresh: "Hit:1 http://archive.ubuntu.com/ubuntu noble InRelease\nGet:2 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]\nGet:3 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]\nFetched 252 kB in 1s (310 kB/s)\nReading package lists... Done\n",
 		upgrade: "Reading package lists... Done\nBuilding dependency tree... Done\nCalculating upgrade... Done\nThe following packages will be upgraded:\n  libssl3t64 linux-firmware openssl python3-urllib3 tzdata\n12 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\nSetting up tzdata (2024b-0ubuntu0.24.04) ...\nSetting up openssl (3.0.13-0ubuntu3.4) ...\nProcessing triggers for libc-bin (2.39-0ubuntu8.3) ...\n",
@@ -91,10 +91,25 @@ var diskstation = persona{
 		disk("/volume1", 14300, 9870) + "raid=md2|raid5|UUUU\npkg=dsm\nfailed=\ndocker=1\nsudo=1\n",
 	refresh: "", upgrade: "",
 	parts: map[string]string{
-		"dsm":     "pkg|ContainerManager|Container Manager|24.0.2-1535|1\npkg|HyperBackup|Hyper Backup|4.1.2-4036|1\npkg|SnapshotReplication|Snapshot Replication|7.4.6-3921|1\npkg|SynologyPhotos|Synology Photos|1.7.2-10620|\n",
-		"dsmroot": "@@updates\n[{\"id\":\"HyperBackup\",\"version\":\"4.1.2-4040\"}]\n@@dsm\nAvailable update: DSM 7.2.2-72806 Update 2, patch type: smallupdate\n@@shares\nShare Enum Arguments: [0xF0F] ALL\n4 Listed:\ndocker\nhomes\nphoto\nvideo\n",
+		"dsm":        "pkg|ContainerManager|Container Manager|24.0.2-1535|1\npkg|HyperBackup|Hyper Backup|4.1.2-4036|1\npkg|SnapshotReplication|Snapshot Replication|7.4.6-3921|1\npkg|SynologyPhotos|Synology Photos|1.7.2-10620|\n",
+		"dsmroot":    "@@updates\n[{\"id\":\"HyperBackup\",\"version\":\"4.1.2-4040\"}]\n@@dsm\nAvailable update: DSM 7.2.2-72806 Update 2, patch type: smallupdate\n@@shares\nShare Enum Arguments: [0xF0F] ALL\n4 Listed:\ndocker\nhomes\nphoto\nprivate\n@@shareinfo\n" + dsmShares + "\n@@proxy\n" + dsmProxy + "\n",
+		"proxylist":  dsmProxy + "\n",
+		"sharesnaps": `{"data":{"snapshots":[{"time":"GMT+01-2026.12.12-03.00.02","desc":"","lock":false,"schedule_snapshot":true},{"time":"GMT+01-2026.12.11-18.20.11","desc":"FerrumTix: before sorting","lock":false,"schedule_snapshot":false},{"time":"GMT+01-2026.12.11-03.00.02","desc":"","lock":false,"schedule_snapshot":true}],"total":3},"success":true}` + "\n",
+		"webapiok":   `{"success":true}` + "\n",
 	},
 }
+
+// nasContainers ist der Zustand der Container, wie ihn die Abfrage nennt.
+const nasContainers = "ctok=1\nct=/home-assistant|running|0|0||unless-stopped|home|ghcr.io/home-assistant/home-assistant:2024.12\n" +
+	"ct=/mosquitto|running|0|0|healthy|unless-stopped|home|eclipse-mosquitto:2\n" +
+	"ct=/ferrumnix|running|0|0||unless-stopped|ferrumnix|ghcr.io/bitpainter75/ferrumnix:latest\n" +
+	"ct=/old-test|exited|0|0||no||alpine:3.19\n"
+
+// dsmShares, dsmProxy und dsmSnapshots sind Antworten von synowebapi.
+const (
+	dsmShares = `{"data":{"shares":[{"name":"docker","vol_path":"/volume1","desc":"","encryption":0,"enable_recycle_bin":false,"support_snapshot":true},{"name":"homes","vol_path":"/volume1","desc":"user home","encryption":0,"enable_recycle_bin":true,"support_snapshot":true},{"name":"photo","vol_path":"/volume1","desc":"Family photos","encryption":0,"enable_recycle_bin":true,"quota_value":2097152,"share_quota_used":1468006,"support_snapshot":true},{"name":"private","vol_path":"/volume1","desc":"","encryption":1,"enable_recycle_bin":false,"support_snapshot":true}],"total":4},"success":true}`
+	dsmProxy  = `{"data":{"entries":[{"UUID":"5f1c0a52-7d3e-4c55-9a51-0d6b1f0c1a01","description":"Cloud","frontend":{"acl":null,"fqdn":"cloud.example.org","port":443,"protocol":1,"https":{"hsts":true}},"backend":{"fqdn":"localhost","port":8080,"protocol":0},"customize_headers":[{"name":"Upgrade","value":"$http_upgrade"},{"name":"Connection","value":"$connection_upgrade"}],"proxy_connect_timeout":60,"proxy_read_timeout":600,"proxy_send_timeout":600,"proxy_http_version":1,"proxy_intercept_errors":false},{"UUID":"5f1c0a52-7d3e-4c55-9a51-0d6b1f0c1a02","description":"Home","frontend":{"acl":"a1","fqdn":"home.example.org","port":443,"protocol":1,"https":{"hsts":false}},"backend":{"fqdn":"192.168.1.10","port":8123,"protocol":0},"customize_headers":[],"proxy_connect_timeout":60,"proxy_read_timeout":60,"proxy_send_timeout":60,"proxy_http_version":1,"proxy_intercept_errors":false}]},"success":true}`
+)
 
 // nasParts und pveParts sind die erfundenen Einzelheiten zweier Server.
 var nasParts = map[string]string{
@@ -117,11 +132,18 @@ var nasParts = map[string]string{
 		`{"ID":"2123456789ab","Names":"ferrumnix","Image":"ghcr.io/bitpainter75/ferrumnix:latest","State":"running","Status":"Up 3 days","Ports":"0.0.0.0:8080->8080/tcp","Labels":"com.docker.compose.project=ferrumnix"}` + "\n" +
 		`{"ID":"3123456789ab","Names":"old-test","Image":"alpine:3.19","State":"exited","Status":"Exited (0) 5 weeks ago","Ports":"","Labels":""}` + "\n" +
 		"@@projects\n" + `[{"Name":"ferrumnix","Status":"running(1)","ConfigFiles":"/srv/docker/ferrumnix/docker-compose.yml"},{"Name":"home","Status":"running(2)","ConfigFiles":"/srv/docker/home/docker-compose.yml"}]` + "\n@@df\nImages|9|1.84GB (32%)\n",
-	"projects": `[{"Name":"ferrumnix","Status":"running(1)","ConfigFiles":"/srv/docker/ferrumnix/docker-compose.yml"},{"Name":"home","Status":"running(2)","ConfigFiles":"/srv/docker/home/docker-compose.yml"}]` + "\n",
-	"compose":  "ok\nservices:\n  home-assistant:\n    image: ghcr.io/home-assistant/home-assistant:2024.12\n    container_name: home-assistant\n    restart: unless-stopped\n    network_mode: host\n    volumes:\n      - ./config:/config\n\n  mosquitto:\n    image: eclipse-mosquitto:2\n    container_name: mosquitto\n    restart: unless-stopped\n    ports:\n      - \"1883:1883\"\n    volumes:\n      - ./mosquitto:/mosquitto\n",
-	"env":      "none\n",
-	"save":     "saved\n",
-	"logs":     "2026-12-12T08:00:01Z starting up\n2026-12-12T08:00:02Z configuration loaded\n2026-12-12T08:00:03Z ready\n",
+	"stats": `{"Name":"home-assistant","CPUPerc":"3.42%","MemUsage":"612.4MiB / 15.48GiB","NetIO":"1.2GB / 480MB","PIDs":"68"}` + "\n" +
+		`{"Name":"mosquitto","CPUPerc":"0.05%","MemUsage":"6.1MiB / 15.48GiB","NetIO":"84MB / 91MB","PIDs":"1"}` + "\n" +
+		`{"Name":"ferrumnix","CPUPerc":"1.18%","MemUsage":"284.7MiB / 15.48GiB","NetIO":"12.4GB / 33.1GB","PIDs":"22"}` + "\n",
+	"volumes":    "@@volumes\nmosquitto_data|local\nold-blog_db|local\n@@used\nmosquitto_data|/mosquitto\n@@sizes\n" + `[{"Name":"mosquitto_data","Size":"14.2MB"},{"Name":"old-blog_db","Size":"318.6MB"}]` + "\n",
+	"info":       `[{"Created":"2026-11-30T09:12:44Z","Image":"sha256:9b1c22d0e4f5a6b7c8d9","RestartCount":0,"State":{"ExitCode":0,"StartedAt":"2026-11-30T09:12:45Z","FinishedAt":"0001-01-01T00:00:00Z","Health":{"Status":"healthy","Log":[{"Output":"$SYS/broker/uptime 1043100 seconds"}]}},"Config":{"Image":"eclipse-mosquitto:2","User":"1883"},"HostConfig":{"RestartPolicy":{"Name":"unless-stopped"},"Memory":134217728},"Mounts":[{"Type":"bind","Source":"/srv/docker/home/mosquitto","Destination":"/mosquitto","RW":true},{"Type":"volume","Name":"mosquitto_data","Source":"/var/lib/docker/volumes/mosquitto_data/_data","Destination":"/mosquitto/data","RW":true},{"Type":"bind","Source":"/etc/localtime","Destination":"/etc/localtime","RW":false}],"NetworkSettings":{"Networks":{"home_default":{"IPAddress":"172.19.0.3"}}}}]` + "\n",
+	"create":     "@@created\n",
+	"compose-up": " Network books_default  Creating\n Network books_default  Created\n Container books  Creating\n Container books  Created\n Container books  Starting\n Container books  Started\n",
+	"projects":   `[{"Name":"ferrumnix","Status":"running(1)","ConfigFiles":"/srv/docker/ferrumnix/docker-compose.yml"},{"Name":"home","Status":"running(2)","ConfigFiles":"/srv/docker/home/docker-compose.yml"}]` + "\n",
+	"compose":    "ok\nservices:\n  home-assistant:\n    image: ghcr.io/home-assistant/home-assistant:2024.12\n    container_name: home-assistant\n    restart: unless-stopped\n    network_mode: host\n    volumes:\n      - ./config:/config\n\n  mosquitto:\n    image: eclipse-mosquitto:2\n    container_name: mosquitto\n    restart: unless-stopped\n    ports:\n      - \"1883:1883\"\n    volumes:\n      - ./mosquitto:/mosquitto\n",
+	"env":        "none\n",
+	"save":       "saved\n",
+	"logs":       "2026-12-12T08:00:01Z starting up\n2026-12-12T08:00:02Z configuration loaded\n2026-12-12T08:00:03Z ready\n",
 }
 
 const pveGuests = `[{"type":"qemu","vmid":100,"name":"diskstation","node":"pve1","status":"running","cpu":0.062,"maxcpu":4,"mem":5368709120,"maxmem":8589934592,"maxdisk":34359738368,"uptime":2683000},{"type":"lxc","vmid":101,"name":"dns","node":"pve1","status":"running","cpu":0.004,"maxcpu":1,"mem":92274688,"maxmem":536870912,"uptime":2683000},{"type":"lxc","vmid":102,"name":"media","node":"pve1","status":"running","cpu":0.21,"maxcpu":6,"mem":2147483648,"maxmem":4294967296,"uptime":190800},{"type":"qemu","vmid":103,"name":"webserver","node":"pve1","status":"running","cpu":0.031,"maxcpu":2,"mem":1901994240,"maxmem":4294967296,"uptime":488102},{"type":"qemu","vmid":110,"name":"testing","node":"pve1","status":"stopped","maxcpu":2,"maxmem":4294967296},{"type":"qemu","vmid":9000,"name":"ubuntu-template","node":"pve1","status":"stopped","maxcpu":2,"maxmem":2147483648,"template":1}]` + "\n"
@@ -163,6 +185,22 @@ func partOf(cmd, stdin string) string {
 		return "health"
 	case strings.Contains(cmd, "ferrumtix:images"):
 		return "images"
+	case strings.Contains(cmd, "ferrumtix:stats"):
+		return "stats"
+	case strings.Contains(cmd, "ferrumtix:volumes"):
+		return "volumes"
+	case strings.Contains(cmd, "docker container inspect"):
+		return "info"
+	case strings.Contains(cmd, "Share.Snapshot method=list"):
+		return "sharesnaps"
+	case strings.Contains(cmd, "ReverseProxy method=list"):
+		return "proxylist"
+	case strings.Contains(cmd, "synowebapi"):
+		return "webapiok"
+	case strings.Contains(cmd, "@@created"):
+		return "create"
+	case strings.Contains(cmd, " up -d"):
+		return "compose-up"
 	case strings.Contains(cmd, "@@ferrumtix-content"):
 		return "save"
 	case strings.Contains(cmd, "echo denied"):

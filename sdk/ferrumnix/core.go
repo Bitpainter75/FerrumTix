@@ -137,6 +137,19 @@ func (c *Core) Audit(ctx context.Context, user Claims, detail string) error {
 	return c.do(ctx, http.MethodPost, "/audit", map[string]any{"requestId": user.Request, "userId": user.UserID, "username": user.User, "detail": detail}, nil)
 }
 
+// Busy fragt, ob ein Neustart von FerrumNix gerade stören würde; reason nennt den Grund (etwa
+// "backup"). Ein Kern, der das noch nicht kennt, gilt als frei.
+func (c *Core) Busy(ctx context.Context) (reason string, err error) {
+	var out struct {
+		Reason string `json:"reason"`
+	}
+	err = c.do(ctx, http.MethodGet, "/plugin-api/busy", nil, &out)
+	if errors.Is(err, ErrNotFound) {
+		return "", nil
+	}
+	return out.Reason, err
+}
+
 // JobResult meldet das Ergebnis eines Jobs.
 func (c *Core) JobResult(ctx context.Context, job string, ok bool, msg string) error {
 	return c.do(ctx, http.MethodPost, "/jobs/"+url.PathEscape(job)+"/result", map[string]any{"ok": ok, "message": msg}, nil)

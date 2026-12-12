@@ -23,7 +23,8 @@ type DSMPackage struct {
 // DSM ist die Antwort für die Oberfläche.
 type DSM struct {
 	Packages []DSMPackage `json:"packages"`
-	Shares   []string     `json:"shares"`
+	Shares   []DSMShare   `json:"shares"`
+	Proxy    []ProxyRule  `json:"proxy"` // nil: DSM hat nicht wie erwartet geantwortet
 	Update   string       `json:"update,omitempty"`
 	NoRoot   bool         `json:"noRoot,omitempty"` // ohne sudo: Freigaben und Updates fehlen
 }
@@ -47,8 +48,8 @@ func (s *session) dsm(ctx context.Context) (DSM, error) {
 	if err != nil {
 		return DSM{}, err
 	}
-	d := DSM{Packages: parseDSMPackages(out), Shares: []string{}}
-	root, err := s.root(ctx, dsmRootCommand)
+	d := DSM{Packages: parseDSMPackages(out), Shares: []DSMShare{}}
+	root, err := s.root(ctx, dsmRootCommand+"\necho; echo \"@@shareinfo\"; "+sharesAPI+"\necho; echo \"@@proxy\"; "+proxyListAPI+"\ntrue")
 	if err != nil {
 		d.NoRoot = true
 		return d, nil
@@ -108,6 +109,12 @@ func (d *DSM) addRoot(out string) {
 		d.Packages[i].Update = up[d.Packages[i].ID]
 	}
 	d.Update = dsmNewVersion(sec["dsm"])
+	d.Proxy, _ = parseProxy(sec["proxy"])
+	if list, err := parseShares(sec["shareinfo"]); err == nil {
+		d.Shares = list
+		return
+	}
+	// Sonst wenigstens die Namen.
 	listed := false
 	for _, l := range lines(sec["shares"]) {
 		l = strings.TrimSpace(l)
@@ -115,7 +122,7 @@ func (d *DSM) addRoot(out string) {
 		case strings.Contains(l, "Listed:"):
 			listed = true
 		case listed:
-			d.Shares = append(d.Shares, l)
+			d.Shares = append(d.Shares, DSMShare{Name: l})
 		}
 	}
 }

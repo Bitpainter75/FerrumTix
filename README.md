@@ -18,7 +18,7 @@ It connects over SSH, to machines at home as well as to a rented server on the i
 
 <p align="center"><img src="https://ferrumpix.app/cloud/en/images/linux-history.png" alt="History of CPU, memory, load, network and disks" width="900"></p>
 
-**Docker, close at hand.** Containers and compose projects with start, stop, restart and live logs. FerrumTix tells you when a registry has a newer image, and lets you edit the compose file right in the browser: it is checked before it is saved, and the old version stays next to it.
+**Docker, close at hand.** Containers and compose projects with start, stop, restart and live logs. You see what each container uses right now and get a message when one stops unexpectedly, is not healthy or keeps restarting. Create a new project from a compose file, or edit an existing one right in the browser: it is checked before it is saved, and the old version stays next to it. Projects can update themselves at night, FerrumNix and FerrumTix included.
 
 <p align="center"><img src="https://ferrumpix.app/cloud/en/images/linux-docker.png" alt="Containers and compose projects of a server" width="900"></p>
 
@@ -32,7 +32,11 @@ It connects over SSH, to machines at home as well as to a rented server on the i
 
 <p align="center"><img src="https://ferrumpix.app/cloud/en/images/phone-linux.png" alt="Servers on the phone" width="250">&nbsp;&nbsp;<img src="https://ferrumpix.app/cloud/en/images/phone-linux-history.png" alt="History on the phone" width="250">&nbsp;&nbsp;<img src="https://ferrumpix.app/cloud/en/images/phone-linux-terminal.png" alt="Terminal on the phone" width="250"></p>
 
-There is more: hardware, processes and versions of installed services, the packages and shared folders of a Synology, removing packages nobody needs any more. The [manual](https://ferrumpix.app/cloud/en/17-ferrumtix.html) describes all of it, in English and German.
+**Your Synology too.** Packages, shared folders with their snapshots, and the rules of the reverse proxy, which you can add and change without opening DSM.
+
+<p align="center"><img src="https://ferrumpix.app/cloud/en/images/linux-proxy.png" alt="A new rule for the reverse proxy of a Synology" width="900"></p>
+
+There is more: hardware, processes and versions of installed services, cleaning up unused volumes, images and packages. The [manual](https://ferrumpix.app/cloud/en/17-ferrumtix.html) describes all of it, in English and German.
 
 ## How it fits together
 

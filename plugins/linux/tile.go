@@ -21,9 +21,9 @@ type TileConfig struct {
 }
 
 // tileFields sind die wählbaren Angaben in der Reihenfolge, in der die Kachel sie zeigt.
-var tileFields = []string{"uptime", "cpu", "load", "memory", "swap", "disk", "disks", "raid", "health", "guests", "updates", "images", "reboot", "failed", "kernel", "address", "checked"}
+var tileFields = []string{"uptime", "cpu", "load", "memory", "swap", "disk", "disks", "raid", "health", "guests", "containers", "updates", "images", "reboot", "failed", "kernel", "address", "checked"}
 
-var defaultTileFields = []string{"uptime", "load", "memory", "disk", "raid", "health", "guests", "updates", "reboot", "failed"}
+var defaultTileFields = []string{"uptime", "load", "memory", "disk", "raid", "health", "guests", "containers", "updates", "reboot", "failed"}
 
 func (c TileConfig) fields() []string {
 	if c.Fields == nil {
@@ -182,6 +182,18 @@ func tileFacts(h Host, st Status) ferrumnix.Facts {
 		case "guests":
 			if p.GuestsTotal > 0 {
 				add(txt("Guests", "Gäste"), txt(fmt.Sprintf("%d of %d running", p.GuestsUp, p.GuestsTotal), fmt.Sprintf("%d von %d laufen", p.GuestsUp, p.GuestsTotal)), -1, "")
+			}
+		case "containers":
+			if p.ContainersTotal > 0 {
+				state := ""
+				bad := st.trouble()
+				if len(bad) > 0 {
+					state = "error"
+				}
+				add(txt("Containers", "Container"), txt(fmt.Sprintf("%d of %d running", p.ContainersUp, p.ContainersTotal), fmt.Sprintf("%d von %d laufen", p.ContainersUp, p.ContainersTotal)), -1, state)
+				for _, b := range bad {
+					add(plain(b.Name), map[string]ferrumnix.Text{"stopped": txt("stopped", "ausgefallen"), "unhealthy": txt("not healthy", "nicht gesund"), "loop": txt("keeps restarting", "startet ständig neu")}[b.Bad], -1, "error")
+				}
 			}
 		case "updates":
 			if p.DSMUpdate != "" {

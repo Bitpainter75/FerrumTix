@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -31,7 +32,9 @@ type api struct {
 type hostView struct {
 	Host
 	Status Status `json:"status"`
-	Level  string `json:"level"`
+	// Trouble sind die Container mit einem Befund.
+	Trouble []Trouble `json:"trouble,omitempty"`
+	Level   string    `json:"level"`
 	// TileFields ist die gültige Auswahl der Kachel (auch ohne eigene).
 	TileFields []string `json:"tileFields"`
 	// AlertsNow sind die gültigen Hinweise (auch ohne eigene Einstellung).
@@ -41,7 +44,10 @@ type hostView struct {
 func (a *api) view(h Host) hostView {
 	st := a.mon.get(h.ID)
 	st.NotifiedFull, st.NotifiedRaid, st.NotifiedFailed, st.NotifiedHigh, st.HighSince = nil, nil, nil, nil, nil
-	return hostView{Host: h, Status: st, Level: st.level(h.alerts()), TileFields: h.Tile.fields(), AlertsNow: h.alerts()}
+	bad := st.trouble()
+	level := st.level(h.alerts())
+	st.Containers = nil
+	return hostView{Trouble: bad, Host: h, Status: st, Level: level, TileFields: h.Tile.fields(), AlertsNow: h.alerts()}
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
@@ -58,12 +64,12 @@ func fail(w http.ResponseWriter, err error) {
 		ferrumnix.WriteError(w, http.StatusNotFound, err.Error())
 	case errors.Is(err, errHostExists), errors.Is(err, errBusy), errors.Is(err, errConflict):
 		ferrumnix.WriteError(w, http.StatusConflict, err.Error())
-	case errors.Is(err, errHostInvalid), errors.Is(err, errBadAction), errors.Is(err, errTooLarge), errors.Is(err, errNotText):
+	case errors.Is(err, errHostInvalid), errors.Is(err, errBadAction), errors.Is(err, errTooLarge), errors.Is(err, errNotText), errors.Is(err, errOwnProject):
 		ferrumnix.WriteError(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, errFileAccess):
 		ferrumnix.WriteError(w, http.StatusUnprocessableEntity, err.Error())
 	case errors.Is(err, errConnect), errors.Is(err, errAuthFailed), errors.Is(err, errHostKeyChanged),
-		errors.Is(err, errHostKeyMissing), errors.Is(err, errNoCredential), errors.Is(err, errNoSudo), errors.Is(err, context.DeadlineExceeded):
+		errors.Is(err, errHostKeyMissing), errors.Is(err, errNoCredential), errors.Is(err, errNoSudo), errors.Is(err, errDSM), errors.Is(err, context.DeadlineExceeded):
 		ferrumnix.WriteError(w, http.StatusUnprocessableEntity, errCode(err))
 	default:
 		ferrumnix.WriteError(w, http.StatusInternalServerError, "internal")
@@ -89,6 +95,13 @@ func (a *api) refresh(ctx context.Context, h Host) {
 func (a *api) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/hosts", func(w http.ResponseWriter, r *http.Request) {
+		// live: eine offene Seite sieht zu, alle Geräte oder eines. Geantwortet wird sofort mit dem
+		// bekannten Stand, der neue kommt mit der nächsten Anfrage.
+		if v := r.URL.Query().Get("live"); v == "all" {
+			a.mon.watch(a.hosts.list())
+		} else if h, ok := a.hosts.get(v); ok {
+			a.mon.watch([]Host{h})
+		}
 		out := []hostView{}
 		for _, h := range a.hosts.list() {
 			out = append(out, a.view(h))
@@ -129,7 +142,7 @@ func (a *api) Handler() http.Handler {
 			return
 		}
 		h := in.Host
-		h.ID, h.Tile, h.Alerts, h.Updates = "", TileConfig{}, nil, UpdatePlan{}
+		h.ID, h.Tile, h.Alerts, h.Updates, h.Projects, h.Docker = "", TileConfig{}, nil, UpdatePlan{}, nil, DockerPlan{}
 		if err := h.normalize(); err != nil {
 			fail(w, err)
 			return
@@ -164,7 +177,7 @@ func (a *api) Handler() http.Handler {
 			return
 		}
 		h := in.Host
-		h.ID, h.Tile, h.Alerts, h.Updates, h.Disabled = old.ID, old.Tile, old.Alerts, old.Updates, old.Disabled
+		h.ID, h.Tile, h.Alerts, h.Updates, h.Disabled, h.Projects, h.Docker = old.ID, old.Tile, old.Alerts, old.Updates, old.Disabled, old.Projects, old.Docker
 		if h.HostKey == "" || (h.Address == old.Address && h.Port == old.Port && strings.TrimSpace(in.HostKey) == "") {
 			h.HostKey = old.HostKey
 		}
@@ -220,7 +233,7 @@ func (a *api) Handler() http.Handler {
 		ferrumnix.WriteJSON(w, http.StatusOK, a.view(h))
 	})
 	mux.HandleFunc("POST /api/check", func(w http.ResponseWriter, r *http.Request) {
-		a.mon.refreshAll(r.Context())
+		a.mon.refresh(r.Context(), true)
 		w.WriteHeader(http.StatusNoContent)
 	})
 	// Neue Images suchen; Dateien eines Projekts lesen und ändern.
@@ -271,6 +284,54 @@ func (a *api) Handler() http.Handler {
 		if res.Error == "" {
 			user, _ := ferrumnix.UserFrom(r.Context())
 			a.core.Audit(context.WithoutCancel(r.Context()), user, "project.edit "+r.PathValue("name")+" on "+h.Name+": ok")
+		}
+		ferrumnix.WriteJSON(w, http.StatusOK, res)
+	})
+	// Projekte, die sich im Zeitfenster von selbst aktualisieren.
+	mux.HandleFunc("PUT /api/hosts/{id}/docker", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			DockerPlan
+			Auto []string `json:"auto"`
+		}
+		if !decode(w, r, &in) {
+			return
+		}
+		check := UpdatePlan{Auto: len(in.Auto) > 0, Days: in.Days, From: in.From, To: in.To}
+		if !check.normalize() || len(in.Auto) > 200 || slices.ContainsFunc(in.Auto, func(s string) bool { return !validProject.MatchString(s) }) {
+			ferrumnix.WriteError(w, http.StatusBadRequest, "updates_invalid")
+			return
+		}
+		in.Days = check.Days
+		if err := a.hosts.setDocker(r.PathValue("id"), in.DockerPlan, in.Auto); err != nil {
+			fail(w, err)
+			return
+		}
+		h, _ := a.hosts.get(r.PathValue("id"))
+		ferrumnix.WriteJSON(w, http.StatusOK, a.view(h))
+	})
+	mux.HandleFunc("GET /api/hosts/{id}/containers/{name}/info", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		res, err := a.mon.containerInfo(r.Context(), h, r.PathValue("name"))
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		ferrumnix.WriteJSON(w, http.StatusOK, res)
+	})
+	mux.HandleFunc("GET /api/hosts/{id}/shares/{name}/snapshots", func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.hosts.get(r.PathValue("id"))
+		if !ok {
+			fail(w, errHostMissing)
+			return
+		}
+		res, err := a.mon.shareSnapshots(r.Context(), h, r.PathValue("name"))
+		if err != nil {
+			fail(w, err)
+			return
 		}
 		ferrumnix.WriteJSON(w, http.StatusOK, res)
 	})
@@ -465,7 +526,8 @@ func (a *api) Handler() http.Handler {
 			return
 		}
 		var in actionRequest
-		if !decode(w, r, &in) {
+		if json.NewDecoder(io.LimitReader(r.Body, 2<<20)).Decode(&in) != nil {
+			ferrumnix.WriteError(w, http.StatusBadRequest, "bad_request")
 			return
 		}
 		user, _ := ferrumnix.UserFrom(r.Context())

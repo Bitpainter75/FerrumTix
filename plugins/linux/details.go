@@ -442,9 +442,23 @@ type session struct {
 	h  Host
 	c  *ssh.Client
 	pw string
+	m  *monitor // nil: Close schließt immer
 }
 
+// open verbindet sich mit dem Gerät, mit einer offenen Verbindung, wenn gerade eine frei ist.
 func (m *monitor) open(ctx context.Context, h Host) (*session, error) {
+	if c, pw := m.conns.take(h); c != nil {
+		return &session{h: h, c: c, pw: pw, m: m}, nil
+	}
+	s, err := m.dial(ctx, h)
+	if err == nil {
+		s.m = m
+	}
+	return s, err
+}
+
+// dial öffnet immer eine eigene Verbindung (Terminal).
+func (m *monitor) dial(ctx context.Context, h Host) (*session, error) {
 	c, pw, err := connect(ctx, m.core, h)
 	if err != nil {
 		return nil, err
@@ -452,7 +466,13 @@ func (m *monitor) open(ctx context.Context, h Host) (*session, error) {
 	return &session{h: h, c: c, pw: pw}, nil
 }
 
-func (s *session) Close() { s.c.Close() }
+// Close gibt die Verbindung zurück. Nur solange jemand zusieht, bleibt sie kurz offen.
+func (s *session) Close() {
+	if s.m != nil && s.m.live() && s.m.conns.put(s.h, s.c, s.pw) {
+		return
+	}
+	s.c.Close()
+}
 
 // script führt ein Skript als der angemeldete Benutzer aus.
 func (s *session) script(ctx context.Context, text string) (string, error) {
@@ -487,7 +507,16 @@ func (m *monitor) details(ctx context.Context, h Host, part string) (any, error)
 		out, err := s.script(ctx, servicesScript)
 		return parseServices(out), err
 	case "docker":
+		if cur, ok := m.hosts.get(h.ID); ok {
+			s.h.Projects = cur.Projects // h kann aus der Zeit vor dem Anlegen stammen
+		}
 		return s.docker(ctx, m.dockerDirect(h))
+	case "stats":
+		out, err := s.dockerRun(ctx, m.dockerDirect(h), statsCommand)
+		return parseStats(out), err
+	case "volumes":
+		out, err := s.dockerRun(ctx, m.dockerDirect(h), volumesCommand)
+		return parseVolumes(out), err
 	case "proxmox":
 		return s.proxmox(ctx)
 	case "nextid":

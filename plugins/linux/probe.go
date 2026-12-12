@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -48,7 +49,7 @@ if [ -f /var/run/reboot-required ] || [ -f /run/reboot-required ] || [ -f /run/r
 elif command -v pacman >/dev/null 2>&1 && ! systemd-detect-virt -cq 2>/dev/null && [ ! -d "/usr/lib/modules/$(uname -r)" ]; then echo "reboot=1"
 fi
 if command -v systemctl >/dev/null 2>&1; then echo "failed=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{print $1}' | tr '\n' ' ')"; fi
-if command -v docker >/dev/null 2>&1; then echo "docker=1"; [ -w /var/run/docker.sock ] && echo "dockersock=1"; fi
+if command -v docker >/dev/null 2>&1; then echo "docker=1"; if [ -w /var/run/docker.sock ]; then echo "dockersock=1"; ` + containerStatesScript + `; fi; fi
 true
 `
 
@@ -140,6 +141,14 @@ type Probe struct {
 	NetTx       *float64 `json:"netTx,omitempty"`
 	raw         counters
 	guestsAsked bool // diese Abfrage hat nach den Gästen gefragt
+	// Container: ihre Zahl, und in dieser Abfrage ihr Zustand (containers.go).
+	ContainersUp    int `json:"containersUp,omitempty"`
+	ContainersTotal int `json:"containersTotal,omitempty"`
+	// OwnProjects sind die Projekte, in denen FerrumNix oder dieses Plugin laufen.
+	OwnProjects     []string `json:"ownProjects,omitempty"`
+	containers      []containerProbe
+	containersAsked bool
+	sudoDocker      bool // mit sudo gefragt
 }
 
 // keepSlow übernimmt aus der vorigen Abfrage, was nur die selteneren Prüfungen liefern.
@@ -149,6 +158,9 @@ func (p *Probe) keepSlow(prev *Probe) {
 	}
 	p.Updates, p.Security, p.Removable, p.DSMUpdate, p.Sudo = prev.Updates, prev.Security, prev.Removable, prev.DSMUpdate, prev.Sudo
 	p.GuestsUp, p.GuestsTotal = prev.GuestsUp, prev.GuestsTotal
+	if !p.containersAsked && p.Docker {
+		p.ContainersUp, p.ContainersTotal, p.OwnProjects = prev.ContainersUp, prev.ContainersTotal, prev.OwnProjects
+	}
 }
 
 // parseProbe liest die Ausgabe von statusScript. Unbekannte oder kaputte Zeilen fallen weg.
@@ -251,6 +263,19 @@ func parseInto(p *Probe, out string) {
 			p.Docker = v == "1"
 		case "dockersock":
 			p.DockerSock = v == "1"
+		case "ctok":
+			p.containersAsked = true
+		case "ct":
+			if c, ok := parseContainerProbe(v); ok {
+				p.containers = append(p.containers, c)
+				p.ContainersTotal++
+				if c.State == "running" {
+					p.ContainersUp++
+				}
+				if c.Project != "" && ownImage(c.Image) && !slices.Contains(p.OwnProjects, c.Project) {
+					p.OwnProjects = append(p.OwnProjects, c.Project)
+				}
+			}
 		case "sudo":
 			p.Sudo = v == "1"
 		}

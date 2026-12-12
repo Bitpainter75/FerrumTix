@@ -21,6 +21,9 @@ type Alerts struct {
 	Services bool `json:"services"`
 	Health   bool `json:"health"` // Verbünde, Pools und Platten
 	Images   bool `json:"images"` // neue Docker-Images
+	// ContainersOff: keine Hinweise auf Container. Umgekehrt benannt, damit Geräte, deren Hinweise
+	// vor dieser Fassung eingestellt wurden, sie bekommen.
+	ContainersOff bool `json:"containersOff,omitempty"`
 }
 
 // defaultAlerts gilt, solange am Gerät nichts eingestellt ist.
@@ -46,6 +49,10 @@ func (a Alerts) valid() bool {
 // einzelner Aussetzer meldet nichts.
 const downAfter = 2
 
+// downFor: und mindestens so lange. Bei geöffneter Seite fragt das Plugin alle 30 Sekunden, da
+// wären zwei Fehlschläge zu wenig.
+const downFor = 50 * time.Second
+
 // rebootQuiet: so lange nach einem Neustart aus dem Plugin meldet das Gerät keinen Ausfall.
 const rebootQuiet = 10 * time.Minute
 
@@ -64,8 +71,10 @@ func evaluate(h Host, st *Status, unreachable bool, now time.Time) []ferrumnix.N
 	if !st.Online {
 		// Ein Gerät, das noch nie erreichbar war, ist falsch eingerichtet, nicht ausgefallen.
 		if unreachable && !st.LastOnline.IsZero() {
-			st.Fails++
-			if a.Down && st.Fails >= downAfter && !st.NotifiedDown && !now.Before(st.QuietUntil) {
+			if st.Fails++; st.Fails == 1 {
+				st.FailSince = now
+			}
+			if a.Down && st.Fails >= downAfter && now.Sub(st.FailSince) >= downFor && !st.NotifiedDown && !now.Before(st.QuietUntil) {
 				st.NotifiedDown = true
 				add("host_down")
 			}

@@ -272,7 +272,7 @@ func (m *monitor) startTerminal(ctx context.Context, h Host, target termTarget, 
 	if full {
 		return nil, errTermLimit
 	}
-	s, err := m.open(ctx, h)
+	s, err := m.dial(ctx, h)
 	if err != nil {
 		return nil, err
 	}

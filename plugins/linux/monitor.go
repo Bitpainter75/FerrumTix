@@ -44,11 +44,17 @@ type Status struct {
 	HighSince map[string]time.Time `json:"highSince,omitempty"`
 	// Fails: vergebliche Abfragen in Folge; QuietUntil: bis dahin kein Hinweis auf einen Ausfall.
 	Fails      int       `json:"fails,omitempty"`
+	FailSince  time.Time `json:"failSince,omitzero"`
 	QuietUntil time.Time `json:"quietUntil,omitzero"`
 	// Images: Vergleich mit den Registrys (images.go).
 	Images *ImageState `json:"images,omitempty"`
 	// AutoTried: Beginn der letzten automatischen Updates.
 	AutoTried time.Time `json:"autoTried,omitzero"`
+	// Containers: Beobachtung der Container; ContainersTried die letzte Frage danach mit sudo.
+	Containers      map[string]ContainerWatch `json:"containers,omitempty"`
+	ContainersTried time.Time                 `json:"containersTried,omitzero"`
+	// ProjectsTried: Beginn der letzten automatischen Aktualisierung von Projekten.
+	ProjectsTried time.Time `json:"projectsTried,omitzero"`
 	// Health: Zustand der Datenträger (health.go).
 	Health *Health `json:"health,omitempty"`
 }
@@ -75,7 +81,7 @@ func (s Status) level(a Alerts) string {
 	if health == "error" {
 		return health
 	}
-	if health != "" || p.Reboot || len(p.Failed) > 0 || p.Security > 0 {
+	if health != "" || p.Reboot || len(p.Failed) > 0 || p.Security > 0 || len(s.trouble()) > 0 {
 		return "warning"
 	}
 	for _, d := range p.Disks {
@@ -113,7 +119,15 @@ type monitor struct {
 	batch    *Batch
 	terms    terminals
 	registry *registryClient
-	audit    auditFunc // Protokoll für automatische Updates
+	audit    auditFunc     // Protokoll für automatische Updates
+	pause    time.Duration // Wartezeit zwischen zwei Versuchen (im Test kurz)
+	// pending ist das laufende Update des eigenen Projekts, orphan eines von vor dem Neustart.
+	pending, orphan *pendingRun
+
+	conns     connPool
+	liveUntil time.Time // bis dahin sieht jemand zu (watch)
+	lastAll   time.Time
+	checking  map[string]bool
 }
 
 // Abstände der selteneren Prüfungen; die Abfrage selbst läuft jede Minute (Job "refresh").
@@ -131,7 +145,8 @@ func newMonitor(dir string, hosts *hostStore, core coreAPI, log *slog.Logger) *m
 	os.MkdirAll(cache, 0o700)
 	m := &monitor{hosts: hosts, core: core, log: log, path: filepath.Join(cache, "status.json"), now: time.Now,
 		status: map[string]Status{}, runs: map[string]*actionRun{}, locks: map[string]*sync.Mutex{},
-		last: map[string]counters{}, history: openHistory(dir), registry: newRegistryClient()}
+		last: map[string]counters{}, history: openHistory(dir), registry: newRegistryClient(), pause: 30 * time.Second, checking: map[string]bool{}}
+	m.loadPending()
 	if b, err := os.ReadFile(m.path); err == nil {
 		json.Unmarshal(b, &m.status)
 	} else if b, err := os.ReadFile(filepath.Join(dir, "status.json")); err == nil {
@@ -174,16 +189,18 @@ func (m *monitor) setNoSudo(id string, v bool) {
 // resetSlow lässt die selteneren Prüfungen eines Geräts beim nächsten Mal laufen (nach einer
 // Änderung von Adresse, Benutzer oder Zugang).
 func (m *monitor) resetSlow(id string) {
+	m.conns.drop(id)
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if st, ok := m.status[id]; ok {
-		st.NoSudo, st.UpdatesTried, st.GuestsTried = false, time.Time{}, time.Time{}
+		st.NoSudo, st.UpdatesTried, st.GuestsTried, st.ContainersTried = false, time.Time{}, time.Time{}, time.Time{}
 		m.status[id] = st
 		m.saveLocked()
 	}
 }
 
 func (m *monitor) forget(id string) {
+	m.conns.drop(id)
 	m.mu.Lock()
 	delete(m.status, id)
 	delete(m.last, id)
@@ -218,10 +235,20 @@ func (m *monitor) check(ctx context.Context, h Host, guests bool) Status {
 	if cur, ok := m.hosts.get(h.ID); ok {
 		h.Alerts = cur.Alerts // h kann aus der Zeit vor einer Änderung stammen
 	}
+	var notes []ferrumnix.Note
 	if err != nil {
 		st.Online = false
 		st.Error = errCode(err)
 	} else {
+		if probe.sudoDocker {
+			st.ContainersTried = now
+		}
+		switch {
+		case probe.containersAsked:
+			notes = watchContainers(h, &st, probe.containers, now)
+		case !probe.Docker:
+			st.Containers = nil
+		}
 		up, total, asked := probe.GuestsUp, probe.GuestsTotal, probe.guestsAsked
 		probe.keepSlow(prev.Probe)
 		if asked {
@@ -240,7 +267,7 @@ func (m *monitor) check(ctx context.Context, h Host, guests bool) Status {
 		}
 		st.Online, st.Error, st.Probe, st.LastOnline = true, "", &probe, now
 	}
-	notes := evaluate(h, &st, isUnreachable(err), now)
+	notes = append(notes, evaluate(h, &st, isUnreachable(err), now)...)
 	// Während der Abfrage entfernt: nicht wieder anlegen.
 	if _, known := m.hosts.get(h.ID); known {
 		m.status[h.ID] = st
@@ -277,7 +304,7 @@ func contains(list []string, s string) bool {
 }
 
 func errCode(err error) string {
-	for _, e := range []error{errGuestChanged, errTooMuch, errSnapshot, errNoCredential, errHostKeyChanged, errHostKeyMissing, errAuthFailed, errConnect, errNoSudo, errBadAction} {
+	for _, e := range []error{errProjectExists, errProjectFiles, errProjectNone, errComposeBad, errFileAccess, errOwnProject, errProxyChanged, errProxyTaken, errProxyPort, errProxyHost, errDSM, errGuestChanged, errTooMuch, errSnapshot, errNoCredential, errHostKeyChanged, errHostKeyMissing, errAuthFailed, errConnect, errNoSudo, errBadAction} {
 		if errors.Is(err, e) {
 			return e.Error()
 		}
@@ -313,6 +340,14 @@ func (m *monitor) probe(ctx context.Context, h Host, before Status, guests bool)
 					p.GuestsUp++
 				}
 			}
+		}
+	}
+	// Ohne eigenes Recht an Docker braucht die Frage sudo, und das steht jedes Mal im Protokoll des
+	// Geräts: dann seltener.
+	if p.Docker && !p.DockerSock && canRoot(h, before) && m.now().Sub(before.ContainersTried) >= guestsEvery {
+		p.sudoDocker = true
+		if out, err := s.root(ctx, containerStatesScript); err == nil {
+			parseInto(&p, out)
 		}
 	}
 	return p, nil
@@ -423,7 +458,17 @@ func (m *monitor) countUpdates(ctx context.Context, h Host, refresh bool) error 
 
 // refreshAll ist der Job "refresh": alle eingeschalteten Geräte abfragen (höchstens acht
 // zugleich) und ihre Kacheln melden; fällige Zählungen der Updates laufen danach im Hintergrund.
-func (m *monitor) refreshAll(ctx context.Context) (string, error) {
+func (m *monitor) refreshAll(ctx context.Context) (string, error) { return m.refresh(ctx, false) }
+
+// refresh fragt mit force auch Geräte ab, die eben erst geprüft wurden ("Alle prüfen").
+func (m *monitor) refresh(ctx context.Context, force bool) (string, error) {
+	m.mu.Lock()
+	// Ruft der Kern öfter als jede Minute, hat jemand die Übersicht offen.
+	if now := m.now(); !force && now.Sub(m.lastAll) < 45*time.Second {
+		m.liveUntil = now.Add(liveFor)
+	}
+	m.lastAll = m.now()
+	m.mu.Unlock()
 	sem := make(chan struct{}, 8)
 	var wg sync.WaitGroup
 	var online, total atomic.Int32
@@ -437,16 +482,21 @@ func (m *monitor) refreshAll(ctx context.Context) (string, error) {
 		go func() {
 			defer wg.Done()
 			defer func() { <-sem }()
-			if m.check(ctx, h, false).Online {
-				online.Add(1)
+			if force {
+				m.check(ctx, h, true)
+				m.publishTile(ctx, h)
+			} else {
+				m.checkDue(ctx, h)
 			}
-			if err := m.publishTile(ctx, h); err != nil {
-				m.log.Warn("tile not delivered", "host", h.ID, "error", err)
+			if m.get(h.ID).Online {
+				online.Add(1)
 			}
 			m.maybeCountUpdates(h)
 		}()
 	}
 	wg.Wait()
+	m.finishPending(ctx)
 	m.autoUpdates()
+	m.autoProjects()
 	return fmt.Sprintf("%d/%d online", online.Load(), total.Load()), nil
 }

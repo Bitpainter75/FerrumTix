@@ -54,6 +54,8 @@ type FactRow struct {
 type JobSpec struct {
 	ID    string `json:"id"`
 	Every string `json:"every"`
+	// Live ist ein kürzerer Abstand (mindestens 20s), solange jemand die Kacheln ansieht.
+	Live  string `json:"live,omitempty"`
 	Label Text   `json:"label"`
 }
 
