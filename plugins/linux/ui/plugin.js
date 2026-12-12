@@ -2151,6 +2151,7 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-dot.ok { background: var(--ok, #22c55e); }
       ferrumtix-linux .ftl-dot.warning { background: var(--warn, #d29922); }
       ferrumtix-linux .ftl-dot.error { background: var(--danger, #e5484d); }
+      ferrumtix-linux span.error { margin: 0; } /* FerrumNix gibt .error unten Abstand, gedacht für Meldungen */
       ferrumtix-linux .ftl-mono { font-family: var(--mono, ui-monospace, monospace); font-size: 0.85em; }
       ferrumtix-linux .ftl-small { font-size: 0.85rem; }
       ferrumtix-linux .ftl-sum { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
