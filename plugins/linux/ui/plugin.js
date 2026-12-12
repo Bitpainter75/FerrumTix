@@ -921,11 +921,12 @@ class FerrumTixLinux extends HTMLElement {
   alertsHTML(h) {
     const a = h.alertsNow
     const tick = (k) => `<label class="ftl-check"><input type="checkbox" name="${k}" ${a[k] ? 'checked' : ''}> ${esc(this.t('al.' + k))}</label>`
-    const limit = (k, def) => `<label class="ftl-check"><input type="checkbox" name="${k}On" ${a[k] ? 'checked' : ''}> <span class="ftl-limit">${esc(this.t('al.' + k))}</span> <input type="number" name="${k}" min="50" max="100" value="${a[k] || def}"> %</label>`
+    // Immer vier Spalten: Kästchen, Text, Feld, Einheit; ohne Kästchen bleibt die erste leer.
+    const limit = (k, def) => `<label class="ftl-check ftl-limits"><input type="checkbox" name="${k}On" ${a[k] ? 'checked' : ''}><span>${esc(this.t('al.' + k))}</span><input type="number" name="${k}" min="50" max="100" value="${a[k] || def}"><span>%</span></label>`
     return `<form class="ftl-form ftl-tile" data-alerts>
       <p class="dim ftl-small">${esc(this.t('al.hint'))}</p>
       ${tick('down')}${tick('services')}${tick('health')}${h.status?.probe?.docker ? tick('images') + `<label class="ftl-check"><input type="checkbox" name="containers" ${a.containersOff ? '' : 'checked'}> ${esc(this.t('al.containers'))}</label>` : ''}${limit('disk', 90)}${limit('cpu', 90)}${limit('memory', 90)}
-      <label class="ftl-check"><span class="ftl-limit">${esc(this.t('al.minutes'))}</span> <input type="number" name="minutes" min="1" max="240" value="${a.minutes}"> ${esc(this.t('al.min'))}</label>
+      <label class="ftl-check ftl-limits"><span></span><span>${esc(this.t('al.minutes'))}</span><input type="number" name="minutes" min="1" max="240" value="${a.minutes}"><span>${esc(this.t('al.min'))}</span></label>
       <label class="ftl-check"><input type="checkbox" name="all"> ${esc(this.t('al.all'))}</label>
       <div class="ftl-actions"><button type="submit" class="accent">${esc(this.t('save'))}</button><span class="dim ftl-small" data-saved></span></div>
     </form>`
@@ -2240,6 +2241,11 @@ class FerrumTixLinux extends HTMLElement {
       ferrumtix-linux .ftl-tags { margin: 0 0 12px; }
       ferrumtix-linux .ftl-batch { border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
       ferrumtix-linux .ftl-limit { min-width: 230px; }
+      ferrumtix-linux form.ftl-form label.ftl-check { margin: 0; color: var(--text); }
+      ferrumtix-linux form.ftl-form label.ftl-check input { margin: 0; flex: none; }
+      ferrumtix-linux form.ftl-form label.ftl-limits { display: grid; grid-template-columns: 13px minmax(0, 1fr) 84px 4.5em; align-items: center; max-width: 480px; }
+      ferrumtix-linux form.ftl-form label.ftl-check.ftl-in { margin-left: 26px; }
+      ferrumtix-linux form.ftl-sub fieldset { margin: 8px 0; }
       ferrumtix-linux .ftl-tile input[type=number] { width: 84px; }
       ferrumtix-linux .ftl-actions > .ftl-on { border-color: var(--accent); color: var(--accent); }
       ferrumtix-linux { --ftl-1: #338ced; --ftl-2: #e76624; --ftl-3: #00a888; --ftl-4: #d28e05; }
