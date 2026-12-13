@@ -60,7 +60,7 @@ For requests of an account the core adds `uid`, `user`, `admin`, `lang` and `rid
 | `tiles` | Overview tiles: `id`, `kind` (`status-list`, `number`, `chart`, `facts`), `label`, `perDevice` (one tile per device, see Tiles) |
 | `jobs` | Recurring jobs: `id`, `every` (at least `1m`), `label`, optionally `live` (at least `20s`): the shorter interval while someone has the overview with tiles of this plugin open |
 | `notifications` | Texts per kind and language, with `{placeholders}` |
-| `maxBody`, `timeoutSec` | Limits for passed requests |
+| `maxBody`, `timeoutSec` | Limits for passed requests. A download (`GET`, status 200, `Content-Disposition: attachment`) only has to start within `timeoutSec`; it then runs until it is done, the browser leaves or the plugin is switched off |
 | `ui` | `module` (path), `sha256` of the module, `element` (custom element name) |
 
 Texts are objects per language (`{"en": "...", "de": "..."}`); English is the fallback. A new

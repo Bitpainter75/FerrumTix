@@ -1,8 +1,16 @@
 package main
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
+	"mime"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -75,7 +83,7 @@ func TestSnapFilesReal(t *testing.T) {
 	os.MkdirAll(filepath.Join(shareDir, "Zurück"), 0o755) // belegt: es wird "Zurück (2)"
 	os.WriteFile(filepath.Join(shareDir, "Zurück", "bleibt"), []byte("alt"), 0o644)
 
-	mon, h, _ := realHost(t, t.TempDir())
+	mon, h, core := realHost(t, t.TempDir())
 	mon.status[h.ID] = Status{Online: true, Probe: &Probe{DSM: "7.2.2"}}
 	ctx := context.Background()
 	names := func(dir string) string {
@@ -142,6 +150,95 @@ func TestSnapFilesReal(t *testing.T) {
 	if r := restore("2024/Ostern"); !r.OK || got("Zurück (3)/Ostern/b.jpg") != "b" {
 		t.Errorf("folder: %s", r.output())
 	}
+
+	// Herunterladen: über die echten Wege des Plugins.
+	os.MkdirAll(filepath.Join(d, "2024/leer"), 0o755)
+	write("2024/groß.txt", strings.Repeat("text ", 1<<20))
+	os.Link(filepath.Join(d, "2024/Ostern/b.jpg"), filepath.Join(d, "2024/b-noch-einmal.jpg"))
+	os.Symlink("/etc/passwd", filepath.Join(d, "2024/passwd"))
+	srv := httptest.NewServer((&api{hosts: mon.hosts, mon: mon, core: &auditCore{fakeCore: core}}).Handler())
+	defer srv.Close()
+	load := func(paths ...string) (string, string, []byte, error) {
+		t.Helper()
+		body, _ := json.Marshal(map[string]any{"snapshot": snap, "paths": paths})
+		res, err := http.Post(srv.URL+"/api/hosts/"+h.ID+"/shares/"+url.PathEscape(share)+"/download", "application/json", bytes.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out struct{ Token, Name, Error string }
+		json.NewDecoder(res.Body).Decode(&out)
+		res.Body.Close()
+		if out.Token == "" {
+			return "", out.Error, nil, nil
+		}
+		if res, err = http.Get(srv.URL + "/api/downloads/" + out.Token); err != nil {
+			return out.Name, "", nil, err
+		}
+		defer res.Body.Close()
+		b, err := io.ReadAll(res.Body)
+		if _, p, _ := mime.ParseMediaType(res.Header.Get("Content-Disposition")); p["filename"] != out.Name {
+			t.Errorf("file name %q, want %q", p["filename"], out.Name)
+		}
+		return out.Name, res.Header.Get("Content-Type"), b, err
+	}
+	unzip := func(b []byte) map[string]string {
+		t.Helper()
+		z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := map[string]string{}
+		for _, f := range z.File {
+			r, _ := f.Open()
+			c, err := io.ReadAll(r)
+			if err != nil {
+				t.Error(f.Name, err)
+			}
+			m[f.Name] = string(c)
+		}
+		return m
+	}
+	if n, ct, b, err := load("2024/Ostern/it's $HOME.jpg"); err != nil || n != "it's $HOME.jpg" || ct != "application/octet-stream" || string(b) != "bild" {
+		t.Errorf("single file: %q %q %q %v", n, ct, b, err)
+	}
+	n, ct, b, err := load("2024")
+	if err != nil || n != "2024.zip" || ct != "application/zip" {
+		t.Fatalf("folder: %q %q %v", n, ct, err)
+	}
+	m := unzip(b)
+	if len(m) != 7 || m["2024/Ostern/b.jpg"] != "b" || m["2024/b-noch-einmal.jpg"] != "b" || len(m["2024/groß.txt"]) != 5<<20 || len(b) > 1<<20 {
+		for k := range m {
+			t.Log(k)
+		}
+		t.Errorf("folder: %d entries, %d bytes", len(m), len(b))
+	}
+	if n, _, b, err := load("2025/b.jpg", "2024/Ostern", "-rf", "hinaus"); err != nil || n != share+" 2026-12-12 03-00-02.zip" {
+		t.Errorf("several: %q %v", n, err)
+	} else if m := unzip(b); len(m) != 5 || m["2025/b.jpg"] != "anderes b" || m["-rf"] != "strich" {
+		t.Errorf("several: %v", m)
+	}
+	for paths, want := range map[string]string{"hinaus": "only_links", "hinaus/passwd": "snapshot_gone", "gibt/es/nicht": "snapshot_gone", "../x": "bad_action"} {
+		if _, got, _, _ := load(paths); got != want {
+			t.Errorf("%s: %q, want %q", paths, got, want)
+		}
+	}
+	// Ein Lesefehler mittendrin bricht die Verbindung ab, statt ein halbes Archiv zu liefern.
+	os.Chmod(filepath.Join(d, "2024/groß.txt"), 0)
+	if os.Geteuid() != 0 {
+		if _, _, _, err := load("2024"); err == nil {
+			t.Error("incomplete archive looks complete")
+		}
+	}
+	os.Chmod(filepath.Join(d, "2024/groß.txt"), 0o640)
+	// Der Schlüssel gilt nur für das Konto, das ihn bekam.
+	tok, _, err := mon.prepareDownload(ctx, h, share, snap, []string{"2024"}, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := mon.downloads.get(tok, 8); ok {
+		t.Error("token works for another account")
+	}
+
 	// Die größte erlaubte Auswahl: jede Datei in einem eigenen Ordner, lange Namen.
 	var many []string
 	for i := range maxSnapPaths {
@@ -154,6 +251,9 @@ func TestSnapFilesReal(t *testing.T) {
 	}
 	if r := restore(many...); !r.OK || !strings.Contains(r.output(), "500 files restored") {
 		t.Errorf("large selection: %q %.300s", r.Error, r.output())
+	}
+	if _, _, b, err := load(many...); err != nil || len(unzip(b)) != maxSnapPaths {
+		t.Errorf("large download: %v", err)
 	}
 	if r := restore("hinaus/passwd"); r.OK || r.Error != "snapshot_gone" {
 		t.Errorf("through a symlink: %q %s", r.Error, r.output())

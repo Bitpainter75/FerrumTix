@@ -51,7 +51,11 @@ func (a *api) view(h Host) hostView {
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
-	if json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(v) != nil {
+	return decodeMax(w, r, v, 64<<10)
+}
+
+func decodeMax(w http.ResponseWriter, r *http.Request, v any, max int64) bool {
+	if json.NewDecoder(io.LimitReader(r.Body, max)).Decode(v) != nil {
 		ferrumnix.WriteError(w, http.StatusBadRequest, "bad_request")
 		return false
 	}
@@ -69,7 +73,7 @@ func fail(w http.ResponseWriter, err error) {
 	case errors.Is(err, errFileAccess):
 		ferrumnix.WriteError(w, http.StatusUnprocessableEntity, err.Error())
 	case errors.Is(err, errConnect), errors.Is(err, errAuthFailed), errors.Is(err, errHostKeyChanged),
-		errors.Is(err, errHostKeyMissing), errors.Is(err, errNoCredential), errors.Is(err, errNoSudo), errors.Is(err, errDSM), errors.Is(err, errSnapGone), errors.Is(err, context.DeadlineExceeded):
+		errors.Is(err, errHostKeyMissing), errors.Is(err, errNoCredential), errors.Is(err, errNoSudo), errors.Is(err, errDSM), errors.Is(err, errSnapGone), errors.Is(err, errOnlyLinks), errors.Is(err, context.DeadlineExceeded):
 		ferrumnix.WriteError(w, http.StatusUnprocessableEntity, errCode(err))
 	default:
 		ferrumnix.WriteError(w, http.StatusInternalServerError, "internal")
@@ -94,6 +98,7 @@ func (a *api) refresh(ctx context.Context, h Host) {
 // schon geprüft).
 func (a *api) Handler() http.Handler {
 	mux := http.NewServeMux()
+	a.downloadRoutes(mux)
 	mux.HandleFunc("GET /api/hosts", func(w http.ResponseWriter, r *http.Request) {
 		// live: eine offene Seite sieht zu, alle Geräte oder eines. Geantwortet wird sofort mit dem
 		// bekannten Stand, der neue kommt mit der nächsten Anfrage.

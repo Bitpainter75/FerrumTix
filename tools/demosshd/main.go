@@ -10,7 +10,9 @@
 package main
 
 import (
+	"archive/tar"
 	"bufio"
+	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/binary"
@@ -96,6 +98,8 @@ var diskstation = persona{
 		"proxylist":   dsmProxy + "\n",
 		"snaproot":    "@@ok\n/41ed|0|1764576000|./Family/\n/41ed|0|1762502400|./Garden 2026/\n/41ed|0|1755849600|./Summer holiday/\n/81a4|18432|1764662400|./index.xlsx/\n/81a4|4812|1751356800|./notes.txt/\n",
 		"snapdir":     "@@ok\n/41ed|0|1755849600|./Videos/\n/81a4|5242880|1754035200|./beach-01.jpg/\n/81a4|4928307|1754038800|./beach-02.jpg/\n/81a4|6101504|1754121600|./harbour.jpg/\n/81a4|5872025|1754208000|./lighthouse.jpg/\n/81a4|7340032|1754294400|./sunset.jpg/\n",
+		"snapcheck":   "@@ok 0 2 0\n",
+		"snaptar":     "@@ok\n" + demoTar(),
 		"snaprestore": "restoring to /volume1/photo/Restored 2026-12-12\n2 files restored\n",
 		"sharesnaps":  "@@snapshots\n" + `{"data":{"snapshots":[{"time":"GMT+01-2026.12.12-03.00.02","desc":"","lock":false,"schedule_snapshot":true},{"time":"GMT+01-2026.12.11-18.20.11","desc":"FerrumTix: before sorting","lock":false,"schedule_snapshot":false},{"time":"GMT+01-2026.12.11-03.00.02","desc":"","lock":false,"schedule_snapshot":true}],"total":3},"success":true}` + "\n@@replicas\n" + dsmPlans + "\n",
 		"replicas":    dsmPlans + "\n",
@@ -205,6 +209,10 @@ func partOf(cmd, stdin string) string {
 		switch {
 		case strings.Contains(cmd, "restoring to"):
 			return "snaprestore"
+		case strings.Contains(cmd, "exec tar "):
+			return "snaptar"
+		case strings.Contains(cmd, "@@ok $d $f $l"):
+			return "snapcheck"
 		case strings.Contains(strings.ReplaceAll(cmd, `'\''`, "'"), "enter ''"):
 			return "snaproot"
 		}
@@ -236,6 +244,18 @@ func partOf(cmd, stdin string) string {
 		return "docker"
 	}
 	return ""
+}
+
+// demoTar ist der Inhalt jedes Downloads aus einem Snapshot.
+func demoTar() string {
+	var b bytes.Buffer
+	w := tar.NewWriter(&b)
+	for name, text := range map[string]string{"notes.txt": "Demo\n", "Summer holiday/beach-01.jpg": "Demo\n"} {
+		w.WriteHeader(&tar.Header{Name: "./" + name, Mode: 0o644, Size: int64(len(text)), ModTime: time.Unix(1754035200, 0)})
+		w.Write([]byte(text))
+	}
+	w.Close()
+	return b.String()
 }
 
 func main() {
