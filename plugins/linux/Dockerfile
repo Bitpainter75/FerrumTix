@@ -12,7 +12,7 @@ ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/ferrumtix-linux ./plugins/linux
 
 # su-exec: das Plugin läuft als PUID:PGID (entrypoint.sh), nie als root. tzdata: TZ wirkt.
-FROM docker.io/library/alpine:3.23
+FROM docker.io/library/alpine:3.25
 RUN apk add --no-cache su-exec tzdata && mkdir -p /data
 COPY --from=build /out/ferrumtix-linux /usr/local/bin/ferrumtix-linux
 COPY plugins/linux/entrypoint.sh /entrypoint.sh
