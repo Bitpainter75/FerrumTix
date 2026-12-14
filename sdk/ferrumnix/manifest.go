@@ -59,6 +59,13 @@ type JobSpec struct {
 	Label Text   `json:"label"`
 }
 
+// NotificationKind ist die Bezeichnung einer Art von Hinweisen und ihre Stufe: info (Vorgabe),
+// success, warning oder failure.
+type NotificationKind struct {
+	Label Text   `json:"label"`
+	Level string `json:"level,omitempty"`
+}
+
 // UI beschreibt die Oberfläche; Module und SHA256 setzt das SDK.
 type UI struct {
 	Module  string `json:"module"`
@@ -81,7 +88,9 @@ type Manifest struct {
 	Tiles         []Tile          `json:"tiles,omitempty"`
 	Jobs          []JobSpec       `json:"jobs,omitempty"`
 	Notifications map[string]Text `json:"notifications,omitempty"`
-	MaxBody       int64           `json:"maxBody,omitempty"`
-	TimeoutSec    int             `json:"timeoutSec,omitempty"`
-	UI            *UI             `json:"ui,omitempty"`
+	// NotificationKinds benennt die Arten für die Auswahl unter Einstellungen, Benachrichtigungen.
+	NotificationKinds map[string]NotificationKind `json:"notificationKinds,omitempty"`
+	MaxBody           int64                       `json:"maxBody,omitempty"`
+	TimeoutSec        int                         `json:"timeoutSec,omitempty"`
+	UI                *UI                         `json:"ui,omitempty"`
 }
