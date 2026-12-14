@@ -9,6 +9,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -59,6 +60,13 @@ type Status struct {
 	ProjectsTried time.Time `json:"projectsTried,omitzero"`
 	// Health: Zustand der Datenträger (health.go).
 	Health *Health `json:"health,omitempty"`
+	// Temperaturen der Laufwerke (drivetemp.go): letzter Versuch, letzte Messung, seit wann über der
+	// Grenze, was gemeldet ist, und die Zähler für Lesen und Schreiben der letzten Messung.
+	TempsTried  time.Time            `json:"tempsTried,omitzero"`
+	TempsRead   time.Time            `json:"tempsRead,omitzero"`
+	HotSince    map[string]time.Time `json:"hotSince,omitempty"`
+	NotifiedHot []string             `json:"notifiedHot,omitempty"`
+	DriveIO     map[string]string    `json:"driveIO,omitempty"`
 }
 
 // level fasst den Zustand für Kachel und Liste zusammen: ok, warning, error, unknown. a liefert die
@@ -83,7 +91,7 @@ func (s Status) level(a Alerts) string {
 	if health == "error" {
 		return health
 	}
-	if health != "" || p.Reboot || len(p.Failed) > 0 || p.Security > 0 || len(s.trouble()) > 0 {
+	if health != "" || len(s.NotifiedHot) > 0 || p.Reboot || len(p.Failed) > 0 || p.Security > 0 || len(s.trouble()) > 0 {
 		return "warning"
 	}
 	for _, d := range p.Disks {
@@ -443,6 +451,8 @@ func (m *monitor) countUpdates(ctx context.Context, h Host, refresh bool) error 
 		}
 		return nil
 	}()
+	var notes []ferrumnix.Note
+	defer func() { m.send(ctx, notes) }() // erst nach dem Freigeben der Sperre
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	st, ok := m.status[h.ID]
@@ -451,6 +461,10 @@ func (m *monitor) countUpdates(ctx context.Context, h Host, refresh bool) error 
 	}
 	st.UpdatesTried, st.NoSudo = m.now(), noSudo
 	if err == nil && st.Probe != nil {
+		if cur, ok := m.hosts.get(h.ID); ok {
+			h.Alerts, h.Updates = cur.Alerts, cur.Updates
+		}
+		notes = updateNotes(h, st.Probe, &fresh, !st.UpdatesChecked.IsZero())
 		// Eine neue Probe, weil andere die bisherige gerade lesen können.
 		p := *st.Probe
 		p.Updates, p.Security, p.Removable, p.DSMUpdate, p.Sudo = fresh.Updates, fresh.Security, fresh.Removable, fresh.DSMUpdate, fresh.Sudo
@@ -459,6 +473,27 @@ func (m *monitor) countUpdates(ctx context.Context, h Host, refresh bool) error 
 	m.status[h.ID] = st
 	m.saveLocked()
 	return err
+}
+
+// updateNotes meldet neue Updates: wenn vorher keine da waren, neue für die Sicherheit dazukommen oder
+// Synology eine neue Fassung von DSM anbietet. Nicht bei der ersten Zählung eines Servers und nicht,
+// wenn er sie ohnehin selbst einspielt.
+func updateNotes(h Host, prev, now *Probe, counted bool) []ferrumnix.Note {
+	if !counted || h.alerts().UpdatesOff {
+		return nil
+	}
+	var notes []ferrumnix.Note
+	add := func(kind string, vars map[string]string) {
+		vars["host"] = h.Name
+		notes = append(notes, ferrumnix.Note{Kind: kind, Vars: vars, Link: "hosts/" + h.ID, Admins: true})
+	}
+	if now.Updates > 0 && (prev.Updates == 0 || now.Security > prev.Security) && !h.Updates.Auto {
+		add("updates_new", map[string]string{"count": strconv.Itoa(now.Updates), "security": strconv.Itoa(now.Security)})
+	}
+	if now.DSMUpdate != "" && now.DSMUpdate != prev.DSMUpdate {
+		add("dsm_new", map[string]string{"version": now.DSMUpdate})
+	}
+	return notes
 }
 
 // refreshAll ist der Job "refresh": alle eingeschalteten Geräte abfragen (höchstens acht
@@ -497,6 +532,7 @@ func (m *monitor) refresh(ctx context.Context, force bool) (string, error) {
 				online.Add(1)
 			}
 			m.maybeCountUpdates(h)
+			m.maybeTemps(h)
 		}()
 	}
 	wg.Wait()

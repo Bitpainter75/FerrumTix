@@ -74,10 +74,16 @@ func manifest() ferrumnix.Manifest {
 			"disk_failing":        {"en": "{host}: drive {disk} fails its self-check, replace it", "de": "{host}: Laufwerk {disk} besteht die Selbstprüfung nicht mehr, bitte ersetzen"},
 			"disk_errors":         {"en": "{host}: drive {disk} reports new errors ({count})", "de": "{host}: Laufwerk {disk} meldet neue Fehler ({count})"},
 			"pool_errors":         {"en": "{host}: {pool} reports data errors ({count})", "de": "{host}: {pool} meldet Datenfehler ({count})"},
+			"drive_hot":           {"en": "{host}: drive {disk} at {temp} °C for {minutes} minutes (limit {limit} °C)", "de": "{host}: Laufwerk {disk} seit {minutes} Minuten bei {temp} °C (Grenze {limit} °C)"},
+			"updates_new":         {"en": "{host}: {count} updates available, {security} of them for security", "de": "{host}: {count} Updates verfügbar, davon {security} für die Sicherheit"},
+			"dsm_new":             {"en": "{host}: new version of DSM available: {version}", "de": "{host}: neue Fassung von DSM verfügbar: {version}"},
 			"raid_degraded":       {"en": "{host}: array {name} is degraded ({state})", "de": "{host}: Verbund {name} ist beeinträchtigt ({state})"},
 		},
 		// Bezeichnungen für die Auswahl unter Einstellungen, Benachrichtigungen.
 		NotificationKinds: map[string]ferrumnix.NotificationKind{
+			"drive_hot":           {Level: "warning", Label: ferrumnix.Text{"en": "Drive too hot", "de": "Laufwerk zu heiß"}},
+			"updates_new":         {Level: "info", Label: ferrumnix.Text{"en": "Updates available", "de": "Updates verfügbar"}},
+			"dsm_new":             {Level: "info", Label: ferrumnix.Text{"en": "New version of DSM", "de": "Neue Fassung von DSM"}},
 			"host_down":           {Level: "failure", Label: ferrumnix.Text{"en": "Server not reachable", "de": "Server nicht erreichbar"}},
 			"host_up":             {Level: "success", Label: ferrumnix.Text{"en": "Server reachable again", "de": "Server wieder erreichbar"}},
 			"disk_full":           {Level: "warning", Label: ferrumnix.Text{"en": "Disk almost full", "de": "Platte fast voll"}},

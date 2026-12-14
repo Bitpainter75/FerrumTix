@@ -24,6 +24,14 @@ type Alerts struct {
 	// ContainersOff: keine Hinweise auf Container. Umgekehrt benannt, damit Geräte, deren Hinweise
 	// vor dieser Fassung eingestellt wurden, sie bekommen.
 	ContainersOff bool `json:"containersOff,omitempty"`
+	// Aus demselben Grund UpdatesOff (neue Updates) und HotOff (heiße Laufwerke). Grenzen in Grad, 0
+	// heißt Vorgabe (filled); Drives sind eigene Grenzen einzelner Laufwerke nach Drive.key.
+	UpdatesOff bool           `json:"updatesOff,omitempty"`
+	HotOff     bool           `json:"hotOff,omitempty"`
+	HotHDD     int            `json:"hotHdd,omitempty"`
+	HotNVMe    int            `json:"hotNvme,omitempty"`
+	HotMinutes int            `json:"hotMinutes,omitempty"`
+	Drives     map[string]int `json:"drives,omitempty"`
 }
 
 // defaultAlerts gilt, solange am Gerät nichts eingestellt ist.
@@ -31,18 +39,38 @@ var defaultAlerts = Alerts{Down: true, Disk: diskWarnPct, Minutes: 15, Services:
 
 func (h Host) alerts() Alerts {
 	if h.Alerts == nil {
-		return defaultAlerts
+		return defaultAlerts.filled()
 	}
-	return *h.Alerts
+	return h.Alerts.filled()
+}
+
+// filled setzt die Vorgaben für Grenzen ein, die ein Gerät noch nicht kennt.
+func (a Alerts) filled() Alerts {
+	for _, f := range []struct {
+		v   *int
+		def int
+	}{{&a.HotHDD, defaultHotHDD}, {&a.HotNVMe, defaultHotNVMe}, {&a.HotMinutes, defaultHotMinutes}} {
+		if *f.v == 0 {
+			*f.v = f.def
+		}
+	}
+	return a
 }
 
 func (a Alerts) valid() bool {
+	a = a.filled()
 	for _, v := range []int{a.Disk, a.CPU, a.Memory} {
 		if v != 0 && (v < 50 || v > 100) {
 			return false
 		}
 	}
-	return a.Minutes >= 1 && a.Minutes <= 240
+	hot := func(v int) bool { return v >= minHot && v <= maxHot }
+	for k, v := range a.Drives {
+		if k == "" || len(k) > 120 || !hot(v) {
+			return false
+		}
+	}
+	return a.Minutes >= 1 && a.Minutes <= 240 && hot(a.HotHDD) && hot(a.HotNVMe) && a.HotMinutes >= 1 && a.HotMinutes <= 1440 && len(a.Drives) <= maxDriveLimits
 }
 
 // downAfter: so viele Abfragen in Folge müssen scheitern, ehe ein Gerät als ausgefallen gilt; ein

@@ -35,7 +35,7 @@ const T = {
     counted: 'updates counted {when}', raid: 'Arrays', raidOk: 'healthy', raidBad: 'degraded ({s})', notTracked: 'reported only, install it in DSM', noData: 'Nothing found.',
     reload: 'Refresh', loading: 'Loading from the server ...',
     hi: { day: 'Day', week: 'Week', month: 'Month', year: 'Year', cpu: 'CPU', mem: 'Memory', swap: 'Swap', load: 'Load', net: 'Network', rx: 'received', tx: 'sent', disks: 'Disks', empty: 'No measurements for this period yet. The server is measured every minute.', stats: 'now {now}, average {avg}, highest {max}', more: '{n} more disks are not shown.' },
-    al: { images: 'New Docker images', hint: 'What this server reports to the administrators in the bell and on their devices. Each state reports once, and again only after it has passed.', down: 'Server not reachable, and back again', services: 'Failed services', health: 'Faults of drives, arrays and pools', disk: 'Disk fuller than', cpu: 'CPU busier than', memory: 'Memory fuller than', containers: 'Containers that stop unexpectedly, are not healthy or keep restarting', minutes: 'CPU and memory only after', min: 'minutes', off: 'never', all: 'Use these settings for all servers', saved: 'Saved' },
+    al: { images: 'New Docker images', hint: 'What this server reports to the administrators in the bell and on their devices. Each state reports once, and again only after it has passed.', down: 'Server not reachable, and back again', services: 'Failed services', health: 'Faults of drives, arrays and pools', disk: 'Disk fuller than', cpu: 'CPU busier than', memory: 'Memory fuller than', containers: 'Containers that stop unexpectedly, are not healthy or keep restarting', minutes: 'CPU and memory only after', min: 'minutes', updates: 'New updates', hot: 'Drives that are too hot', hotHdd: 'Hard disks and SATA SSDs from', hotNvme: 'NVMe from', hotMinutes: 'Only after', drives: 'Own limits for single drives', drivesHint: 'Empty means the limit above. Read every 15 minutes; drives that are asleep, or cool and idle, are left alone. Needs sudo and smartctl.', now: 'now {n} °C', off: 'never', all: 'Use these settings for all servers', saved: 'Saved' },
     he: { title: 'Health of the drives', check: 'Check drives now', checked: 'Checked {when}', never: 'Not checked yet. The check needs sudo and runs every few hours.', noSmart: 'smartctl is missing on the server (package smartmontools). Without it there are no values of the drives.', noneFound: 'No drive reports health values (usual for virtual disks).', ok: 'healthy', warning: 'errors found', error: 'self-check failed', standby: 'asleep, not woken', unknown: 'unknown', hours: '{n} hours', wear: '{n} % worn', realloc: '{n} replaced sectors', pending: '{n} pending sectors', uncorr: '{n} unreadable sectors', media: '{n} data errors', poolErr: '{n} errors' },
     up: { title: 'Updates on several servers', open: 'Update several', hint: 'The servers are updated one after the other, Proxmox nodes last. Each one follows its own settings under Updates, for example a snapshot first.', none: 'No server has updates waiting.', install: 'Install on {n} servers', search: 'Search on {n} servers', confirm: 'Install all updates on these servers now?', stop: 'Stop after this server', stopping: 'Stops after this server', auto: 'started automatically', all: 'All', count: '{n} updates', sec: '{n} security', dsm: 'only in DSM',
       st: { waiting: 'waiting', running: 'running', ok: 'done', failed: 'failed', skipped: 'skipped' } },
@@ -75,7 +75,7 @@ const T = {
       terminal_limit: 'Too many terminals are open. End one of them first.', terminal_failed: 'The server does not open a terminal.',
       guest_changed: 'The settings of this guest have changed in the meantime, nothing was saved. Open them again.', guest_too_much: 'The node does not have that many cores or that much memory.',
       updates_invalid: 'Please check the time window and the guest.', snapshot_failed: 'The snapshot failed, nothing was installed. See the output.',
-      alerts_invalid: 'Thresholds go from 50 to 100 percent, the time from 1 to 240 minutes.',
+      alerts_invalid: 'Thresholds go from 50 to 100 percent and from 30 to 110 °C, the time from 1 to 240 minutes (drives up to 1440).',
       host_exists: 'A server with this name exists already.', host_invalid: 'Please check name, address, port and user.',
       host_not_found: 'The server was not found.', connect_failed: 'No connection to the server.', auth_failed: 'Sign-in failed.',
       host_key_changed: 'The host key of the server has changed. If that is expected, edit the server and confirm the new key.',
@@ -109,7 +109,7 @@ const T = {
     counted: 'Updates gezählt {when}', raid: 'Verbünde', raidOk: 'in Ordnung', raidBad: 'beeinträchtigt ({s})', notTracked: 'nur gemeldet, bitte in DSM einspielen', noData: 'Nichts gefunden.',
     reload: 'Aktualisieren', loading: 'Wird vom Server geladen ...',
     hi: { day: 'Tag', week: 'Woche', month: 'Monat', year: 'Jahr', cpu: 'CPU', mem: 'Speicher', swap: 'Auslagerung', load: 'Last', net: 'Netzwerk', rx: 'empfangen', tx: 'gesendet', disks: 'Platten', empty: 'Für diesen Zeitraum gibt es noch keine Messwerte. Gemessen wird jede Minute.', stats: 'jetzt {now}, Mittel {avg}, höchstens {max}', more: '{n} weitere Platten sind nicht gezeigt.' },
-    al: { images: 'Neue Docker-Images', hint: 'Was dieser Server den Administratoren in der Glocke und auf ihren Geräten meldet. Jeder Zustand meldet sich einmal und erst wieder, nachdem er vorbei war.', down: 'Server nicht erreichbar und wieder da', services: 'Fehlgeschlagene Dienste', health: 'Fehler von Laufwerken, Verbünden und Pools', disk: 'Platte voller als', cpu: 'CPU stärker ausgelastet als', memory: 'Speicher voller als', containers: 'Container, die ausfallen, nicht gesund sind oder ständig neu starten', minutes: 'CPU und Speicher erst nach', min: 'Minuten', off: 'nie', all: 'Für alle Server übernehmen', saved: 'Gespeichert' },
+    al: { images: 'Neue Docker-Images', hint: 'Was dieser Server den Administratoren in der Glocke und auf ihren Geräten meldet. Jeder Zustand meldet sich einmal und erst wieder, nachdem er vorbei war.', down: 'Server nicht erreichbar und wieder da', services: 'Fehlgeschlagene Dienste', health: 'Fehler von Laufwerken, Verbünden und Pools', disk: 'Platte voller als', cpu: 'CPU stärker ausgelastet als', memory: 'Speicher voller als', containers: 'Container, die ausfallen, nicht gesund sind oder ständig neu starten', minutes: 'CPU und Speicher erst nach', min: 'Minuten', updates: 'Neue Updates', hot: 'Laufwerke, die zu heiß werden', hotHdd: 'Festplatten und SATA-SSDs ab', hotNvme: 'NVMe ab', hotMinutes: 'Erst nach', drives: 'Eigene Grenzen für einzelne Laufwerke', drivesHint: 'Leer heißt die Grenze darüber. Gelesen alle 15 Minuten; schlafende und kühle, unbeschäftigte Laufwerke bleiben in Ruhe. Braucht sudo und smartctl.', now: 'jetzt {n} °C', off: 'nie', all: 'Für alle Server übernehmen', saved: 'Gespeichert' },
     he: { title: 'Gesundheit der Laufwerke', check: 'Laufwerke jetzt prüfen', checked: 'Geprüft {when}', never: 'Noch nicht geprüft. Die Prüfung braucht sudo und läuft alle paar Stunden.', noSmart: 'Auf dem Server fehlt smartctl (Paket smartmontools). Ohne es gibt es keine Werte der Laufwerke.', noneFound: 'Kein Laufwerk liefert Werte (bei virtuellen Platten üblich).', ok: 'in Ordnung', warning: 'Fehler gefunden', error: 'Selbstprüfung fehlgeschlagen', standby: 'schläft, nicht geweckt', unknown: 'unbekannt', hours: '{n} Stunden', wear: '{n} % abgenutzt', realloc: '{n} ersetzte Sektoren', pending: '{n} wartende Sektoren', uncorr: '{n} nicht lesbare Sektoren', media: '{n} Datenfehler', poolErr: '{n} Fehler' },
     up: { title: 'Updates auf mehreren Servern', open: 'Mehrere aktualisieren', hint: 'Die Server kommen nacheinander dran, Proxmox-Knoten zuletzt. Für jeden gelten seine eigenen Einstellungen unter Updates, etwa ein Snapshot davor.', none: 'Auf keinem Server warten Updates.', install: 'Auf {n} Servern einspielen', search: 'Auf {n} Servern suchen', confirm: 'Alle Updates auf diesen Servern jetzt einspielen?', stop: 'Nach diesem Server anhalten', stopping: 'Hält nach diesem Server an', auto: 'automatisch gestartet', all: 'Alle', count: '{n} Updates', sec: '{n} Sicherheit', dsm: 'nur in DSM',
       st: { waiting: 'wartet', running: 'läuft', ok: 'fertig', failed: 'fehlgeschlagen', skipped: 'übersprungen' } },
@@ -149,7 +149,7 @@ const T = {
       terminal_limit: 'Es sind zu viele Terminals offen. Beende erst eines.', terminal_failed: 'Der Server öffnet kein Terminal.',
       guest_changed: 'Die Einstellungen dieses Gasts haben sich inzwischen geändert, es wurde nichts gespeichert. Öffne sie noch einmal.', guest_too_much: 'So viele Kerne oder so viel Speicher hat der Knoten nicht.',
       updates_invalid: 'Bitte prüfe Zeitfenster und Gast.', snapshot_failed: 'Der Snapshot ist fehlgeschlagen, es wurde nichts eingespielt. Siehe Ausgabe.',
-      alerts_invalid: 'Schwellen gehen von 50 bis 100 Prozent, die Zeit von 1 bis 240 Minuten.',
+      alerts_invalid: 'Schwellen gehen von 50 bis 100 Prozent und von 30 bis 110 °C, die Zeit von 1 bis 240 Minuten (Laufwerke bis 1440).',
       host_exists: 'Einen Server mit diesem Namen gibt es schon.', host_invalid: 'Bitte prüfe Name, Adresse, Port und Benutzer.',
       host_not_found: 'Der Server wurde nicht gefunden.', connect_failed: 'Keine Verbindung zum Server.', auth_failed: 'Anmeldung fehlgeschlagen.',
       host_key_changed: 'Der Host-Schlüssel des Servers hat sich geändert. Wenn das so sein soll, bearbeite den Server und bestätige den neuen Schlüssel.',
@@ -199,6 +199,9 @@ function matchesDark(color) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
   return r * 0.299 + g * 0.587 + b * 0.114 < 128
 }
+
+// driveKey erkennt ein Laufwerk wie der Server an der Seriennummer, sonst an Name und Modell.
+const driveKey = (d) => d.serial || d.dev + '|' + (d.model || '')
 
 class FerrumTixLinux extends HTMLElement {
   constructor() {
@@ -949,10 +952,19 @@ class FerrumTixLinux extends HTMLElement {
     const tick = (k) => `<label class="ftl-check"><input type="checkbox" name="${k}" ${a[k] ? 'checked' : ''}> ${esc(this.t('al.' + k))}</label>`
     // Immer vier Spalten: Kästchen, Text, Feld, Einheit; ohne Kästchen bleibt die erste leer.
     const limit = (k, def) => `<label class="ftl-check ftl-limits"><input type="checkbox" name="${k}On" ${a[k] ? 'checked' : ''}><span>${esc(this.t('al.' + k))}</span><input type="number" name="${k}" min="50" max="100" value="${a[k] || def}"><span>%</span></label>`
+    const num = (k, unit, min, max) => `<label class="ftl-check ftl-limits"><span></span><span>${esc(this.t('al.' + k))}</span><input type="number" name="${k}" min="${min}" max="${max}" value="${a[k]}"><span>${esc(unit)}</span></label>`
+    // Eigene Grenzen je Laufwerk, erkannt an der Seriennummer wie auf dem Server (Drive.key).
+    const drives = (h.status?.health?.drives || []).map((d) => {
+      const key = driveKey(d)
+      return `<label class="ftl-check ftl-limits"><span></span><span>${esc([d.dev, d.model].filter(Boolean).join(', '))}${d.temp ? ` <span class="dim">${esc(this.t('al.now', { n: d.temp }))}</span>` : ''}</span><input type="number" data-drive="${esc(key)}" min="30" max="110" placeholder="${d.dev.startsWith('nvme') ? a.hotNvme : a.hotHdd}" value="${a.drives?.[key] || ''}"><span>°C</span></label>`
+    })
     return `<form class="ftl-form ftl-tile" data-alerts>
       <p class="dim ftl-small">${esc(this.t('al.hint'))}</p>
-      ${tick('down')}${tick('services')}${tick('health')}${h.status?.probe?.docker ? tick('images') + `<label class="ftl-check"><input type="checkbox" name="containers" ${a.containersOff ? '' : 'checked'}> ${esc(this.t('al.containers'))}</label>` : ''}${limit('disk', 90)}${limit('cpu', 90)}${limit('memory', 90)}
+      ${tick('down')}${tick('services')}${tick('health')}<label class="ftl-check"><input type="checkbox" name="updates" ${a.updatesOff ? '' : 'checked'}> ${esc(this.t('al.updates'))}</label>${h.status?.probe?.docker ? tick('images') + `<label class="ftl-check"><input type="checkbox" name="containers" ${a.containersOff ? '' : 'checked'}> ${esc(this.t('al.containers'))}</label>` : ''}${limit('disk', 90)}${limit('cpu', 90)}${limit('memory', 90)}
       <label class="ftl-check ftl-limits"><span></span><span>${esc(this.t('al.minutes'))}</span><input type="number" name="minutes" min="1" max="240" value="${a.minutes}"><span>${esc(this.t('al.min'))}</span></label>
+      <label class="ftl-check"><input type="checkbox" name="hot" ${a.hotOff ? '' : 'checked'}> ${esc(this.t('al.hot'))}</label>
+      ${num('hotHdd', '°C', 30, 110)}${num('hotNvme', '°C', 30, 110)}${num('hotMinutes', this.t('al.min'), 1, 1440)}
+      ${drives.length ? `<p class="ftl-small"><strong>${esc(this.t('al.drives'))}</strong><br><span class="dim">${esc(this.t('al.drivesHint'))}</span></p>${drives.join('')}` : ''}
       <label class="ftl-check"><input type="checkbox" name="all"> ${esc(this.t('al.all'))}</label>
       <div class="ftl-actions"><button type="submit" class="accent">${esc(this.t('save'))}</button><span class="dim ftl-small" data-saved></span></div>
     </form>`
@@ -1823,8 +1835,14 @@ class FerrumTixLinux extends HTMLElement {
       const on = (k) => d.get(k) === 'on'
       const saved = this.querySelector('[data-saved]')
       const limit = (k) => (on(k + 'On') ? Number(d.get(k)) || 0 : 0)
+      // Grenzen von Laufwerken, die gerade nicht zu sehen sind, bleiben erhalten.
+      const drives = { ...(h.alertsNow.drives || {}) }
+      for (const f of e.target.querySelectorAll('[data-drive]')) {
+        if (Number(f.value)) drives[f.dataset.drive] = Number(f.value)
+        else delete drives[f.dataset.drive]
+      }
       try {
-        Object.assign(h, await this.ferrumnix.api('PUT', `/hosts/${id}/alerts`, { down: on('down'), services: on('services'), health: on('health'), images: h.status?.probe?.docker ? on('images') : h.alertsNow.images, containersOff: h.status?.probe?.docker ? !on('containers') : !!h.alertsNow.containersOff, disk: limit('disk'), cpu: limit('cpu'), memory: limit('memory'), minutes: Number(d.get('minutes')) || 0, all: on('all') }))
+        Object.assign(h, await this.ferrumnix.api('PUT', `/hosts/${id}/alerts`, { down: on('down'), services: on('services'), health: on('health'), images: h.status?.probe?.docker ? on('images') : h.alertsNow.images, containersOff: h.status?.probe?.docker ? !on('containers') : !!h.alertsNow.containersOff, disk: limit('disk'), cpu: limit('cpu'), memory: limit('memory'), minutes: Number(d.get('minutes')) || 0, updatesOff: !on('updates'), hotOff: !on('hot'), hotHdd: Number(d.get('hotHdd')) || 0, hotNvme: Number(d.get('hotNvme')) || 0, hotMinutes: Number(d.get('hotMinutes')) || 0, drives, all: on('all') }))
         saved.textContent = this.t('al.saved')
       } catch (err) {
         saved.textContent = this.errText(err)

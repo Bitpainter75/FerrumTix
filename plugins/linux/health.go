@@ -19,6 +19,7 @@ import (
 type Drive struct {
 	Dev    string `json:"dev"`
 	Model  string `json:"model,omitempty"`
+	Serial string `json:"serial,omitempty"`
 	State  string `json:"state"` // ok, warning, error, standby, unknown
 	Passed bool   `json:"passed"`
 	Temp   int    `json:"temp,omitempty"`
@@ -183,6 +184,8 @@ func parseSmart(dev, out string) (Drive, bool) {
 		switch strings.TrimSpace(k) {
 		case "Device Model", "Model Number", "Product":
 			d.Model = v
+		case "Serial Number", "Serial number":
+			d.Serial = v
 		case "SMART overall-health self-assessment test result":
 			known, d.Passed = true, v == "PASSED"
 		case "SMART Health Status":
@@ -200,6 +203,9 @@ func parseSmart(dev, out string) (Drive, bool) {
 		case "Elements in grown defect list":
 			d.Reallocated = firstNum(v)
 		}
+	}
+	if d.Temp > 150 {
+		d.Temp = 0 // manche Laufwerke packen mehrere Werte in das Feld
 	}
 	if !known {
 		return d, false
@@ -270,14 +276,29 @@ func (m *monitor) checkHealth(ctx context.Context, h Host) error {
 		m.mu.Unlock()
 		return nil
 	}
+	awake := fresh.awake()
 	fresh.keepSleeping(st.Health)
 	notes := healthNotes(h, st.Health, fresh)
 	st.Health = &fresh
+	if !h.alerts().HotOff {
+		notes = append(notes, watchTemps(h, &st, awake, fresh.Checked)...)
+	}
 	m.status[h.ID] = st
 	m.saveLocked()
 	m.mu.Unlock()
 	m.send(ctx, notes)
 	return nil
+}
+
+// awake sind die Laufwerke, die gerade geantwortet haben.
+func (h *Health) awake() []Drive {
+	var out []Drive
+	for _, d := range h.Drives {
+		if d.State != "standby" {
+			out = append(out, d)
+		}
+	}
+	return out
 }
 
 // keepSleeping übernimmt die letzten Werte von Platten, die gerade schlafen.

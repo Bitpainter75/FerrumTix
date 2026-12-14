@@ -227,6 +227,12 @@ func (s *hostStore) setAlerts(id string, a Alerts, all bool) error {
 	for i := range s.hosts {
 		if s.hosts[i].ID == id || all {
 			c := a
+			// Die Grenzen einzelner Laufwerke gehören zu ihrem Server.
+			if old := s.hosts[i].Alerts; s.hosts[i].ID != id {
+				if c.Drives = nil; old != nil {
+					c.Drives = old.Drives
+				}
+			}
 			s.hosts[i].Alerts = &c
 			found = found || s.hosts[i].ID == id
 		}
