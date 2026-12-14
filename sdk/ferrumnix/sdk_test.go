@@ -209,3 +209,31 @@ func TestPairingAndBackChannel(t *testing.T) {
 		t.Fatalf("health after unpair: %d", res.StatusCode)
 	}
 }
+
+// Nach zehn falschen Codes ist eine Minute Pause, auch für den richtigen; danach geht er wieder.
+func TestPairingPause(t *testing.T) {
+	now := time.Now()
+	var logBuf bytes.Buffer
+	p, err := New(Options{Manifest: Manifest{ID: "linux"}, DataDir: t.TempDir(), Log: slog.New(slog.NewTextHandler(&logBuf, nil)), Now: func() time.Time { return now }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pair := func(code string) int {
+		body, _ := json.Marshal(pairRequest{Code: code, Key: base64.StdEncoding.EncodeToString(testKey), Plugin: "linux", API: 1})
+		rec := httptest.NewRecorder()
+		p.handlePair(rec, httptest.NewRequest("POST", "/ferrumnix/pair", bytes.NewReader(body)))
+		return rec.Code
+	}
+	for i := range maxPairFails {
+		if st := pair("falsch"); st != http.StatusForbidden {
+			t.Fatalf("attempt %d: %d", i, st)
+		}
+	}
+	if st := pair(p.code); st != http.StatusTooManyRequests {
+		t.Fatalf("during the pause: %d", st)
+	}
+	now = now.Add(pairPause)
+	if st := pair(p.code); st != http.StatusOK {
+		t.Fatalf("after the pause: %d", st)
+	}
+}

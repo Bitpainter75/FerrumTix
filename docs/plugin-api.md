@@ -21,7 +21,8 @@ Environment:
 
 ## Pairing
 
-1. Unpaired, the plugin writes a six digit pairing code to its log (valid 15 minutes).
+1. Unpaired, the plugin writes a six digit pairing code to its log (valid 15 minutes). After ten wrong codes it
+   accepts none for a minute.
 2. An administrator enters the plugin address in FerrumNix under Settings, Plugins. FerrumNix
    fetches `GET /ferrumnix/manifest` and shows name, version and requested rights.
 3. With the code, FerrumNix sends `POST /ferrumnix/pair` `{code, key, plugin, coreVersion, api}`.

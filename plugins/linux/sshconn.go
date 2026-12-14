@@ -28,6 +28,11 @@ var (
 
 const dialTimeout = 15 * time.Second
 
+// handshakeTimeout begrenzt den Aufbau der SSH-Verbindung samt Anmeldung (im Test kürzer).
+// ssh.ClientConfig.Timeout gilt nur für ssh.Dial: ohne eigene Frist wartete ein Gerät, das die
+// Verbindung annimmt und dann schweigt, für immer und hielte den Job "refresh" aller Geräte an.
+var handshakeTimeout = 30 * time.Second
+
 // secrets liest Zugänge aus dem Kern (im Test ersetzt).
 type secretSource interface {
 	Secret(ctx context.Context, name string) (string, error)
@@ -97,7 +102,7 @@ func scanHostKey(ctx context.Context, addr string, port int) (string, string, er
 		return "", "", errConnect
 	}
 	defer conn.Close()
-	c, _, _, err := ssh.NewClientConn(conn, net.JoinHostPort(addr, strconv.Itoa(port)), cfg)
+	c, _, _, err := handshake(ctx, conn, net.JoinHostPort(addr, strconv.Itoa(port)), cfg)
 	if c != nil {
 		c.Close()
 	}
@@ -105,6 +110,21 @@ func scanHostKey(ctx context.Context, addr string, port int) (string, string, er
 		return "", "", errConnect
 	}
 	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(got))), ssh.FingerprintSHA256(got), nil
+}
+
+// handshake baut SSH auf conn auf, höchstens handshakeTimeout und nur solange ctx läuft.
+func handshake(ctx context.Context, conn net.Conn, addr string, cfg *ssh.ClientConfig) (ssh.Conn, <-chan ssh.NewChannel, <-chan *ssh.Request, error) {
+	conn.SetDeadline(time.Now().Add(handshakeTimeout))
+	stop := context.AfterFunc(ctx, func() { conn.Close() })
+	c, chans, reqs, err := ssh.NewClientConn(conn, addr, cfg)
+	if !stop() && err == nil {
+		c.Close()
+		return nil, nil, nil, ctx.Err()
+	}
+	if err == nil {
+		conn.SetDeadline(time.Time{})
+	}
+	return c, chans, reqs, err
 }
 
 func dialContext(ctx context.Context, addr string, port int) (net.Conn, error) {
@@ -142,7 +162,7 @@ func connect(ctx context.Context, sec secretSource, h Host) (*ssh.Client, string
 	if err != nil {
 		return nil, "", errConnect
 	}
-	c, chans, reqs, err := ssh.NewClientConn(conn, net.JoinHostPort(h.Address, strconv.Itoa(h.Port)), cfg)
+	c, chans, reqs, err := handshake(ctx, conn, net.JoinHostPort(h.Address, strconv.Itoa(h.Port)), cfg)
 	if err != nil {
 		conn.Close()
 		if changed {
@@ -167,7 +187,12 @@ func run(ctx context.Context, c *ssh.Client, cmd, stdin string, out io.Writer) e
 // runSplit führt ein Kommando aus, stdout und stderr getrennt. Endet ctx, wird die Sitzung
 // geschlossen.
 func runSplit(ctx context.Context, c *ssh.Client, cmd, stdin string, out, errOut io.Writer) error {
+	// Antwortet das Gerät nicht mehr, hilft nur, die ganze Verbindung zu schließen.
+	stop := context.AfterFunc(ctx, func() { c.Close() })
 	s, err := c.NewSession()
+	if !stop() && err == nil {
+		err = ctx.Err()
+	}
 	if err != nil {
 		return err
 	}
@@ -184,7 +209,7 @@ func runSplit(ctx context.Context, c *ssh.Client, cmd, stdin string, out, errOut
 		return err
 	case <-ctx.Done():
 		// Erst schließen und das Ende abwarten: danach schreibt niemand mehr in out.
-		s.Close()
+		go s.Close() // schreibt auf die Verbindung und könnte selbst hängen
 		select {
 		case <-done:
 		case <-time.After(5 * time.Second):

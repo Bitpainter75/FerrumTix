@@ -276,6 +276,9 @@ func (m *monitor) startTerminal(ctx context.Context, h Host, target termTarget, 
 	if err != nil {
 		return nil, err
 	}
+	// Schweigt das Gerät beim Öffnen, endet der Versuch mit der Verbindung.
+	stuck := time.AfterFunc(handshakeTimeout, func() { s.c.Close() })
+	defer stuck.Stop()
 	sess, err := s.c.NewSession()
 	if err != nil {
 		s.Close()

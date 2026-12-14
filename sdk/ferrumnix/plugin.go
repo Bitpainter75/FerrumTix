@@ -48,6 +48,13 @@ type Options struct {
 // pairCodeTTL: so lange gilt ein Kopplungscode.
 const pairCodeTTL = 15 * time.Minute
 
+// Nach maxPairFails falschen Codes nimmt das Plugin pairPause lang keinen mehr an. Sonst ließen sich
+// die sechs Stellen aus dem internen Netz durchprobieren.
+const (
+	maxPairFails = 10
+	pairPause    = time.Minute
+)
+
 // Plugin ist ein laufendes Plugin.
 type Plugin struct {
 	o      Options
@@ -55,6 +62,8 @@ type Plugin struct {
 	key    []byte
 	code   string
 	codeAt time.Time
+	fails  int       // falsche Codes seit der letzten Pause
+	pause  time.Time // bis dahin keine Versuche
 	nonces nonceCache
 	jobsMu sync.Mutex
 	active map[string]bool
@@ -153,12 +162,20 @@ func (p *Plugin) handlePair(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "already paired", http.StatusConflict)
 		return
 	}
+	if p.o.Now().Before(p.pause) {
+		http.Error(w, "too many attempts, wait a minute", http.StatusTooManyRequests)
+		return
+	}
 	if p.code == "" || p.o.Now().Sub(p.codeAt) > pairCodeTTL {
 		p.newCode()
 		http.Error(w, "code expired", http.StatusForbidden)
 		return
 	}
 	if subtle.ConstantTimeCompare([]byte(strings.TrimSpace(req.Code)), []byte(p.code)) != 1 || req.Plugin != p.o.Manifest.ID {
+		if p.fails++; p.fails >= maxPairFails {
+			p.fails, p.pause = 0, p.o.Now().Add(pairPause)
+			p.o.Log.Warn("too many wrong pairing codes, pausing for a minute", "plugin", p.o.Manifest.ID)
+		}
 		http.Error(w, "wrong code", http.StatusForbidden)
 		return
 	}
@@ -172,7 +189,7 @@ func (p *Plugin) handlePair(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "cannot store pairing", http.StatusInternalServerError)
 		return
 	}
-	p.key, p.code = key, ""
+	p.key, p.code, p.fails = key, "", 0
 	p.o.Log.Info("paired with FerrumNix", "plugin", p.o.Manifest.ID)
 	writeJSON(w, http.StatusOK, map[string]string{"id": p.o.Manifest.ID})
 }
