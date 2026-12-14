@@ -60,7 +60,7 @@ For requests of an account the core adds `uid`, `user`, `admin`, `lang` and `rid
 | `tiles` | Overview tiles: `id`, `kind` (`status-list`, `number`, `chart`, `facts`), `label`, `perDevice` (one tile per device, see Tiles) |
 | `jobs` | Recurring jobs: `id`, `every` (at least `1m`), `label`, optionally `live` (at least `20s`): the shorter interval while someone has the overview with tiles of this plugin open |
 | `notifications` | Texts per kind and language, with `{placeholders}` |
-| `notificationKinds` | Optional, per kind of `notifications`: `label` (short name, shown where an administrator chooses which notifications go where) and `level` (`info`, default, `success`, `warning`, `failure`) |
+| `notificationKinds` | Optional, per kind of `notifications`: `label` (short name, shown where each account chooses which notifications it gets and where) and `level` (`info`, default, `success`, `warning`, `failure`) |
 | `maxBody`, `timeoutSec` | Limits for passed requests. A download (`GET`, status 200, `Content-Disposition: attachment`) only has to start within `timeoutSec`; it then runs until it is done, the browser leaves or the plugin is switched off |
 | `ui` | `module` (path), `sha256` of the module, `element` (custom element name) |
 
@@ -89,7 +89,7 @@ Only directly from private addresses and with the plugin token, under `/plugin-a
 | Call | Purpose |
 |---|---|
 | `GET/PUT/DELETE /plugin-api/secrets/{name}` | Credentials, `name` from the manifest or `name:device` |
-| `POST /plugin-api/notify` | `{kind, vars, link, users, admins}`; shown in the bell and as push in the language of each account. With `admins` it also goes to the other services the administrators have chosen for this kind |
+| `POST /plugin-api/notify` | `{kind, vars, link, users, admins}`; goes to the given accounts, or with `admins` to all administrators. Always shown in the bell, in the language of each account; each account chooses for itself whether this kind also arrives as push and on its other services |
 | `PUT /plugin-api/tiles/{tile}` | Tile data, JSON up to 64 KB; with `perDevice` the name is `tile:device` |
 | `DELETE /plugin-api/tiles/{tile}` | Remove a tile, for example of a device that is gone |
 | `POST /plugin-api/audit` | `{requestId, userId, username, detail}` adds to the log |
