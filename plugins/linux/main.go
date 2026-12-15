@@ -36,9 +36,10 @@ func manifest() ferrumnix.Manifest {
 		API:     1,
 		ID:      "linux",
 		Version: version,
-		// Das Plugin heißt wie das Projekt (Patrick, 2026-12-12). Die ID bleibt "linux": an ihr
-		// hängen Kopplung, Zugänge und Kacheln vorhandener Installationen.
-		Name:      ferrumnix.Text{"en": "FerrumTix"},
+		// In FerrumNix heißt das Plugin nach dem, was es tut (Patrick, 2026-12-15); FerrumTix ist nur der
+		// Name von Repository und Image. Die ID bleibt "linux": an ihr hängen Kopplung, Zugänge und
+		// Kacheln vorhandener Installationen.
+		Name:      ferrumnix.Text{"en": "Servers", "de": "Server"},
 		Icon:      "server",
 		AdminOnly: true,
 		Networks:  "home",
@@ -51,7 +52,7 @@ func manifest() ferrumnix.Manifest {
 			// Server im Heimnetz und außerhalb (etwa ein gemieteter Server im Internet).
 			Outbound: []string{"home", "internet"},
 		},
-		Nav:   []ferrumnix.NavEntry{{Path: "", Label: ferrumnix.Text{"en": "FerrumTix"}, Icon: "server"}},
+		Nav:   []ferrumnix.NavEntry{{Path: "", Label: ferrumnix.Text{"en": "Servers", "de": "Server"}, Icon: "server"}},
 		Tiles: []ferrumnix.Tile{{ID: "server", Kind: "facts", PerDevice: true, Label: ferrumnix.Text{"en": "Server", "de": "Server"}}},
 		Jobs: []ferrumnix.JobSpec{{ID: "refresh", Every: "1m", Live: "30s", Label: ferrumnix.Text{"en": "Check servers", "de": "Server prüfen"}},
 			{ID: "history", Every: "10m", Label: ferrumnix.Text{"en": "Save measurements", "de": "Messwerte speichern"}}},
